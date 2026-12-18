@@ -25,19 +25,18 @@ The root `vercel.json` sets a static Vite build, public CORS for published agent
 - Welcome Desk Vilnius: <https://socialbridge-open-agentic-web-commu.vercel.app/>
 - Open Routes Learning Circle: <https://socialbridge-open-agentic-web-alter.vercel.app/>
 
-All three peer origins are configured for Production and Preview on the main Vercel project. These are independent Vercel projects from separate repository root directories; all catalog entries and booking behavior are synthetic.
+All three peer origins are configured for Production and Preview on the main Vercel project. These are independent Vercel projects from separate repository root directories; their agent catalogs and every booking behavior are synthetic. The main app has a separate read-only directory of real public resources with source URLs and research dates. It does not submit applications to those providers.
 
 ## GitHub
 
-Create or select a public repository and push this workspace. Keep `.env`, provider credentials, browser storage exports and real personal information out of Git. Do not put an API key in `agent-manifest.json`, agent-network JSON, URL, screenshot, video or README. Pin the organizer runtime/conformance snapshot to a recorded commit before submission; the checked-in license and upstream READMEs should remain alongside it.
+The public repository is [kristilight/socialbridge-open-agentic-web](https://github.com/kristilight/socialbridge-open-agentic-web). Keep `.env`, provider credentials, browser storage exports and real personal information out of Git. Do not put an API key in `agent-manifest.json`, agent-network JSON, URL, screenshot, video or README. Pin the organizer runtime/conformance snapshot to a recorded commit before submission; the checked-in license and upstream READMEs should remain alongside it.
 
 ## Devpost checklist
 
 - Register an eligible entrant and complete the required Devpost fields.
 - Add the deployed SocialBridge URL and test it in a clean browser profile.
 - Submit the English description, screenshots, and a public YouTube video under two minutes. Keep video narration and browser footage aligned with the actual deployment.
-- Explain that all partner data and bookings in the current demo are synthetic.
+- Explain that source-directory resources link to real public pages, while peer agents and all bookings in the current demo are synthetic.
 - Link the OpenHandoff package and source code.
 - Include concise setup and judging instructions. Keep the app available and free of access restrictions until the judging period ends.
 - Recheck official rules and deadline before pressing submit: [Devpost rules](https://cognizant-agenticweb.devpost.com/rules).
-

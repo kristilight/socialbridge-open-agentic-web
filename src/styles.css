@@ -13,3 +13,11 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 .offer-eligibility{display:flex;align-items:center;gap:5px;margin-top:7px;color:#718b78;font-size:7.7px;line-height:1.4}.offer-eligibility svg{flex:0 0 auto;color:#659275}
+
+/* Distinguish researched official links from the explicitly simulated protocol lab. */
+.verified-chip{background:#edf7ef;color:#43835a}.verified-chip>span{background:#65ab7a;box-shadow:0 0 0 2px #dcefe1}
+.simulated-network{background:#fff5e9;color:#ae7839}.simulated-network i{background:#d69b50;box-shadow:0 0 0 2px #fae9d2}
+.verified-mini{display:inline-flex;align-items:center;padding:2px 5px;border-radius:4px;background:#edf7ef;color:#4b8560;font-size:6.5px;font-weight:800;letter-spacing:.35px}
+.source-confidence .quality-badge i{background:#70ad83}
+.offer-details a{color:#4b856a;text-decoration:underline;overflow-wrap:anywhere}
+.offer-book-button{text-decoration:none}

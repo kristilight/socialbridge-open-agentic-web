@@ -5,17 +5,18 @@
       "name": "social_helper",
       "front_man": "social_helper",
       "hocon": "./social_helper.network.json",
-      "description": "Finds simulated local learning and support options through independent agent sites and prepares a cited, eligibility-aware plan.",
+      "description": "Searches a dated index of official public learning and support resources, links to providers, and identifies unknown availability or eligibility. Connected protocol-demo peers are fictional.",
       "tags": [
         "social-good",
         "learning",
         "vilnius",
-        "simulation"
+        "official-sources",
+        "demo-peers"
       ],
       "sample_queries": [
-        "Find free beginner English classes in Vilnius.",
-        "I live in Vilnius and need social support in Russian. What is simulated as available?",
-        "Check the eligibility rules and source of this program."
+        "Find free English learning resources accessible from Vilnius.",
+        "Find official Vilnius social-benefit eligibility information.",
+        "Show source and research date; do not infer eligibility."
       ]
     },
     {
@@ -36,9 +37,9 @@
     "byok_router": "https://api.openai.com/v1"
   },
   "allowed_peers": [
-    "http://127.0.0.1:4174",
-    "http://127.0.0.1:4175",
-    "http://127.0.0.1:4176"
+    "https://socialbridge-open-agentic-web-langu.vercel.app",
+    "https://socialbridge-open-agentic-web-commu.vercel.app",
+    "https://socialbridge-open-agentic-web-alter.vercel.app"
   ],
   "peer_policy": {
     "mode": "closed",
@@ -52,7 +53,7 @@
   },
   "actions": {
     "agentTools": [
-      "search_demo_catalog",
+      "search_verified_opportunities",
       "get_handoff_status"
     ]
   }

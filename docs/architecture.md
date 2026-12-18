@@ -5,27 +5,34 @@
 ```mermaid
 flowchart LR
   V[Visitor browser] --> UI[React SocialBridge UI]
-  UI --> SH[Social Helper network JSON]
+  UI --> IDX[Curated official-source index]
+  IDX --> BR[British Council]
+  IDX --> VM[Vilnius municipality]
+  IDX --> RC[Lithuanian Red Cross]
+  IDX --> LIB[Adomas Mickevičius Library]
+  UI --> SH[Social Helper agent network]
   UI --> OH[OpenHandoff operation ledger]
-  SH -->|after origin consent: fetch manifest + network| L[Northstar site · separate origin]
-  SH -->|after origin consent: fetch manifest + network| C[Welcome Desk site · separate origin]
-  SH -->|after origin consent: fetch manifest + network| A[Open Routes site · separate origin]
-  L --> LC[Public synthetic catalogue]
-  C --> CC[Public synthetic catalogue]
-  A --> AC[Public synthetic catalogue]
+  SH -->|explicit protocol demo consent| L[Northstar · fictional peer site]
+  SH -->|explicit protocol demo consent| C[Welcome Desk · fictional peer site]
+  SH -->|explicit protocol demo consent| A[Open Routes · fictional peer site]
+  L --> LC[Synthetic test catalogue]
+  C --> CC[Synthetic test catalogue]
+  A --> AC[Synthetic test catalogue]
   UI -->|optional BYOK| R[Visitor-selected model router]
   OH --> IDB[(IndexedDB / browser fallback)]
 ```
 
-The app publishes `agent-manifest.json`, two resolved agent-network JSON documents, `links.json`, a browser runtime file tree, and a visitor interface. Social Helper's coordinator can call an internal eligibility assessor and three independent network URLs. The UI also performs a bounded, read-only fetch of each peer's public manifest, exact network JSON and simulation-labelled catalog after its consent dialog. Reads omit cookies and credentials. Peer text is rendered as text and is never executed as code.
+The app publishes `agent-manifest.json`, agent-network JSON documents, `links.json`, a browser runtime file tree, and a visitor interface. The primary opportunity search runs against `data/verified-opportunities.json`, a curated directory of real public resources researched from official provider pages. Each record includes its source URL, criteria, checked date and explicit note about what the source does not confirm. The browser does not scrape or crawl the public web at runtime; it cannot confirm live seats, current intake or individual eligibility. Search is local and sends no personal data.
+
+Separately, Social Helper publishes three cross-origin peer links for the Open Agentic Web protocol walkthrough. Those peer sites, their organizations and catalogues are fictional test fixtures. An explicit consent dialog precedes a bounded, read-only fetch of each peer's public manifest, exact network JSON and simulation-labelled catalogue. Reads omit cookies and credentials. Peer text is rendered as text and is never executed as code. Peer fixture results never replace or mix into the official-source directory.
 
 ## Social Helper
 
-The React UI stores only the demo profile fields (`city`, `age range`, `preferred language`) in browser localStorage. They are not sent during public file discovery. The matching view compares those values with a peer's public synthetic criteria; it cannot establish a real person's eligibility.
+The React UI stores only optional profile fields (`city`, `age range`, `preferred language`) in browser localStorage. They are not sent during source-index search or public file discovery. The app does not infer a real person's eligibility; it displays provider-published conditions and directs the visitor to the provider.
 
-The optional live chat mounts the organizer's browser runtime. It loads the manifest/network from this site and uses user-selected BYOK settings. The website registers a read-only `search_demo_catalog` action against the local synthetic fixture and a `get_handoff_status` action against the IndexedDB-backed local ledger. When a network calls another origin, the runtime's own per-origin consent flow applies. The selected model provider receives the visitor's chat text. A peer site receives only request text that the visitor accepts on its consent card; this demo's network instructions say not to send identifying or sensitive details.
+The optional live chat mounts the organizer's browser runtime. It loads the manifest/network from this site and uses user-selected BYOK settings. The website registers a read-only `search_verified_opportunities` action against the dated public-source index and a `get_handoff_status` action against the IndexedDB-backed local demo ledger. The tool states that it is not live web crawling and returns official source URLs and update dates. The selected model provider receives the visitor's chat text. A simulated peer site receives only request text that the visitor accepts on its consent card; instructions prohibit sending identifying or sensitive details.
 
-`src/lib/peer-network.mjs` is a narrow static-resource fetcher: it checks exact origin allowlisting, protocol, network name, manifest entry, network graph structure, simulation marker, date, and catalogue field types. It uses `credentials: omit`, `cache: no-store`, and a finite timeout. It does not import, evaluate, or trust peer JavaScript. App-side matching results do not execute external agent code.
+`src/lib/opportunity-search.mjs` filters the official-source index locally and has unit tests for query semantics. `src/lib/peer-network.mjs` is a separate narrow static-resource fetcher: it checks exact origin allowlisting, protocol, network name, manifest entry, network graph structure, simulation marker, date, and catalogue field types. It uses `credentials: omit`, `cache: no-store`, and a finite timeout. It does not import, evaluate, or trust peer JavaScript.
 
 ## OpenHandoff package
 
@@ -69,4 +76,4 @@ The demo provider stores receipts in localStorage. A real adapter may mark a res
 
 ## Current limitation and extension path
 
-All three partner websites, catalogues, criteria, sources and provider records are simulations. The simulated operation adapter stores no real booking. Before replacing a fixture, obtain the organization's approval, use its authoritative data source, record source dates and language, define a minimised request schema, document its eligibility rule and verification contract, and test the provider-specific idempotency/read-after-write path. If no such verification exists, expose `outcome_unknown` for human resolution instead of automatic retry.
+The official-source directory links to real public information, but it is a researched snapshot and not a live feed. The three partner websites, their offers and all provider records are simulations. The simulated operation adapter stores no real booking; real-source cards open the provider page and cannot be booked inside the app. Before adding an organization as an agent peer or enabling real submissions, obtain its authorization, use its authoritative data source, record source dates and language, define a minimized request schema, document eligibility and verification contracts, and test provider-specific idempotency/read-after-write. If exact verification is unavailable, expose `outcome_unknown` for human resolution instead of retrying automatically.

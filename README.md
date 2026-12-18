@@ -1,69 +1,70 @@
 # SocialBridge
 
-**Social support discovery across independent agents, with a safer handoff when a person chooses to act.**
+**Find real public learning and support resources, check the stated conditions, and contact the provider directly.**
 
-Source code: [github.com/kristilight/socialbridge-open-agentic-web](https://github.com/kristilight/socialbridge-open-agentic-web).
+SocialBridge searches a source-linked directory researched from official public pages. Each card shows the publisher, the date we checked its page, published eligibility information, and a direct link. It does not claim that a place is currently available or decide whether someone qualifies. Current intake and eligibility must be confirmed with the provider.
 
-SocialBridge is an Open Agentic Web Challenge project. The Social Helper connects to three separate, public demo-agent sites; compares their published sample offers with a small local preference profile; and shows the source, update date, stated eligibility, and simulation status. OpenHandoff is a dependency-free browser module for recording confirmation, idempotency, provider evidence, and safe recovery.
+The catalog includes free British Council materials and USA Learns English courses, a Vilnius library English conversation club (ask about its next date and price), municipal social-benefit guidance, Lithuanian Red Cross integration services and volunteering, and Vilnius-funded Lithuanian courses (check the current intake call). The source list and research date are in [`data/verified-opportunities.json`](data/verified-opportunities.json).
 
-> **Demo limitation:** every organization, offer, requirement, source, capacity count, provider record, and booking in this repository is invented for software testing. The demo does not contact a real service or create a real registration. It is not a real eligibility decision or assistance directory.
+> **What is real and what is simulated:** the listed public resources and source pages are real. The three Open Agentic Web peer sites, their machine-readable catalogs, and all OpenHandoff booking records are fictional test systems. SocialBridge does not contact these providers or submit real applications/bookings. The source search is a local, curated index—not live web crawling—and availability can change after the displayed research date.
 
 ## Run locally
 
-Requirements: Node.js 22 or newer and npm. No server API key or paid service is needed to explore the deterministic demo.
+Requirements: Node.js 22 or newer and npm. No model key or paid service is required for catalog search and the deterministic handoff demo.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. The command also serves three partner sites at ports 4174–4176. Each peer publishes its own `agent-manifest.json`, resolved agent-network JSON, and simulated catalogue, with anonymous CORS-enabled GETs.
+Open `http://127.0.0.1:5173`. The command also serves three isolated fictional peer-agent sites at ports 4174–4176. The catalog search is available immediately and sends no personal data. Use **Test demo agent sites** to separately exercise consent-based, read-only Open Agentic Web discovery. Use **Run simulated handoff** for OpenHandoff scenarios; these actions never contact a listed real organization.
 
-To try a live language-model turn, expand **Open Agentic Web runtime** and configure your own provider and key in its settings. The selected model provider receives the text you send. Cross-site agent requests have their own consent cards. Keys and private preferences are not sent to peer sites. Do not enter real personal data in this simulated demo.
+To try a live language-model turn, expand **Open Agentic Web runtime** and configure your own provider and key in its settings. The selected model provider receives the text you send. Peer requests have their own consent prompts. Do not enter real personal data in the simulated peer chat.
 
 ## Reliability scenarios
 
-Choose a path under **Demo scenario** before opening a booking card:
+Choose a path under **Demo scenario**, then open **Run simulated handoff**:
 
 1. **Normal confirmation:** explicit user confirmation, one simulated write, and a receipt.
-2. **Accepted, response lost:** the provider fixture stores the booking, then simulates a dropped response. OpenHandoff marks the result `outcome_unknown`; read-after-write verification finds the exact idempotency key and resolves to success without a retry.
-3. **No record after timeout:** the result remains unknown until the provider fixture verifies absence. Only then can the user approve a same-key retry.
-4. **No verification capability:** the result stays unknown. Retry remains unavailable.
-5. **Provider unreachable before send:** an explicit preflight result proves no request left the browser. The app can offer a different simulated provider, after a new user confirmation.
-6. **Peer agent unavailable:** discovery shows partial results and the failed source rather than inventing a response.
+2. **Accepted, response lost:** the provider fixture stores the booking, then simulates a dropped response. OpenHandoff marks the result `outcome_unknown`; exact-key verification finds it without retry.
+3. **No record after timeout:** the result remains unknown until the fixture verifies absence. Only then can the user approve a same-key retry.
+4. **No verification capability:** the result stays unknown and cannot retry.
+5. **Provider unreachable before send:** an explicit preflight result proves no request left the browser. The app can offer a different simulated provider after fresh user confirmation.
+6. **Peer agent unavailable:** discovery shows partial demo results and the failed source rather than inventing a response.
 
-These are deterministic test fixtures, not a guarantee of recovery against real providers. A real integration may recover only when that provider supports a trustworthy status lookup, receipt, or idempotency contract.
+These are deterministic test fixtures, not production reliability statistics. A real integration may recover only when the provider supports trustworthy status lookup, receipts, or idempotency.
 
 ## Commands
 
 ```bash
-npm run test            # Vitest reliability and peer-boundary tests
-npm run test:node       # Node integration tests across three local peer origins
-npm run build           # TypeScript check and Vite production build
-npm run conformance     # Full organizer checker, including scripted browser check
-npm run conformance:files # Public artifact checks only; does not certify browser behavior
-npm run conformance -- https://your-deployed-domain.example/
+npm run test              # Vitest handoff, peer-boundary, and source-search tests
+npm run test:node         # Node integration tests across three local peer origins
+npm run build             # TypeScript check and Vite production build
+npm run conformance       # Organizer checker, including scripted browser checks
+npm run conformance:files # Public artifact checks only
 ```
-
-`npm run conformance` starts Vite and all three peer fixtures in one Node process, then runs the organizer's checker with its scripted page mode. It needs a working Chrome/Chromium installation. `npm run conformance:files` checks public artifacts without a browser; its result cannot certify grounded page actions or runtime behavior. The organizer's checker and its reference runtime dependencies are vendored in `conformance/` and `skills/agentify-website/runtime/` and identified in `docs/competition-research.md`.
 
 ## Project map
 
-- `src/` — React/TypeScript experience, public peer-fetch boundary, bilingual UI.
+- `src/` — React/TypeScript experience, bilingual UI, source search and peer boundary.
+- `data/verified-opportunities.json` — curated official-source directory with research date and uncertainty notes.
 - `public/agent-manifest.json` and `public/*.network.json` — published SocialBridge agent networks.
-- `public/runtime/` — organizer reference browser runtime and its license.
-- `sites/` — three independent, fictional agent websites used by the demo.
+- `public/runtime/` — organizer browser runtime and license.
+- `sites/` — three independent fictional agent sites, clearly labeled as simulations.
 - `packages/openhandoff/` — standalone reliability state machine, TypeScript declarations, and tests.
-- `data/` — bundled synthetic fixtures for the no-key UI.
-- `conformance/` — organizer's Stage 1 conformance checker and supporting modules.
-- `docs/` — competition research, architecture, testing, submission text, and deployment guide.
+- `docs/` — architecture, competition research, testing, submission draft, and deployment guide.
 
-## Architecture and privacy
+## Architecture, safety and deployment
 
 See [Architecture](docs/architecture.md), [Competition research](docs/competition-research.md), [Testing](docs/testing.md), [Submission draft and video script](docs/submission.md), and [Deployment](docs/deployment.md).
 
-The OpenHandoff package stores an operation ledger in IndexedDB (with a local browser-storage fallback). It exposes `awaiting_confirmation`, `in_progress`, `outcome_unknown`, `verifying`, `retryable`, `succeeded`, and `failed` states. It deliberately refuses to retry an unknown write until there is timestamped provider evidence that the exact operation exists or does not exist. Source: [`packages/openhandoff/`](packages/openhandoff/).
+The OpenHandoff package records confirmation, idempotency keys, provider evidence and recovery steps in IndexedDB (with browser-storage fallback). Unknown outcomes cannot be retried until the provider confirms an exact receipt or exact absence. The simulator demonstrates these states without contacting real providers; it cannot guarantee recovery where an external provider lacks verification or idempotency support.
 
-## Status
+## Public demo
 
-The local MVP and organizer conformance harness are in the workspace. A public deployment, real partner integrations, live-source social listings, and the YouTube submission video still require hosting/account access and must be completed before submission. The demo remains explicitly simulated until any real organization has authorized a data or action integration.
+- App: <https://socialbridge-open-agentic-web.vercel.app/>
+- Simulated education peer: <https://socialbridge-open-agentic-web-langu.vercel.app/>
+- Simulated community peer: <https://socialbridge-open-agentic-web-commu.vercel.app/>
+- Simulated alternate peer: <https://socialbridge-open-agentic-web-alter.vercel.app/>
+
+The app and peers are static free-tier deployments. The real-resource directory is read-only. No API keys, personal data or paid services are required.

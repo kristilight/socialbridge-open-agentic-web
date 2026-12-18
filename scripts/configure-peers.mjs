@@ -45,7 +45,7 @@ network.link_labels = {
   [partnerUrls.backup_partner]: "Open Routes Learning Circle (simulated agent site)",
 };
 network.tools.find((agent) => agent.name === "social_helper").tools = [
-  "website_search_demo_catalog",
+  "website_search_verified_opportunities",
   "website_get_handoff_status",
   "eligibility_assessor",
   ...Object.values(partnerUrls),
