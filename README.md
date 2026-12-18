@@ -2,6 +2,8 @@
 
 **Social support discovery across independent agents, with a safer handoff when a person chooses to act.**
 
+Source code: [github.com/kristilight/socialbridge-open-agentic-web](https://github.com/kristilight/socialbridge-open-agentic-web).
+
 SocialBridge is an Open Agentic Web Challenge project. The Social Helper connects to three separate, public demo-agent sites; compares their published sample offers with a small local preference profile; and shows the source, update date, stated eligibility, and simulation status. OpenHandoff is a dependency-free browser module for recording confirmation, idempotency, provider evidence, and safe recovery.
 
 > **Demo limitation:** every organization, offer, requirement, source, capacity count, provider record, and booking in this repository is invented for software testing. The demo does not contact a real service or create a real registration. It is not a real eligibility decision or assistance directory.
