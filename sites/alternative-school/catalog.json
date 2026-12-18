@@ -1,0 +1,8 @@
+{
+  "notice": "SIMULATED DEMO DATA — not a real organization, class, schedule or current offer.",
+  "updatedAt": "2026-12-18",
+  "organization": "Open Routes Learning Circle (simulation)",
+  "opportunities": [
+    { "id": "openroutes-english-starter", "provider": "Open Routes Learning Circle (simulation)", "category": "English course", "title": "English starter workshop", "place": "Šnipiškės, Vilnius", "schedule": "Mondays · 17:00", "duration": "6 weeks", "cost": "Free in this simulation", "language": "English, beginner A1", "criteria": ["Adults 18+", "Lives in Vilnius", "Beginner level accepted"], "confidence": "All details are synthetic test fixtures", "source": "Open Routes demo agent · fixture OR-ENG-01", "updated": "2026-12-18", "capacity": 6, "agent": "backup_courses" }
+  ]
+}

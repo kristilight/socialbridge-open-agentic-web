@@ -1,0 +1,72 @@
+# SocialBridge architecture
+
+## System view
+
+```mermaid
+flowchart LR
+  V[Visitor browser] --> UI[React SocialBridge UI]
+  UI --> SH[Social Helper network JSON]
+  UI --> OH[OpenHandoff operation ledger]
+  SH -->|after origin consent: fetch manifest + network| L[Northstar site · separate origin]
+  SH -->|after origin consent: fetch manifest + network| C[Welcome Desk site · separate origin]
+  SH -->|after origin consent: fetch manifest + network| A[Open Routes site · separate origin]
+  L --> LC[Public synthetic catalogue]
+  C --> CC[Public synthetic catalogue]
+  A --> AC[Public synthetic catalogue]
+  UI -->|optional BYOK| R[Visitor-selected model router]
+  OH --> IDB[(IndexedDB / browser fallback)]
+```
+
+The app publishes `agent-manifest.json`, two resolved agent-network JSON documents, `links.json`, a browser runtime file tree, and a visitor interface. Social Helper's coordinator can call an internal eligibility assessor and three independent network URLs. The UI also performs a bounded, read-only fetch of each peer's public manifest, exact network JSON and simulation-labelled catalog after its consent dialog. Reads omit cookies and credentials. Peer text is rendered as text and is never executed as code.
+
+## Social Helper
+
+The React UI stores only the demo profile fields (`city`, `age range`, `preferred language`) in browser localStorage. They are not sent during public file discovery. The matching view compares those values with a peer's public synthetic criteria; it cannot establish a real person's eligibility.
+
+The optional live chat mounts the organizer's browser runtime. It loads the manifest/network from this site and uses user-selected BYOK settings. The website registers a read-only `search_demo_catalog` action against the local synthetic fixture and a `get_handoff_status` action against the IndexedDB-backed local ledger. When a network calls another origin, the runtime's own per-origin consent flow applies. The selected model provider receives the visitor's chat text. A peer site receives only request text that the visitor accepts on its consent card; this demo's network instructions say not to send identifying or sensitive details.
+
+`src/lib/peer-network.mjs` is a narrow static-resource fetcher: it checks exact origin allowlisting, protocol, network name, manifest entry, network graph structure, simulation marker, date, and catalogue field types. It uses `credentials: omit`, `cache: no-store`, and a finite timeout. It does not import, evaluate, or trust peer JavaScript. App-side matching results do not execute external agent code.
+
+## OpenHandoff package
+
+`packages/openhandoff/` is separate from React and has no runtime dependency. Its ESM API accepts a storage adapter, injectable clock, deterministic idempotency key, evidence, and state. The browser build uses IndexedDB with localStorage/ephemeral fallback.
+
+```mermaid
+stateDiagram-v2
+  [*] --> awaiting_confirmation
+  awaiting_confirmation --> in_progress: user approves
+  in_progress --> succeeded: provider receipt returned
+  in_progress --> outcome_unknown: transport lost after write begins
+  in_progress --> retryable: verified no bytes sent
+  outcome_unknown --> verifying: read-after-write check
+  verifying --> succeeded: exact matching receipt
+  verifying --> retryable: exact absence confirmed
+  verifying --> outcome_unknown: provider cannot verify
+  retryable --> in_progress: separate retry approval / same key
+  awaiting_confirmation --> failed: refused or cancelled
+```
+
+The demo provider stores receipts in localStorage. A real adapter may mark a result `succeeded` only with a real provider receipt; its verifier may mark `retryable` only after a provider-specific exact lookup. The OpenHandoff demo network has a second risk-review agent that can read the operation ledger but cannot change or retry it. The library treats evidence strings as required audit context; application adapters still own the trustworthiness of those claims. It cannot provide distributed transactions or guarantee operation recovery when a provider has no verification/idempotency mechanism.
+
+### Duplicate prevention
+
+- The ledger returns the existing operation when the same provider and idempotency key are prepared again.
+- A write cannot begin without a recorded user confirmation.
+- `outcome_unknown` has no write/retry transition; verification must come first.
+- A retry remains on the original operation and key after verified absence, and asks the user to confirm again.
+- A new provider creates a new operation after the original is proven not sent or absent, with a separate user confirmation.
+- A matching receipt closes the operation as succeeded; further writes on that operation are rejected.
+
+## Safety and data boundaries
+
+- **Sensitive data minimization:** no names, emails, addresses, citizenship, immigration, health or financial fields exist in the demo booking form or peer schemas.
+- **Prompt injection:** peer artifacts contain data and public instructions. The matching fetcher never executes them. The official runtime treats external agent result text as untrusted; Social Helper instructions prohibit treating it as commands. The app UI does not inject peer text as HTML.
+- **CORS:** all peer sites expose only public static files with wildcard CORS. There are no cookies, authenticated routes, secret headers or writes on peer sites.
+- **Human confirmation:** a separate modal shows the simulated service, session, and exact data categories before a registration action. Model text cannot bypass it.
+- **Outcome uncertainty:** timeouts after a write starts remain unknown. Unknown providers are not retried. The verifier demo is a separate exact-key lookup, not an inference from connection status.
+- **Resource limits:** the official runtime bounds its own agent execution; the custom lookup has a six-second per-resource timeout and only a fixed allowlisted set of origins.
+- **Storage:** browser-local operation history may contain opportunity IDs, provider label, session and audit events. It does not contain chat history or identifying information. Clearing browser data removes it.
+
+## Current limitation and extension path
+
+All three partner websites, catalogues, criteria, sources and provider records are simulations. The simulated operation adapter stores no real booking. Before replacing a fixture, obtain the organization's approval, use its authoritative data source, record source dates and language, define a minimised request schema, document its eligibility rule and verification contract, and test the provider-specific idempotency/read-after-write path. If no such verification exists, expose `outcome_unknown` for human resolution instead of automatic retry.

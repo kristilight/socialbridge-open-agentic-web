@@ -1,0 +1,8 @@
+{
+  "brand": "Welcome Desk Vilnius (simulation)",
+  "networks": [{ "name": "community_support", "front_man": "support_advisor", "hocon": "./community_support.network.json", "description": "Synthetic local support and volunteer information for the SocialBridge challenge demo." }],
+  "llm_router": { "base_url": "https://api.openai.com/v1", "mock": false, "byok_router": "https://api.openai.com/v1" },
+  "allowed_peers": [],
+  "peer_policy": { "mode": "open", "deny_origins": [], "note": "Synthetic public demo facts. Contact requires consent in the calling site's runtime." },
+  "deployment": { "mode": "static", "self_contained_runtime": true, "direct_byok": true }
+}

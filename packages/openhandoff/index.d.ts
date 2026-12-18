@@ -1,0 +1,24 @@
+export type OperationState = "awaiting_confirmation" | "in_progress" | "outcome_unknown" | "verifying" | "retryable" | "succeeded" | "failed";
+export type Proof = { kind: "receipt" | "absence" | "not_sent"; provider: string; serviceId: string; idempotencyKey: string; checkedAt: string; reference?: string; evidence: string };
+export type Operation = { id: string; idempotencyKey: string; idempotencyScope: string; provider: string; serviceId: string; request: Record<string, unknown>; metadata?: Record<string, unknown>; state: OperationState; createdAt: string; updatedAt: string; attempts: number; proof?: Proof; events: Array<{ at: string; type: string; detail: string }> };
+export class HandoffError extends Error { code: string }
+export class OperationLedger {
+  constructor(storage?: { load(): Promise<Operation[]>; create?(item: Operation): Promise<Operation>; save(items: Operation[]): Promise<void> }, clock?: () => Date);
+  ready(): Promise<void>;
+  all(): Operation[];
+  get(id: string): Operation | undefined;
+  create(input: { id?: string; idempotencyKey?: string; provider: string; serviceId: string; request: Record<string, unknown>; metadata?: Record<string, unknown> }): Promise<Operation>;
+  confirm(id: string): Promise<Operation>;
+  approveRetry(id: string): Promise<Operation>;
+  begin(id: string): Promise<Operation>;
+  markUnknown(id: string, reason: string): Promise<Operation>;
+  startVerification(id: string): Promise<Operation>;
+  verifyPresent(id: string, proof: Proof): Promise<Operation>;
+  verifyAbsent(id: string, proof: Proof): Promise<Operation>;
+  markSucceeded(id: string, proof: Proof): Promise<Operation>;
+  markNotStarted(id: string, proof: Proof): Promise<Operation>;
+  verificationUnavailable(id: string, reason: string): Promise<Operation>;
+  markFailed(id: string, reason: string): Promise<Operation>;
+  safeToRetry(id: string): boolean;
+}
+export function createIndexedDbStorage(name?: string): { load(): Promise<Operation[]>; save(items: Operation[]): Promise<void> };

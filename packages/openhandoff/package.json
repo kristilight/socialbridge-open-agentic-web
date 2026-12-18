@@ -1,0 +1,10 @@
+{
+  "name": "@socialbridge/openhandoff",
+  "version": "0.1.0",
+  "description": "A small browser-side state machine for safe, idempotent agent handoffs.",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./index.d.ts", "import": "./index.mjs" }
+  },
+  "license": "MIT"
+}

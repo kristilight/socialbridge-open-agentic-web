@@ -1,0 +1,59 @@
+{
+  "brand": "SocialBridge",
+  "networks": [
+    {
+      "name": "social_helper",
+      "front_man": "social_helper",
+      "hocon": "./social_helper.network.json",
+      "description": "Finds simulated local learning and support options through independent agent sites and prepares a cited, eligibility-aware plan.",
+      "tags": [
+        "social-good",
+        "learning",
+        "vilnius",
+        "simulation"
+      ],
+      "sample_queries": [
+        "Find free beginner English classes in Vilnius.",
+        "I live in Vilnius and need social support in Russian. What is simulated as available?",
+        "Check the eligibility rules and source of this program."
+      ]
+    },
+    {
+      "name": "openhandoff_demo",
+      "front_man": "openhandoff_guide",
+      "hocon": "./openhandoff_demo.network.json",
+      "description": "Explains safe handoff states and verification rules using test fixtures only.",
+      "tags": [
+        "reliability",
+        "simulation",
+        "open-source"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.openai.com/v1",
+    "mock": false,
+    "byok_router": "https://api.openai.com/v1"
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:4174",
+    "http://127.0.0.1:4175",
+    "http://127.0.0.1:4176"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Third-party agent networks are contacted only when the visitor approves the origin and purpose in the runtime consent card."
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "direct_byok": true
+  },
+  "actions": {
+    "agentTools": [
+      "search_demo_catalog",
+      "get_handoff_status"
+    ]
+  }
+}

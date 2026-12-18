@@ -1,0 +1,58 @@
+{
+  "metadata": {
+    "description": "A small public explainer for the reusable OpenHandoff state machine. No real service requests are made."
+  },
+  "llm_config": {
+    "model_name": "gpt-4o-mini"
+  },
+  "max_steps": 4,
+  "tools": [
+    {
+      "name": "openhandoff_guide",
+      "function": {
+        "description": "Explains reliable operation tracking, deduplication and unknown-outcome recovery.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "For a question about a saved operation, consult operation_risk_reviewer, then explain what OpenHandoff can prove and what it cannot. A response timeout after a write begins is unknown, not failure. First verify by exact idempotency key or provider receipt. Retry only after explicit, timestamped provider evidence confirms no matching operation exists. If the provider has no verification mechanism, leave state unknown. Never guarantee recovery. All SocialBridge partners are simulated.",
+      "tools": [
+        "operation_risk_reviewer"
+      ]
+    },
+    {
+      "name": "operation_risk_reviewer",
+      "function": {
+        "description": "Reads the local OpenHandoff operation ledger and explains the safe next step for its recorded state.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Read the local operation status with website_get_handoff_status. Report only the recorded state and matching provider evidence. A timeout after a write begins is outcome_unknown. Verification must use the exact provider, service ID and idempotency key. A matching receipt resolves to succeeded. Only provider-confirmed absence makes a same-key retry safe, after a separate user confirmation. If the provider cannot verify, keep it unknown and advise contacting the provider or waiting. Never change or retry an operation and never promise recovery. All SocialBridge partners are simulations.",
+      "tools": [
+        "website_get_handoff_status"
+      ]
+    },
+    {
+      "name": "website_get_handoff_status",
+      "toolbox": "website_get_handoff_status"
+    }
+  ]
+}

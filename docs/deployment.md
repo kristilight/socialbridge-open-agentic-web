@@ -1,0 +1,33 @@
+# Deployment and submission steps
+
+## Static hosting
+
+The application and every peer site are static. Vercel is configured as a possible free static host; no paid AI endpoint is used by the demo.
+
+1. Deploy three peer directories as separate Vercel projects from the same GitHub repository, with each project's root directory set to one of `sites/language-school`, `sites/community-desk`, or `sites/alternative-school`. Their `vercel.json` sends wildcard CORS for these public demo artifacts only.
+2. Record the three HTTPS origins that Vercel assigned. Do not enter paths in these values.
+3. Deploy the main root project from the repository root. Add these environment variables to its Vercel project before its production build:
+
+   - `SOCIALBRIDGE_LANGUAGE_ORIGIN=https://<the-language-site-origin>`
+   - `SOCIALBRIDGE_SUPPORT_ORIGIN=https://<the-community-site-origin>`
+   - `SOCIALBRIDGE_BACKUP_ORIGIN=https://<the-alternative-site-origin>`
+
+   The production build writes the matching peer URL bindings into `public/links.json` and allowlisted origins into `public/agent-manifest.json`. A production build intentionally fails if these origins are missing.
+4. Verify the four public sites. For the main site, run `npm run conformance -- https://<main-origin>/`. For each partner, inspect `/agent-manifest.json`, its network JSON, `/catalog.json`, `Access-Control-Allow-Origin: *`, and its explicit simulation label.
+5. Run the human browser scenario on the production URL, including consent, unavailable peer, accepted-but-lost write, confirmed absence, and no-verifier states.
+
+The root `vercel.json` sets a static Vite build, public CORS for published agent files, `nosniff`, and a referrer policy. Review the real response headers after deployment.
+
+## GitHub
+
+Create or select a public repository and push this workspace. Keep `.env`, provider credentials, browser storage exports and real personal information out of Git. Do not put an API key in `agent-manifest.json`, agent-network JSON, URL, screenshot, video or README. Pin the organizer runtime/conformance snapshot to a recorded commit before submission; the checked-in license and upstream READMEs should remain alongside it.
+
+## Devpost checklist
+
+- Register an eligible entrant and complete the required Devpost fields.
+- Add the deployed SocialBridge URL and test it in a clean browser profile.
+- Submit the English description, screenshots, and a public YouTube video under two minutes. Keep video narration and browser footage aligned with the actual deployment.
+- Explain that all partner data and bookings in the current demo are synthetic.
+- Link the OpenHandoff package and source code.
+- Include concise setup and judging instructions. Keep the app available and free of access restrictions until the judging period ends.
+- Recheck official rules and deadline before pressing submit: [Devpost rules](https://cognizant-agenticweb.devpost.com/rules).

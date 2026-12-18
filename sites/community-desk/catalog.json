@@ -1,0 +1,9 @@
+{
+  "notice": "SIMULATED DEMO DATA — not a real organization, service, volunteer shift, place or current offer.",
+  "updatedAt": "2026-12-18",
+  "organization": "Welcome Desk Vilnius (simulation)",
+  "opportunities": [
+    { "id": "welcome-support-clinic", "provider": "Welcome Desk Vilnius (simulation)", "category": "Social support", "title": "Benefits and local services orientation", "place": "Station area, Vilnius", "schedule": "Wednesdays · 14:00–16:00", "duration": "45 minutes", "cost": "Free in this simulation", "language": "Russian or English with volunteer support", "criteria": ["Adults 18+", "Currently lives in Vilnius", "No citizenship check in this demo"], "confidence": "All details are synthetic test fixtures", "source": "Welcome Desk demo agent · fixture WD-SOC-01", "updated": "2026-12-18", "capacity": 3, "agent": "community_support" },
+    { "id": "welcome-volunteer-meal", "provider": "Welcome Desk Vilnius (simulation)", "category": "Community support", "title": "Community kitchen volunteer shift", "place": "Naujamiestis, Vilnius", "schedule": "Sundays · 10:00–13:00", "duration": "One shift", "cost": "No fee in this simulation", "language": "English or Lithuanian", "criteria": ["Adults 18+", "Can attend an orientation", "No citizenship check in this demo"], "confidence": "All details are synthetic test fixtures", "source": "Welcome Desk demo agent · fixture WD-VOL-02", "updated": "2026-12-18", "capacity": 5, "agent": "community_support" }
+  ]
+}

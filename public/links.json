@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "networks": {
+    "social_helper": {
+      "language_partner": "http://127.0.0.1:4174/language_programs",
+      "support_partner": "http://127.0.0.1:4175/community_support",
+      "backup_partner": "http://127.0.0.1:4176/backup_courses"
+    }
+  }
+}

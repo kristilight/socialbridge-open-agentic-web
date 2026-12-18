@@ -1,0 +1,9 @@
+{
+  "notice": "SIMULATED DEMO DATA — not a real organization, course, schedule, place or current offer.",
+  "updatedAt": "2026-12-18",
+  "organization": "Northstar Language Cooperative (simulation)",
+  "opportunities": [
+    { "id": "northstar-english-evening", "provider": "Northstar Language Cooperative (simulation)", "category": "English course", "title": "Everyday English · evening group", "place": "Naujamiestis, Vilnius", "schedule": "Tuesdays and Thursdays · 18:30", "duration": "8 weeks", "cost": "Free in this simulation", "language": "English, beginner A1–A2", "criteria": ["Adults 18+", "Lives in Vilnius", "Beginner level accepted"], "confidence": "All details are synthetic test fixtures", "source": "Northstar demo agent · fixture NS-ENG-01", "updated": "2026-12-18", "capacity": 4, "agent": "language_programs" },
+    { "id": "northstar-english-conversation", "provider": "Northstar Language Cooperative (simulation)", "category": "English practice", "title": "Conversation circle · Saturday", "place": "Senamiestis, Vilnius", "schedule": "Saturdays · 11:00", "duration": "Drop in", "cost": "Free in this simulation", "language": "English, all levels", "criteria": ["Adults 18+", "No certificate required"], "confidence": "All details are synthetic test fixtures", "source": "Northstar demo agent · fixture NS-ENG-02", "updated": "2026-12-18", "capacity": 8, "agent": "language_programs" }
+  ]
+}
