@@ -111,10 +111,13 @@ export default function App() {
   useEffect(() => {
     let live = true;
     void ledger.ready().then(() => { if (live) setOperations(ledger.all()); });
+    return () => { live = false; };
+  }, [ledger]);
+
+  useEffect(() => {
     const root = window as WindowWithBridge;
     root.socialBridgeDataset = { opportunities: offers, operations: operations.map(({ id, provider, serviceId, state, attempts, updatedAt, proof }) => ({ id, provider, serviceId, state, attempts, updatedAt, ...(proof ? { proof: { kind: proof.kind, evidence: proof.evidence, reference: proof.reference } } : {}) })), notice: demoData.notice, updatedAt: demoData.updatedAt };
-    return () => { live = false; };
-  }, [ledger, offers, operations]);
+  }, [offers, operations]);
 
   useEffect(() => { try { localStorage.setItem("socialbridge:city", city); localStorage.setItem("socialbridge:age", age); localStorage.setItem("socialbridge:language", preferredLanguage); } catch { /* Preferences stay in component state for this tab. */ } }, [city, age, preferredLanguage]);
 
@@ -354,3 +357,4 @@ function Modal({ title, children, onClose, innerRef }: { title: string; children
     }
   }}><div className="modal-header"><h2 id="modal-title">{title}</h2><button className="icon-button" aria-label="Close dialog" onClick={onClose}><Icon name="close"/></button></div>{children}</div></div>;
 }
+
