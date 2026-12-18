@@ -18,6 +18,15 @@ The application and every peer site are static. Vercel is configured as a possib
 
 The root `vercel.json` sets a static Vite build, public CORS for published agent files, `nosniff`, and a referrer policy. Review the real response headers after deployment.
 
+## Current public demo
+
+- Main application: <https://socialbridge-open-agentic-web.vercel.app/>
+- Northstar Language Cooperative: <https://socialbridge-open-agentic-web-langu.vercel.app/>
+- Welcome Desk Vilnius: <https://socialbridge-open-agentic-web-commu.vercel.app/>
+- Open Routes Learning Circle: <https://socialbridge-open-agentic-web-alter.vercel.app/>
+
+All three peer origins are configured for Production and Preview on the main Vercel project. These are independent Vercel projects from separate repository root directories; all catalog entries and booking behavior are synthetic.
+
 ## GitHub
 
 Create or select a public repository and push this workspace. Keep `.env`, provider credentials, browser storage exports and real personal information out of Git. Do not put an API key in `agent-manifest.json`, agent-network JSON, URL, screenshot, video or README. Pin the organizer runtime/conformance snapshot to a recorded commit before submission; the checked-in license and upstream READMEs should remain alongside it.
@@ -31,3 +40,4 @@ Create or select a public repository and push this workspace. Keep `.env`, provi
 - Link the OpenHandoff package and source code.
 - Include concise setup and judging instructions. Keep the app available and free of access restrictions until the judging period ends.
 - Recheck official rules and deadline before pressing submit: [Devpost rules](https://cognizant-agenticweb.devpost.com/rules).
+
