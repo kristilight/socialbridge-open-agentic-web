@@ -11,7 +11,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run packages/openhandoff/index.vitest.test.ts src/lib/peer-network.vitest.test.ts src/lib/opportunity-search.vitest.test.ts",
-    "test:node": "node --test",
+    "test:node": "node --test \"**/*.test.mjs\"",
     "preconformance": "node scripts/configure-peers.mjs",
     "conformance": "node scripts/conformance.mjs",
     "preconformance:files": "node scripts/configure-peers.mjs",
