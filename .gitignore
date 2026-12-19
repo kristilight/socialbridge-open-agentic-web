@@ -5,3 +5,9 @@ dist/
 .env.local
 coverage/
 *.tsbuildinfo
+
+# Local Codex workspace
+/AGENTS.md
+/docs/competition-plan.md
+/.agents/skills/
+/SocialBridge-Codex.zip
