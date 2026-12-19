@@ -54,24 +54,49 @@ Open the public app in a current desktop or mobile browser. Search for **free En
 
 For the protocol demo, use **Test demo agent sites** and approve the read-only, simulated peer lookup. For OpenHandoff, choose an outcome under **Demo scenario** and select **Run simulated handoff**. Try accepted-but-response-lost, confirmed absence, provider-without-verifier and pre-send outage. None of these actions contacts the real organizations. Judges can review the deterministic flow without a model key; a visitor-selected BYOK key is needed only for a live language-model turn.
 
-## Video script (target: 1:45)
+## Video script (target 1 minute 45 seconds)
 
-**0:00–0:10 — Need and trust boundary**  
-“SocialBridge helps a person in Vilnius search real public learning and support resources. It links to each provider and shows when we checked the page. The agent peers and transaction demo are clearly marked simulations.”
+Use a fresh browser profile with English selected. Record the deployed build after confirming the two simulations can run consecutively. Keep the presenter’s own voice audible throughout.
 
-**0:10–0:32 — Real-source search**  
-Search for free English in Vilnius. Show the British Council free learning materials, open the official source, and explain that they are self-study rather than a local class. Search for English practice and show the library club, noting that the next meeting and price must be confirmed. Search for social support and show the municipal eligibility guidance and the Red Cross programme criteria.
+**0–12 seconds · Start with a question**
 
-**0:32–0:48 — Open Agentic Web boundary**  
-Show the simulated peer-network panel and its explicit label. Approve a read-only lookup and show the three independent origins. Explain that these fictional sites demonstrate cross-origin manifest and network discovery; they are not the real organizations linked in the directory.
+Show the search field and enter “free English in Vilnius”.
 
-**0:48–1:15 — OpenHandoff**  
-Choose “Provider accepted · response lost” and run the simulated handoff. Show `outcome_unknown`. Verify using the same idempotency key; show the matching provider fixture record without creating a duplicate. Then show “Provider cannot verify” remains unknown and cannot retry.
+> If you’ve just arrived in Vilnius, where can you practise English for free? I built SocialBridge to help people check an offer before they spend time applying.
 
-**1:15–1:32 — Reusable module**  
-Open `packages/openhandoff/`. Point to the standalone API and tests. Explain that real recovery depends on the external provider exposing trustworthy verification or idempotency support.
+**12–32 seconds · Inspect the evidence**
 
-**1:32–1:45 — Close**  
-“SocialBridge makes trustworthy public information easier to find and makes the agent handoff rules visible. Real sources stay linked to their publishers; simulated agent writes stay in the demo.”
+Open a British Council source card. Show its date and link. Compare it with the library conversation club.
 
-Record the final screen capture only after retesting every shot against the deployed URL. Keep the final video below two minutes, upload to YouTube as public, and use only media you have permission to publish.
+> These materials are free for independent study. This library club could help me practise speaking, but I still need to check the price and the next date. I can open the original page and see when the listing was checked.
+
+**32–52 seconds · Show the network**
+
+Open the agent chat and show the two connected website actions. Close it and choose **Test demo agent sites**. Approve the read-only request and show the three responses.
+
+> The browser agent can search the directory and read a simulated request’s status. Here I’m giving permission to check three independent demo sites. They’re fictional partners. The real organizations in our directory receive no booking requests.
+
+**52–82 seconds · Recover a lost response**
+
+Select **Provider accepted · response lost**. Choose **Run simulated handoff** and confirm. Pause on **Result unknown**. Click **Check provider record**. Point to **Verified complete** and the attempt count.
+
+> Imagine a provider accepts my booking, then the connection drops. Sending it again could create a duplicate. OpenHandoff checks the original request key. Here’s the matching receipt. The booking is confirmed, and the attempt count is still one.
+
+**82–97 seconds · Show the limit**
+
+Choose **Timeout · provider cannot verify**, confirm the simulation and check the record. Leave the unresolved status visible.
+
+> This provider can’t check the record. The result stays unknown and there’s no retry button. I need to check directly with the provider before acting again.
+
+**97–105 seconds · Close**
+
+Show the standalone package and return to the app.
+
+> Other teams can reuse OpenHandoff whenever a lost response leaves someone wondering whether their request went through.
+
+## Submission checklist
+
+- [Public app](https://socialbridge-open-agentic-web.vercel.app/) and [source code](https://github.com/kristilight/socialbridge-open-agentic-web)
+- Recheck the deployed site with the organizer’s full checker and confirm all three production peer origins.
+- Attach at least one current screenshot. Record your own explanation in the browser and upload a public YouTube video under two minutes.
+- Paste the public video URL into Devpost. Verify the links in a signed-out browser before submitting.
