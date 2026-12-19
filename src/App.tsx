@@ -114,7 +114,16 @@ export default function App() {
   const modalRef = useRef<HTMLDivElement>(null);
   const ledger = useMemo(() => new OperationLedger(createIndexedDbStorage()), []);
   const activeOperation = operations.find((operation) => operation.id === activeOperationId) || operations[0];
-  const selectedOperation = selectedOffer ? operations.find((operation) => operation.serviceId === selectedOffer.id && operation.provider === selectedOffer.provider && operation.state !== "failed") : undefined;
+  // Each lab scenario is a separate simulation. Keep its history across switches.
+  function findDemoOperation(offer: Offer) {
+    return operations.find((operation) =>
+      operation.serviceId === offer.id &&
+      operation.provider === offer.provider &&
+      (operation.metadata?.demoScenario ?? "normal") === scenario &&
+      operation.state !== "failed"
+    );
+  }
+  const selectedOperation = selectedOffer ? findDemoOperation(selectedOffer) : undefined;
 
   useEffect(() => {
     let live = true;
@@ -195,7 +204,7 @@ const filteredOffers = offers.filter((offer) => matchesOpportunityCategory(offer
   }
   function startLookup() { setShowConsent(true); }
   function openBooking(offer: Offer) {
-    const existing = operations.find((operation) => operation.serviceId === offer.id && operation.provider === offer.provider && operation.state !== "failed");
+    const existing = findDemoOperation(offer);
     setSelectedOffer(offer);
     if (existing && !["awaiting_confirmation", "retryable"].includes(existing.state)) {
       setActiveOperationId(existing.id); setActiveTab("plan"); return;
@@ -217,7 +226,7 @@ const filteredOffers = offers.filter((offer) => matchesOpportunityCategory(offer
         else if (operation.state === "awaiting_confirmation") await ledger.confirm(retryId);
         else throw new Error("This operation is not ready to continue.");
       } else {
-        const duplicate = operations.find((item) => item.provider === selectedOffer.provider && item.serviceId === selectedOffer.id && item.state !== "failed");
+        const duplicate = findDemoOperation(selectedOffer);
         if (duplicate) throw new Error("An operation already exists for this offer. Check its current status before starting another.");
         operation = await ledger.create({ provider: selectedOffer.provider, serviceId: selectedOffer.id, request: { preferredSession: selectedOffer.schedule, city }, metadata: { demoScenario: scenario } });
         await ledger.confirm(operation.id);
@@ -238,7 +247,7 @@ const filteredOffers = offers.filter((offer) => matchesOpportunityCategory(offer
         await ledger.markSucceeded(operation.id, stamp("receipt", operation, "Provider returned a simulation receipt for the exact idempotency key.", reference));
       }
       refreshOperations();
-      if (scenario === "provider-offline") setMessage(t("wait"));
+      if (failPreflight) setMessage(t("wait"));
       else if (scenario === "lost-after-commit" || scenario === "lost-before-commit" || scenario === "no-verifier") setMessage(t("unknown"));
       else setMessage(t("confirmed"));
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
@@ -262,6 +271,9 @@ const filteredOffers = offers.filter((offer) => matchesOpportunityCategory(offer
   }
 
   async function retryOperation(operation: Operation) {
+    const originalScenario = operation.metadata?.demoScenario ?? "normal";
+    if (typeof originalScenario !== "string" || !Object.hasOwn(scenarioLabels, originalScenario)) return;
+    setScenario(originalScenario as Scenario);
     const same = operation.serviceId === simulationOffer.id ? simulationOffer : operation.serviceId === simulationAlternative.id ? simulationAlternative : undefined;
     if (operation.proof?.kind === "not_sent") {
       const alternative = operation.serviceId === simulationOffer.id ? simulationAlternative : simulationOffer;
@@ -307,7 +319,7 @@ const filteredOffers = offers.filter((offer) => matchesOpportunityCategory(offer
                 <div className="opportunity-list">{filteredOffers.map((offer, index) => <OpportunityCard key={offer.id} offer={offer} index={index} t={t}/>)}</div>
                 {!filteredOffers.length && <div className="empty-card"><div className="empty-icon"><Icon name="sparkle"/></div><p>{t("empty")}</p></div>}
 
-                <section className="agent-runtime-card"><div className="runtime-intro"><span className="runtime-mark"><Icon name="globe" size={19}/></span><div><span className="section-kicker">{t("chatLead")}</span><h2>{t("runtime")}</h2><p>{t("chatDesc")}</p></div><button className="runtime-toggle" aria-expanded={runtimeOpen} onClick={() => setRuntimeOpen(!runtimeOpen)}>{runtimeOpen ? t("close") : t("chatExpand")} <span>{runtimeOpen ? "−" : "+"}</span></button></div>{runtimeOpen && <div className="runtime-panel"><div className="runtime-privacy"><Icon name="shield" size={16}/><span>{t("runtimeConsent")}</span></div><div id="agent-runtime-chat" className="runtime-mount" aria-live="polite" />{!chatStarted && <div className="runtime-key-note"><Icon name="key" size={16}/>{t("noChatKey")}</div>}</div>}</section>
+                <section className="agent-runtime-card"><div className="runtime-intro"><span className="runtime-mark"><Icon name="globe" size={19}/></span><div><span className="section-kicker">{t("chatLead")}</span><h2>{t("runtime")}</h2><p>{t("chatDesc")}</p></div><button className="runtime-toggle" aria-expanded={runtimeOpen} onClick={() => setRuntimeOpen(!runtimeOpen)}>{runtimeOpen ? t("close") : t("chatExpand")} <span>{runtimeOpen ? "−" : "+"}</span></button></div><div hidden={!runtimeOpen}><div className="runtime-panel"><div className="runtime-privacy"><Icon name="shield" size={16}/><span>{t("runtimeConsent")}</span></div><div id="agent-runtime-chat" className="runtime-mount" aria-live="polite" />{!chatStarted && <div className="runtime-key-note"><Icon name="key" size={16}/>{t("noChatKey")}</div>}</div></div></section>
               </>}
 
               {activeTab === "plan" && <section className="page-card"><div className="section-heading"><div><div className="section-kicker">SOCIALBRIDGE</div><h2>{t("planOne")}</h2><p>{t("planCopy")}</p></div><Icon name="book" size={22}/></div>{activeOperation ? <div className="plan-operation"><OperationRow operation={activeOperation} t={t} onVerify={verifyOperation} onRetry={retryOperation} onCopy={copyOperationId} copied={copied} busy={loading}/></div> : <div className="empty-card"><p>{t("planEmpty")}</p><button className="outline-button" onClick={() => setActiveTab("discover")}>{t("navDiscover")}</button></div>}{operations.filter((operation) => operation.state === "succeeded").map((operation) => <div className="plan-step" key={operation.id}><span className="step-check"><Icon name="check" size={14}/></span><div><strong>{offers.find((offer) => offer.id === operation.serviceId)?.title || operation.serviceId}</strong><small>{operation.proof?.reference} · {operation.proof?.evidence}</small></div></div>)}</section>}
@@ -331,7 +343,7 @@ const filteredOffers = offers.filter((offer) => matchesOpportunityCategory(offer
       </div>
 
       {showConsent && <Modal title={t("consentTitle")} onClose={() => setShowConsent(false)} innerRef={modalRef}><div className="modal-icon peer-icon"><Icon name="globe" size={23}/></div><p>{t("consentText")}</p><div className="consent-origins"><span><i/> Northstar · education agent</span><span><i/> Welcome Desk · support agent</span><span><i/> Open Routes · alternative course agent</span></div><div className="modal-actions"><button className="text-button" onClick={() => setShowConsent(false)}>{t("cancel")}</button><button className="primary-button" onClick={() => void checkPeers()}>{t("consentAllow")} <Icon name="arrow" size={15}/></button></div></Modal>}
-      {showBooking && selectedOffer && <Modal title={t("bookingTitle")} onClose={() => setShowBooking(false)} innerRef={modalRef}><div className="modal-icon booking-icon"><Icon name="book" size={23}/></div><div className="booking-summary"><span className="simulation-tag">{t("simulation")}</span><h3>{selectedOffer.title}</h3><p>{selectedOffer.provider}</p><div><span><Icon name="pin" size={14}/>{selectedOffer.place}</span><span><Icon name="clock" size={14}/>{selectedOffer.schedule}</span></div></div><p className="modal-copy">{t("bookingText")}</p><div className="modal-security"><Icon name="shield" size={16}/><span>{t("noPii")}</span></div><div className="modal-actions"><button className="text-button" onClick={() => setShowBooking(false)}>{t("bookingCancel")}</button><button className="primary-button" disabled={loading || (!!selectedOperation && !["retryable", "awaiting_confirmation"].includes(selectedOperation.state))} onClick={() => void confirmBooking(selectedOperation?.state === "retryable" || selectedOperation?.state === "awaiting_confirmation" ? selectedOperation.id : "")}>{selectedOperation?.state === "retryable" ? t("retryConsent") : selectedOperation?.state === "awaiting_confirmation" ? t("continueBooking") : t("bookingConfirm")} <Icon name="check" size={15}/></button></div></Modal>}
+      {showBooking && selectedOffer && <Modal title={t("bookingTitle")} onClose={() => setShowBooking(false)} innerRef={modalRef}><div className="modal-icon booking-icon"><Icon name="book" size={23}/></div><div className="booking-summary"><span className="simulation-tag">{t("simulation")}</span><h3>{selectedOffer.title}</h3><p>{selectedOffer.provider}</p><div><span><Icon name="pin" size={14}/>{selectedOffer.place}</span><span><Icon name="clock" size={14}/>{selectedOffer.schedule}</span></div></div><p className="modal-copy"><strong>{t(scenarioLabels[scenario])}</strong></p><p className="modal-copy">{t("bookingText")}</p><div className="modal-security"><Icon name="shield" size={16}/><span>{t("noPii")}</span></div><div className="modal-actions"><button className="text-button" onClick={() => setShowBooking(false)}>{t("bookingCancel")}</button><button className="primary-button" disabled={loading || (!!selectedOperation && !["retryable", "awaiting_confirmation"].includes(selectedOperation.state))} onClick={() => void confirmBooking(selectedOperation?.state === "retryable" || selectedOperation?.state === "awaiting_confirmation" ? selectedOperation.id : "")}>{selectedOperation?.state === "retryable" ? t("retryConsent") : selectedOperation?.state === "awaiting_confirmation" ? t("continueBooking") : t("bookingConfirm")} <Icon name="check" size={15}/></button></div></Modal>}
       {showPreferences && <Modal title={t("preferences")} onClose={() => setShowPreferences(false)} innerRef={modalRef}><div className="preference-form"><label>{t("city")}<input value={city} onChange={(event) => setCity(event.target.value)} maxLength={60}/></label><label>{t("age")}<select value={age} onChange={(event) => setAge(event.target.value)}><option>18+</option><option>Under 18</option><option>Prefer not to say</option></select></label><label>{t("language")}<select value={preferredLanguage} onChange={(event) => setPreferredLanguage(event.target.value)}><option>English</option><option>Russian</option><option>Lithuanian</option></select></label><p>{t("profileNote")}</p></div><div className="modal-actions"><button className="primary-button full" onClick={() => setShowPreferences(false)}>{t("save")}</button></div></Modal>}
     </div>
   );
