@@ -19,7 +19,7 @@ flowchart LR
   C --> CC[Synthetic test catalogue]
   A --> AC[Synthetic test catalogue]
   UI -->|optional BYOK| R[Visitor-selected model router]
-  OH --> IDB[(IndexedDB / browser fallback)]
+  OH --> IDB[(IndexedDB)]
 ```
 
 The app publishes `agent-manifest.json`, agent-network JSON documents, `links.json`, a browser runtime file tree, and a visitor interface. The primary opportunity search runs against `data/verified-opportunities.json`, a curated directory of real public resources researched from official provider pages. Each record includes its source URL, criteria, checked date and explicit note about what the source does not confirm. The browser does not scrape or crawl the public web at runtime; it cannot confirm live seats, current intake or individual eligibility. Search is local and sends no personal data.
@@ -28,15 +28,15 @@ Separately, Social Helper publishes three cross-origin peer links for the Open A
 
 ## Social Helper
 
-The React UI stores only optional profile fields (`city`, `age range`, `preferred language`) in browser localStorage. They are not sent during source-index search or public file discovery. The app does not infer a real person's eligibility; it displays provider-published conditions and directs the visitor to the provider.
+The React UI stores saved public listing IDs, simulated receipt data and optional profile fields (`city`, `age range`, `preferred language`) in browser localStorage. They are not sent during source-index search or public file discovery. The app does not infer a real person's eligibility; it displays provider-published conditions and directs the visitor to the provider.
 
-The optional live chat mounts the organizer's browser runtime. It loads the manifest/network from this site and uses user-selected BYOK settings. The website registers a read-only `search_verified_opportunities` action against the dated public-source index and a `get_handoff_status` action against the IndexedDB-backed local demo ledger. The tool states that it is not live web crawling and returns official source URLs and update dates. The selected model provider receives the visitor's chat text. A simulated peer site receives only request text that the visitor accepts on its consent card; instructions prohibit sending identifying or sensitive details.
+The optional live chat mounts the organizer's browser runtime. It loads the manifest/network from this site and uses user-selected BYOK settings. The website registers a read-only `search_verified_opportunities` action against the dated public-source index and a `get_handoff_status` action against the IndexedDB-backed local demo ledger. The tool states that it is not live web crawling and returns official source URLs and update dates. The selected model provider receives the visitor's chat text. Persistent peer approvals may skip prompts. A preview can truncate a request. Never put sensitive information in a model turn.
 
 `src/lib/opportunity-search.mjs` filters the official-source index locally and has unit tests for query semantics. `src/lib/peer-network.mjs` is a separate narrow static-resource fetcher: it checks exact origin allowlisting, protocol, network name, manifest entry, network graph structure, simulation marker, date, and catalogue field types. It uses `credentials: omit`, `cache: no-store`, and a finite timeout. It does not import, evaluate, or trust peer JavaScript.
 
 ## OpenHandoff package
 
-`packages/openhandoff/` is separate from React and has no runtime dependency. Its ESM API accepts a storage adapter, injectable clock, deterministic idempotency key, evidence, and state. The browser build uses IndexedDB with localStorage/ephemeral fallback.
+`packages/openhandoff/` is separate from React and has no runtime dependency. Its ESM API accepts a storage adapter, injectable clock, deterministic idempotency key, evidence, and state. The browser build uses a single-row IndexedDB read/write transaction per transition. The event count guards against stale views. An exclusive Web Lock covers recovery, consent revalidation, dispatch and receipt persistence. Missing storage or a nonempty legacy fallback journal blocks demo writes until manual reconciliation. The app preserves old records. No cross-device guarantee follows.
 
 ```mermaid
 stateDiagram-v2

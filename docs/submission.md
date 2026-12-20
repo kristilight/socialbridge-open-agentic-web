@@ -23,7 +23,7 @@ OpenHandoff is reusable independently of the Social Helper interface. It records
 - A useful civic-service directory grounded in official provider pages, with source, checked date, published criteria and explicit uncertainty on every card.
 - A separation between real public information and simulated agent transactions, so judges and users can see which claims come from each.
 - A bilingual experience that points people back to source organizations instead of making a chatbot the authority for legal eligibility or service availability.
-- An open, inspectable multi-origin agent protocol walkthrough using independent test sites and per-origin consent.
+- An open, inspectable multi-origin agent protocol walkthrough using independent test sites and explicit consent for a read-only check of the listed origins.
 - OpenHandoff, a small reusable state machine for unknown outcomes, idempotency, exact verification and safe recovery, independent of the app UI.
 
 ## Verified public sources
@@ -42,11 +42,11 @@ Checked 18 December 2026. Links are the authority; event times, openings, intake
 
 ## What is and is not real
 
-The organizations and linked information in the source directory are real. The three cross-origin peer sites, their agents/catalogues, and every booking receipt, outage and operation history in OpenHandoff are simulated. The app does not transmit personal data to providers or submit real applications. Eligibility and present availability are always for the provider to confirm.
+The organizations and linked information in the source directory are real. The three cross-origin peer sites, their agents/catalogues, and every booking receipt, outage and operation history in OpenHandoff are simulated. No real application is submitted. The optional chat sends the visitor's message to the selected inference provider. Eligibility and present availability are always for the provider to confirm.
 
 ## Built with
 
-React, TypeScript, Vite, the organizer's browser runtime, JSON agent networks, IndexedDB with browser-storage fallback, Node.js, and Vitest.
+React, TypeScript, Vite, the organizer's browser runtime, JSON agent networks, IndexedDB, Node.js, and Vitest.
 
 ## Testing instructions
 
@@ -72,9 +72,9 @@ Open a British Council source card. Show its date and link. Compare it with the 
 
 **32–52 seconds · Show the network**
 
-Open the agent chat and show the two connected website actions. Close it and choose **Test demo agent sites**. Approve the read-only request and show the three responses.
+Show the public manifest's action names. If a genuine model turn is available, show the directory call and source in the answer. Otherwise keep the shot on the declarations. Choose **Test demo agent sites**, approve the read-only request and show the actual statuses.
 
-> The browser agent can search the directory and read a simulated request’s status. Here I’m giving permission to check three independent demo sites. They’re fictional partners. The real organizations in our directory receive no booking requests.
+> These two tools expose directory search and simulated request status to the browser agent. Here I’m giving permission to check three independent demo sites. They’re fictional partners. The real organizations in our directory receive no booking requests.
 
 **52–82 seconds · Recover a lost response**
 
@@ -94,9 +94,21 @@ Show the standalone package and return to the app.
 
 > Other teams can reuse OpenHandoff whenever a lost response leaves someone wondering whether their request went through.
 
+## Claims and capture list
+
+| Claim | Reproduce on the release build | Screenshot |
+| --- | --- | --- |
+| Source and conditions | Compare [catalog](../data/verified-opportunities.json) and expanded result for English practice. Verify the library price and date are marked unknown. | Search, visible source and limits |
+| Public site actions | Inspect the [manifest](../public/agent-manifest.json) and open chat. Only claim model use if a genuine tool trace and model answer agree. | Action trace if available, with keys hidden |
+| Separate demo sites | Decline once, then approve discovery and compare hosts with [links](../public/links.json). | Consent and resulting site statuses |
+| Recovery | Compare accepted-but-lost with no verifier in [OpenHandoff](../packages/openhandoff/). Keep the original operation ID in view. | Unknown status, then matching receipt with one attempt |
+| Reuse | Review the package imports and [tests](../packages/openhandoff/index.test.mjs). | Optional short code excerpt from your own files |
+
+Use synthetic data and a clean browser profile. Exclude third-party marks, music and protected material unless authorized. Show the app's own source labels instead of filming an outside page without permission. Rehearse on the exact build to be submitted and remove any claim that cannot be reproduced.
+
 ## Submission checklist
 
 - [Public app](https://socialbridge-open-agentic-web.vercel.app/) and [source code](https://github.com/kristilight/socialbridge-open-agentic-web)
-- Recheck the deployed site with the organizer’s full checker and confirm all three production peer origins.
+- Follow the [Stage One evidence guide](competition-research.md) on the final release. Check eligibility, registration, third-party rights, changes since opening and all Devpost fields. Verify all three production peer origins.
 - Attach at least one current screenshot. Record your own explanation in the browser and upload a public YouTube video under two minutes.
-- Paste the public video URL into Devpost. Verify the links in a signed-out browser before submitting.
+- Paste the public video URL into Devpost. Verify the links in a signed-out browser before submitting. Include English instructions and translations of any Russian footage. Keep free unrestricted access through the end of judging on 18 January 2027 at 17:00 PST.

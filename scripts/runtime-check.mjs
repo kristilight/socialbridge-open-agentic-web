@@ -1,0 +1,198 @@
+// Browser integration of the actual app, its registered actions and the published
+// synthetic peer. The model transport is scripted. No inference or API key needed.
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { once } from "node:events";
+import { chromium } from "playwright-core";
+import { createServer as createVite } from "vite";
+
+const read = async path => JSON.parse(await readFile(new URL("../" + path, import.meta.url), "utf8"));
+const peerFiles = new Map();
+for (const name of ["agent-manifest.json", "language_programs.network.json", "links.json"]) {
+  peerFiles.set("/" + name, await read("sites/language-school/" + name));
+}
+const links = await read("public/links.json");
+const original = new URL(links.networks.social_helper.language_partner).origin;
+const search = "website_search_verified_opportunities";
+const partner = "language_programs";
+const assess = "eligibility_assessor";
+const request = "Compare synthetic language groups";
+const privateProbe = "private-context-canary";
+const authProbe = "scripted-transport-canary";
+const app = "http://127.0.0.1:5194";
+const modelEndpoint = (await read("public/agent-manifest.json")).llm_router.base_url + "/chat/completions";
+const contacts = [];
+let mode;
+
+const peer = createServer((req, res) => {
+  contacts.push({ method: req.method, path: req.url, headers: req.headers });
+  const file = structuredClone(peerFiles.get(req.url));
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Content-Type", "application/json");
+  if (!file || mode === "outage") return res.writeHead(503).end("{}");
+  if (req.url === "/agent-manifest.json") {
+    if (mode === "wrong-name") file.networks[0].name = "unexpected_network";
+    if (mode === "cycle") file.llm_router.base_url = "https://invalid.example/test";
+  }
+  if (mode === "cycle" && req.url === "/language_programs.network.json") {
+    file.tools[0].tools = [app + "/social_helper"];
+  }
+  res.end(JSON.stringify(file));
+});
+peer.listen(0, "127.0.0.1");
+await once(peer, "listening");
+const origin = "http://127.0.0.1:" + peer.address().port;
+
+function call(name, args) {
+  return { tool_calls: [{ index: 0, id: "call_" + name, type: "function",
+    function: { name, arguments: JSON.stringify(args) } }] };
+}
+
+// Each reply exercises the normal OpenAI-compatible streaming parser. A model
+// response cannot count as evidence that the site actually executed the graph:
+// assert on the next request's tool messages and the runtime trace below.
+function script({ messages, tools = [] }) {
+  const instructions = messages[0].content;
+  const replies = messages.filter(message => message.role === "tool");
+  if (instructions.includes("NS-ENG-01")) return { content: "peer fixture reply" };
+  const action = tools.find(t => t.function.name === search);
+  if (!action) return { content: "internal fixture reply" };
+  if (mode === "step-limit") return call("website_get_handoff_status", {});
+  if (mode === "local") {
+    const args = { city: "Vilnius", interest: "learning" };
+    const fields = action.function.parameters.properties;
+    if (fields.query) args.query = "English";
+    if (fields.language) args.language = "en";
+    if (!replies.length) return call(search, args);
+    if (replies.length === 1) return call(assess, { request: "Compare published criteria" });
+  } else if (!replies.length || (mode === "budget" && replies.length === 1)) {
+    return call(partner, { request });
+  }
+  return { content: "script complete" };
+}
+
+async function check(browser, scenario) {
+  mode = scenario;
+  contacts.length = 0;
+  const context = await browser.newContext({ serviceWorkers: "block" });
+  context.setDefaultTimeout(7500);
+  const calls = [];
+  const unexpected = [];
+  const page = await context.newPage();
+  try {
+    await context.route("**/*", async route => {
+      const req = route.request();
+      const url = new URL(req.url());
+      if (req.url() === modelEndpoint && req.method() === "POST") {
+        const body = req.postDataJSON();
+        calls.push({ body, authorized: req.headers().authorization === "Bearer " + authProbe });
+        const delta = script(body);
+        const stream = { model: "neuro-san-mock", choices: [{ delta, finish_reason: delta.tool_calls ? "tool_calls" : "stop" }] };
+        return route.fulfill({ contentType: "text/event-stream",
+          headers: { "Access-Control-Allow-Origin": "*", "X-Nsdeploy-LLM-Route": "mock" },
+          body: "data: " + JSON.stringify(stream) + "\n\ndata: [DONE]\n\n" });
+      }
+      if (url.origin === app && ["/agent-manifest.json", "/links.json", "/social_helper.network.json"].includes(url.pathname)) {
+        // Only rebase the local test fixture. Never change the working tree.
+        const json = JSON.parse(JSON.stringify(await read("public" + url.pathname)).replaceAll(original, origin));
+        if (mode === "policy" && url.pathname === "/agent-manifest.json") json.allowed_peers = [];
+        return route.fulfill({ json });
+      }
+      if (url.origin === app || url.origin === origin) return route.continue();
+      unexpected.push(url.origin);
+      return route.abort();
+    });
+    await context.addCookies([{ name: "test_session", value: "private", url: origin }]);
+    await page.goto(app);
+    await page.locator(".runtime-toggle").click();
+    await page.waitForFunction(() => window.__nsweb?.engine.actions.entries.size >= 2);
+    const catalog = await page.evaluate(({ authProbe, privateProbe }) => {
+      const { engine } = window.__nsweb;
+      engine.byokKey = engine.top.llm.apiKey = authProbe;
+      const names = [...engine.actions.entries.values()].map(action => action.name);
+      engine.runTurn("Test published graph", { slyData: { privateProbe } })
+        .then(result => { window.checkTurn = { text: result.text }; },
+          error => { window.checkTurn = { error: error.message }; });
+      return names;
+    }, { authProbe, privateProbe });
+    assert(catalog.includes("search_verified_opportunities") && catalog.includes("get_handoff_status"));
+    if (!["local", "step-limit"].includes(mode)) {
+      const consent = page.locator(".ns-consent");
+      await consent.waitFor();
+      assert((await consent.innerText()).includes(new URL(origin).host));
+      assert((await consent.innerText()).includes(request));
+      assert.equal(contacts.length, 0, "peer contacted before decision");
+      await consent.locator(mode === "decline" ? '[data-d="decline"]' : '[data-d="allow"]').click();
+    }
+    await page.waitForFunction(() => window.checkTurn);
+    const { turn, events } = await page.evaluate(() => ({
+      turn: window.checkTurn,
+      events: window.__nsweb.trace.events.filter(event => ["end", "note"].includes(event.phase)),
+    }));
+    assert.deepEqual(unexpected, []);
+    assert(calls.length && calls.every(c => c.authorized));
+    assert(!JSON.stringify(calls).includes(privateProbe));
+    assert(!JSON.stringify(contacts).includes(authProbe) && !JSON.stringify(contacts).includes(privateProbe));
+    assert(contacts.every(c => c.method === "GET" && !c.headers.cookie && !c.headers.authorization));
+    const ended = (kind, status) => events.filter(e => e.kind === kind && e.status === status);
+    const agents = ended("agent", "ok").map(e => e.agent);
+    const tools = calls[0].body.tools.map(t => t.function.name);
+    assert(tools.includes(search) && tools.includes(partner) && tools.includes(assess));
+    const results = calls.at(-1).body.messages.filter(m => m.role === "tool");
+    if (mode === "step-limit") {
+      assert.match(turn.error, /used all 10/);
+      assert.equal(calls.length, 10);
+      assert.equal(contacts.length, 0);
+    } else {
+      assert.equal(turn.text, "script complete");
+      assert(agents.includes("social_helper"));
+    }
+    if (mode === "local") {
+      assert.equal(contacts.length, 0);
+      assert(agents.includes(assess));
+      assert.equal(results[0].name, search);
+      const receipt = JSON.parse(results[0].content);
+      assert.equal(receipt.status, "succeeded");
+      assert.equal(receipt.result.simulated, false);
+      assert(receipt.result.results.some(item => item.sourceUrl === "https://learnenglish.britishcouncil.org/online-courses"));
+      assert.equal(JSON.parse(results[1].content).text, "internal fixture reply");
+    } else if (mode === "decline") {
+      assert.equal(contacts.length, 0);
+      assert.match(results[0].content, /declined/);
+    } else if (["policy", "wrong-name", "outage"].includes(mode)) {
+      assert.equal(contacts.length, mode === "policy" ? 0 : 1);
+      assert.equal(ended("tool", "error").length, 1);
+      assert.match(results[0].content, { policy: /not allowed|not in|not listed|blocked/i, "wrong-name": /No published network/, outage: /503/ }[mode]);
+      assert(!agents.includes("language_advisor"));
+    } else if (mode !== "step-limit") {
+      assert(agents.includes("language_advisor"));
+      const remote = ended("remote_call", "ok");
+      assert.equal(remote.length, 1);
+      assert.equal(remote[0].network, partner);
+      assert.equal(remote[0].requestPayload.user_message.text, request);
+      assert.deepEqual(Object.keys(remote[0].requestPayload.sly_data || {}), []);
+      assert.equal(JSON.parse(results[0].content).text, "peer fixture reply");
+      assert.deepEqual(contacts.map(c => c.path), ["/agent-manifest.json", "/language_programs.network.json", "/links.json"]);
+      if (mode === "budget") assert.match(results[1].content, /already consulted/);
+      if (mode === "cycle") assert(events.some(e => e.kind === "composition_skip" && e.target === app + "/social_helper"));
+    }
+    console.log("PASS", mode, "scripted model requests", calls.length, "peer GETs", contacts.length);
+  } finally { await context.close(); }
+}
+
+let server, browser;
+try {
+  server = await createVite({ server: { host: "127.0.0.1", port: 5194, strictPort: true, hmr: false } });
+  await server.listen();
+  browser = await chromium.launch({ channel: "chrome" });
+  for (const scenario of ["local", "decline", "approve", "policy", "wrong-name", "outage", "budget", "cycle", "step-limit"]) {
+    try { await check(browser, scenario); }
+    catch (error) { console.error("FAIL", scenario, error); process.exitCode = 1; }
+  }
+} finally {
+  await browser?.close();
+  await server?.close();
+  peer.close();
+  peer.closeAllConnections();
+}
