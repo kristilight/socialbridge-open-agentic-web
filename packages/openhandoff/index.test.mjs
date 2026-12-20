@@ -1,6 +1,127 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { OperationLedger, HandoffError } from "./index.mjs";
+import { OperationLedger, HandoffError, createIndexedDbStorage } from "./index.mjs";
+
+function sharedStore() {
+  let rows = [];
+  return {
+    async load() { return structuredClone(rows); },
+    async save(items) { rows = structuredClone(items); },
+  };
+}
+const request = { provider: "peer", serviceId: "course", request: {}, idempotencyKey: "shared" };
+test("snapshot the request before waiting for storage and reject an empty intent key", async () => {
+  const ledger = new OperationLedger();
+  const input = { ...request, request: { slot: "11:00" } };
+  const created = ledger.create(input);
+  input.request.slot = "22:00";
+  assert.equal((await created).request.slot, "11:00");
+  await assert.rejects(ledger.create({ ...input, idempotencyKey: "" }), {code:"INVALID_REQUEST"});
+});
+
+test("absence evidence must be meaningful, current and specific to the attempt", async () => {
+  const ledger = new OperationLedger(undefined, fixedClock);
+  const op = await ledger.create(request);
+  await ledger.confirm(op.id);
+  for (const attempt of [1,2]) {
+    await ledger.begin(op.id);
+    await ledger.markUnknown(op.id);
+    await ledger.startVerification(op.id);
+    for (const invalid of [{evidence:"        "},{checkedAt:"2100-01-01T00:00:00Z"},{checkedAt:"1998-01-01T00:00:00Z"},{attempt:attempt-1}]) {
+      await assert.rejects(ledger.verifyAbsent(op.id, proof("absence",op,{attempt,...invalid})),{code:"INVALID_PROOF"});
+    }
+    if(attempt===1){
+      await ledger.verifyAbsent(op.id, proof("absence",op,{attempt}));
+      await ledger.approveRetry(op.id);
+    }else{
+      await assert.rejects(ledger.verifyAbsent(op.id, proof("absence",op)),{code:"INVALID_PROOF"});
+    }
+  }
+});
+for (const concurrent of [true, false]) {
+  test(`H3: only one sender, concurrent=${concurrent}`, async () => {
+    const store = sharedStore();
+    const a = new OperationLedger(store, fixedClock);
+    const b = new OperationLedger(store, fixedClock);
+    const op = await a.create(request);
+    await a.confirm(op.id);
+    await b.ready();
+    assert.deepEqual(a.get(op.id), b.get(op.id));
+    const sends = [];
+    async function send(ledger) {
+      const claimed = await ledger.begin(op.id);
+      sends.push(claimed.id);
+      await ledger.markSucceeded(op.id, proof("receipt", claimed));
+    }
+    const first = send(a);
+    if (!concurrent) await first;
+    const outcomes = await Promise.allSettled([first, send(b)]);
+    assert.deepEqual(sends, [op.id]);
+    assert.equal(outcomes.filter(entry => entry.status === "fulfilled").length, 1);
+    await b.create({ ...request, idempotencyKey: "other" });
+    const restored = new OperationLedger(store);
+    await restored.ready();
+    assert.equal(restored.all().length, 2);
+    assert.equal(restored.get(op.id).state, "succeeded");
+  });
+}
+test("H3: no ephemeral claim on IndexedDB failure", async () => {
+  const ledger = new OperationLedger(createIndexedDbStorage());
+  await assert.rejects(ledger.create(request), /IndexedDB/);
+  assert.deepEqual(ledger.all(), []);
+});
+
+test("racing creates reuse one intent and reject divergent requests", async () => {
+  const store = sharedStore();
+  const a = new OperationLedger(store);
+  const b = new OperationLedger(store);
+  const [first, second] = await Promise.all([a.create(request), b.create(request)]);
+  assert.equal(first.id, second.id);
+  await assert.rejects(b.create({ ...request, serviceId: "other" }), { code: "IDEMPOTENCY_CONFLICT" });
+});
+
+test("failure to commit grants no send and preserves the previous snapshot", async () => {
+  const store = sharedStore();
+  const ledger = new OperationLedger(store);
+  const op = await ledger.create(request);
+  const confirmed = await ledger.confirm(op.id);
+  store.save = async () => { throw new Error("storage full"); };
+  await assert.rejects(ledger.begin(op.id), /storage full/);
+  assert.deepEqual(ledger.get(op.id), confirmed);
+});
+
+test("reload and delayed evidence from a previous verification cycle", async () => {
+  const store = sharedStore();
+  const a = new OperationLedger(store, fixedClock);
+  const op = await a.create(request);
+  await a.confirm(op.id);
+  await a.begin(op.id);
+  const b = new OperationLedger(store, fixedClock);
+  await b.ready();
+  await assert.rejects(b.begin(op.id), { code: "INVALID_TRANSITION" });
+  assert.equal((await b.recoverInterrupted(op.id)).state, "outcome_unknown");
+  await b.startVerification(op.id);
+  await a.refresh();
+  await b.recoverInterrupted(op.id);
+  await b.startVerification(op.id);
+  await assert.rejects(a.verifyAbsent(op.id, proof("absence", op)), { code: "STALE_OPERATION" });
+  await b.verifyPresent(op.id, proof("receipt", op));
+  await a.refresh();
+  assert.equal(a.get(op.id).attempts, 1);
+  assert.equal(a.get(op.id).state, "succeeded");
+});
+
+test("receipt needs a reference and verification cannot be discarded as failed", async () => {
+  const { ledger, op } = await prepared();
+  await ledger.confirm(op.id);
+  await ledger.begin(op.id);
+  await ledger.markUnknown(op.id);
+  await ledger.startVerification(op.id);
+  await assert.rejects(ledger.verifyPresent(op.id, proof("receipt", op, { reference: " " })), { code: "INVALID_PROOF" });
+  await assert.rejects(ledger.markFailed(op.id, "lookup failed"), { code: "INVALID_TRANSITION" });
+  await ledger.verificationUnavailable(op.id);
+  assert.equal(ledger.get(op.id).state, "outcome_unknown");
+});
 
 const fixedClock = () => new Date("2026-12-18T12:00:00.000Z");
 const proof = (kind, operation, overrides = {}) => ({ kind, provider: operation.provider, serviceId: operation.serviceId, idempotencyKey: operation.idempotencyKey, checkedAt: fixedClock().toISOString(), reference: "SB-TEST-1", evidence: kind === "receipt" ? "Exact idempotency key returned the stored simulation receipt." : "Provider lookup confirmed no reservation for the exact idempotency key.", ...overrides });
@@ -56,6 +177,19 @@ test("persisted operation history can be restored after interruption", async () 
   await second.ready(); assert.equal(second.get("persisted").state, "awaiting_confirmation");
 });
 
+test("revoked absence blocks even a previously approved retry", async () => {
+  const {ledger,op}=await prepared();
+  await ledger.confirm(op.id);
+  await ledger.begin(op.id);
+  await ledger.markUnknown(op.id);
+  await ledger.startVerification(op.id);
+  await ledger.verifyAbsent(op.id,proof("absence",op));
+  await ledger.approveRetry(op.id);
+  assert.equal((await ledger.revokeRetry(op.id)).state,"outcome_unknown");
+  await assert.rejects(ledger.begin(op.id),{code:"INVALID_TRANSITION"});
+  await assert.rejects(ledger.approveRetry(op.id),{code:"INVALID_TRANSITION"});
+});
+
 test("each retry requires fresh consent after the latest absence check", async () => {
   const { ledger, op } = await prepared();
   await ledger.confirm(op.id);
@@ -63,7 +197,7 @@ test("each retry requires fresh consent after the latest absence check", async (
   for (const attempt of [2, 3]) {
     await ledger.markUnknown(op.id);
     await ledger.startVerification(op.id);
-    await ledger.verifyAbsent(op.id, proof("absence", op));
+    await ledger.verifyAbsent(op.id, proof("absence", op, { attempt: attempt - 1 }));
     await assert.rejects(ledger.begin(op.id), { code: "CONFIRMATION_REQUIRED" });
     assert.equal(ledger.get(op.id).attempts, attempt - 1);
     await ledger.approveRetry(op.id);
