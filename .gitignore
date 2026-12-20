@@ -20,3 +20,11 @@ coverage/
 /BUGS.md
 /TEST_REPORT.md
 /HACKATHON_SCORE.md
+
+# Numbered copies created by downloads and extraction
+/AGENTS*([0-9]*).md
+/MASTER_PROMPT*([0-9]*).md
+/docs/competition-plan*([0-9]*).md
+/competition-plan.md
+/competition-plan*([0-9]*).md
+/SocialBridge-audit*([0-9]*).md
