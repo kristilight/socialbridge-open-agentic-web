@@ -55,3 +55,18 @@ test("persisted operation history can be restored after interruption", async () 
   const second = new OperationLedger(storage, fixedClock); assert.equal((await second.get("persisted"))?.state, undefined);
   await second.ready(); assert.equal(second.get("persisted").state, "awaiting_confirmation");
 });
+
+test("each retry requires fresh consent after the latest absence check", async () => {
+  const { ledger, op } = await prepared();
+  await ledger.confirm(op.id);
+  await ledger.begin(op.id);
+  for (const attempt of [2, 3]) {
+    await ledger.markUnknown(op.id);
+    await ledger.startVerification(op.id);
+    await ledger.verifyAbsent(op.id, proof("absence", op));
+    await assert.rejects(ledger.begin(op.id), { code: "CONFIRMATION_REQUIRED" });
+    assert.equal(ledger.get(op.id).attempts, attempt - 1);
+    await ledger.approveRetry(op.id);
+    assert.equal((await ledger.begin(op.id)).attempts, attempt);
+  }
+});

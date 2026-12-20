@@ -37,9 +37,9 @@
     "byok_router": "https://api.openai.com/v1"
   },
   "allowed_peers": [
-    "https://socialbridge-open-agentic-web-langu.vercel.app",
-    "https://socialbridge-open-agentic-web-commu.vercel.app",
-    "https://socialbridge-open-agentic-web-alter.vercel.app"
+    "http://127.0.0.1:4174",
+    "http://127.0.0.1:4175",
+    "http://127.0.0.1:4176"
   ],
   "peer_policy": {
     "mode": "closed",
@@ -52,6 +52,7 @@
     "direct_byok": true
   },
   "actions": {
+    "version": 1,
     "agentTools": [
       "search_verified_opportunities",
       "get_handoff_status"
