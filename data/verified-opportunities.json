@@ -4,6 +4,7 @@
   "opportunities": [
     {
       "id": "british-council-free-english",
+      "facets": {"topic":"course","subject":"english","format":"online","kind":"materials","freePublished":true,"beginnerPublished":false},
       "provider": "British Council · LearnEnglish",
       "category": "English learning",
       "title": "Free English learning resources",
@@ -24,6 +25,7 @@
     },
     {
       "id": "usa-learns-free-english-courses",
+      "facets": {"topic":"course","subject":"english","format":"online","kind":"course","freePublished":true,"beginnerPublished":true},
       "provider": "USA Learns · Sacramento County Office of Education",
       "category": "English learning",
       "title": "Three free online English courses for adults",
@@ -45,6 +47,7 @@
     },
     {
       "id": "adomas-mickevicius-english-club",
+      "facets": {"topic":"course","subject":"english","format":"onsite","kind":"club","freePublished":false,"beginnerPublished":true},
       "provider": "Adomas Mickevičius County Public Library",
       "category": "English practice",
       "title": "English Language Club · Vilnius library",
@@ -65,6 +68,7 @@
     },
     {
       "id": "vilnius-social-welfare-guidance",
+      "facets": {"topic":"support","subject":"","format":"both","kind":"benefits","freePublished":false,"beginnerPublished":false},
       "provider": "Vilnius City Municipality · Foreigners in Vilnius",
       "category": "Social support",
       "title": "Check social benefit eligibility and application routes",
@@ -86,6 +90,7 @@
     },
     {
       "id": "lithuanian-red-cross-integration",
+      "facets": {"topic":"support","subject":"","format":"unknown","kind":"integration","freePublished":false,"beginnerPublished":false},
       "provider": "Lithuanian Red Cross · Integration Programme",
       "category": "Social support",
       "title": "Integration and social consultations for eligible foreign residents",
@@ -106,6 +111,7 @@
     },
     {
       "id": "lithuanian-red-cross-volunteer",
+      "facets": {"topic":"volunteer","subject":"","format":"unknown","kind":"volunteer","freePublished":false,"beginnerPublished":false},
       "provider": "Lithuanian Red Cross · Asylum and Migration Programme",
       "category": "Volunteering",
       "title": "Volunteer with integration and language activities",
@@ -126,20 +132,21 @@
     },
     {
       "id": "vilnius-free-lithuanian-courses",
+      "facets": {"topic":"course","subject":"lithuanian","format":"both","kind":"course","freePublished":true,"beginnerPublished":true},
       "provider": "Vilnius City Municipality · Foreigners in Vilnius",
       "category": "Language learning",
       "title": "Free Lithuanian language courses for eligible Vilnius residents",
       "place": "Vilnius · in person or online, depending on course",
       "schedule": "Check the official page for the current registration call",
-      "duration": "In-person: 75 academic hours (A1–B2); online: 60 hours (A1–B1)",
+      "duration": "Academic course (A1–B2), in person or online, 75 academic hours. Separate online course (A1–B1), 60 academic hours.",
       "cost": "Free",
-      "language": "Online course groups use English–Lithuanian or Russian–Lithuanian",
+      "language": "The separate A1–B1 online groups use English–Lithuanian or Russian–Lithuanian",
       "criteria": ["Non-EU citizens or stateless persons", "Living in Vilnius with a Lithuanian residence permit", "Places are limited; the municipality must confirm eligibility"],
-      "confidence": "Official Vilnius municipality page describes publicly funded courses and eligibility. It says a new registration was planned for December 2026; check the page for a current call before relying on this.",
+      "confidence": "The municipality describes both publicly funded courses and their eligibility conditions. Registration for the academic course was planned for December 2026.",
       "source": "Vilnius City Municipality · language courses for foreign residents",
       "sourceUrl": "https://foreigners.vilnius.lt/lietuviu-kalba/",
       "checkedAt": "2026-12-18",
-      "availability": "A new registration was planned for December 2026; current application status is not confirmed here.",
+      "availability": "Current registration for either course is unconfirmed. Check the latest announcement for your chosen group.",
       "isSimulation": false,
       "capacity": 0,
       "agent": "vilnius_municipality"
