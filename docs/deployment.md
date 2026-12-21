@@ -12,9 +12,10 @@ The application and every peer site are static. Vercel is configured as a possib
    - `SOCIALBRIDGE_SUPPORT_ORIGIN=https://<the-community-site-origin>`
    - `SOCIALBRIDGE_BACKUP_ORIGIN=https://<the-alternative-site-origin>`
 
-   The production build writes the matching peer URL bindings into `public/links.json` and allowlisted origins into `public/agent-manifest.json`. A production build intentionally fails if these origins are missing.
-4. Verify the four public sites. For the main site, run `npm run conformance -- https://<main-origin>/`. For each partner, inspect `/agent-manifest.json`, its network JSON, `/catalog.json`, `Access-Control-Allow-Origin: *`, and its explicit simulation label.
-5. Run the human browser scenario on the production URL, including consent, unavailable peer, accepted-but-lost write, confirmed absence, and no-verifier states.
+   The production and hosted preview builds write the matching peer URL bindings into `public/links.json` and allowlisted origins into `public/agent-manifest.json`. Both require three distinct public HTTPS origins. The build rejects missing origins, credentials, explicit non-public addresses and an unsupported action protocol. A post-build check verifies the copied manifest, network bindings and runtime assets in `dist`.
+4. Before deploying a candidate, build locally with the three intended HTTPS origins and `VERCEL_ENV=production` set in the shell. Run `npm run conformance:dist -- --hosted` to check the existing build in a local browser on port 5197. This starts a preview without regenerating its public files. It uses scripted model requests, so it cannot establish real-model compatibility or production HTTPS headers.
+5. Verify the four public sites after deployment. For the main site, run `npm run conformance -- https://<main-origin>/`. An explicit URL checks that site without rewriting local peer configuration. For each partner, inspect `/agent-manifest.json`, its network JSON, `/catalog.json`, `Access-Control-Allow-Origin: *`, and its explicit simulation label.
+6. Run the human browser scenario on the production URL, including consent, unavailable peer, accepted-but-lost write, confirmed absence, and no-verifier states.
 
 The root `vercel.json` sets a static Vite build, public CORS for published agent files, `nosniff`, and a referrer policy. Review the real response headers after deployment.
 

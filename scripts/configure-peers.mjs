@@ -1,27 +1,26 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isHostedBuild, parsePeerOrigin, validateActionProtocol, validateDistinctPeerOrigins } from "./release-artifacts.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const production = process.env.VERCEL_ENV === "production" || process.env.NODE_ENV === "production";
-const defaults = production && process.env.VERCEL === "1" ? null : {
+const hosted = isHostedBuild();
+const defaults = hosted ? null : {
   language: "http://127.0.0.1:4174",
   support: "http://127.0.0.1:4175",
   backup: "http://127.0.0.1:4176",
 };
 function origin(name, fallback) {
   const raw = process.env[name] || fallback;
-  if (!raw) throw new Error(`${name} is required for a production build; deploy that peer site first, then set its HTTPS origin.`);
-  const parsed = new URL(raw);
-  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && parsed.hostname === "127.0.0.1")) throw new Error(`${name} must be an HTTPS origin (loopback HTTP is allowed for local development).`);
-  if (parsed.pathname !== "/" || parsed.search || parsed.hash) throw new Error(`${name} must contain only an origin, without a path, query or fragment.`);
-  return parsed.origin;
+  if (!raw) throw new Error(`${name} is required for a hosted build. Set the public HTTPS peer origin.`);
+  return parsePeerOrigin(raw, name, hosted);
 }
 const peers = {
   language: origin("SOCIALBRIDGE_LANGUAGE_ORIGIN", defaults?.language),
   support: origin("SOCIALBRIDGE_SUPPORT_ORIGIN", defaults?.support),
   backup: origin("SOCIALBRIDGE_BACKUP_ORIGIN", defaults?.backup),
 };
+validateDistinctPeerOrigins(Object.values(peers));
 const linksPath = path.join(root, "public/links.json");
 const manifestPath = path.join(root, "public/agent-manifest.json");
 const networkPath = path.join(root, "public/social_helper.network.json");
@@ -32,7 +31,8 @@ links.networks.social_helper = {
   backup_partner: `${peers.backup}/backup_courses`,
 };
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-manifest.allowed_peers = [...new Set(Object.values(peers))];
+validateActionProtocol(manifest);
+manifest.allowed_peers = Object.values(peers);
 const network = JSON.parse(await readFile(networkPath, "utf8"));
 const partnerUrls = {
   language_partner: `${peers.language}/language_programs`,
@@ -55,4 +55,4 @@ await Promise.all([
   writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`),
   writeFile(networkPath, `${JSON.stringify(network, null, 2)}\n`),
 ]);
-console.log(`SocialBridge peer links configured (${production ? "production" : "local"}).`);
+console.log(`SocialBridge peer links configured (${hosted ? "hosted" : "local"}).`);
