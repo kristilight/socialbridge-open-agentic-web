@@ -46,6 +46,7 @@ network.link_labels = {
 };
 network.tools.find((agent) => agent.name === "social_helper").tools = [
   "website_search_verified_opportunities",
+  "website_search_scout_signals",
   "website_get_handoff_status",
   "eligibility_assessor",
   ...Object.values(partnerUrls),

@@ -15,6 +15,7 @@ for (const name of ["agent-manifest.json", "language_programs.network.json", "li
 const links = await read("public/links.json");
 const original = new URL(links.networks.social_helper.language_partner).origin;
 const search = "website_search_verified_opportunities";
+const scout = "website_search_scout_signals";
 const partner = "language_programs";
 const assess = "eligibility_assessor";
 const request = "Compare synthetic language groups";
@@ -59,6 +60,7 @@ function script({ messages, tools = [] }) {
   const action = tools.find(t => t.function.name === search);
   if (!action) return { content: "internal fixture reply" };
   if (mode === "step-limit") return call("website_get_handoff_status", {});
+  if (mode === "scout" && !replies.length) return call(scout, {query:"career",language:"en",group:"all"});
   if (mode === "local") {
     const args = { city: "Vilnius", interest: "learning" };
     const fields = action.function.parameters.properties;
@@ -66,7 +68,7 @@ function script({ messages, tools = [] }) {
     if (fields.language) args.language = "en";
     if (!replies.length) return call(search, args);
     if (replies.length === 1) return call(assess, { request: "Compare published criteria" });
-  } else if (!replies.length || (mode === "budget" && replies.length === 1)) {
+  } else if (mode !== "scout" && (!replies.length || (mode === "budget" && replies.length === 1))) {
     return call(partner, { request });
   }
   return { content: "script complete" };
@@ -106,7 +108,7 @@ async function check(browser, scenario) {
     await context.addCookies([{ name: "test_session", value: "private", url: origin }]);
     await page.goto(app);
     await page.locator(".runtime-toggle").click();
-    await page.waitForFunction(() => window.__nsweb?.engine.actions.entries.size >= 2);
+    await page.waitForFunction(() => window.__nsweb?.engine.actions.entries.size >= 3);
     const catalog = await page.evaluate(({ authProbe, privateProbe }) => {
       const { engine } = window.__nsweb;
       engine.byokKey = engine.top.llm.apiKey = authProbe;
@@ -116,8 +118,8 @@ async function check(browser, scenario) {
           error => { window.checkTurn = { error: error.message }; });
       return names;
     }, { authProbe, privateProbe });
-    assert(catalog.includes("search_verified_opportunities") && catalog.includes("get_handoff_status"));
-    if (!["local", "step-limit"].includes(mode)) {
+    assert(catalog.includes("search_verified_opportunities") && catalog.includes("get_handoff_status") && catalog.includes("search_scout_signals"));
+    if (!["local", "scout", "step-limit"].includes(mode)) {
       const consent = page.locator(".ns-consent");
       await consent.waitFor();
       assert((await consent.innerText()).includes(new URL(origin).host));
@@ -138,7 +140,7 @@ async function check(browser, scenario) {
     const ended = (kind, status) => events.filter(e => e.kind === kind && e.status === status);
     const agents = ended("agent", "ok").map(e => e.agent);
     const tools = calls[0].body.tools.map(t => t.function.name);
-    assert(tools.includes(search) && tools.includes(partner) && tools.includes(assess));
+    assert(tools.includes(search) && tools.includes(scout) && tools.includes(partner) && tools.includes(assess));
     const results = calls.at(-1).body.messages.filter(m => m.role === "tool");
     if (mode === "step-limit") {
       assert.match(turn.error, /used all 10/);
@@ -157,6 +159,15 @@ async function check(browser, scenario) {
       assert.equal(receipt.result.simulated, false);
       assert(receipt.result.results.some(item => item.sourceUrl === "https://learnenglish.britishcouncil.org/online-courses"));
       assert.equal(JSON.parse(results[1].content).text, "internal fixture reply");
+    } else if (mode === "scout") {
+      assert.equal(contacts.length, 0);
+      assert.equal(results[0].name, scout);
+      const receipt = JSON.parse(results[0].content);
+      assert.equal(receipt.status, "succeeded");
+      assert.equal(receipt.result.liveWebSearch, false);
+      assert.equal(receipt.result.simulated, false);
+      assert(receipt.result.results.some(item => item.id === "career-compass" && item.group === "act"));
+      assert(receipt.result.results.some(item => item.id === "vilnius-job-training-tender" && item.group === "watch"));
     } else if (mode === "decline") {
       assert.equal(contacts.length, 0);
       assert.match(results[0].content, /declined/);
@@ -186,7 +197,7 @@ try {
   server = await createVite({ server: { host: "127.0.0.1", port: 5194, strictPort: true, hmr: false } });
   await server.listen();
   browser = await chromium.launch({ channel: "chrome" });
-  for (const scenario of ["local", "decline", "approve", "policy", "wrong-name", "outage", "budget", "cycle", "step-limit"]) {
+  for (const scenario of ["local", "scout", "decline", "approve", "policy", "wrong-name", "outage", "budget", "cycle", "step-limit"]) {
     try { await check(browser, scenario); }
     catch (error) { console.error("FAIL", scenario, error); process.exitCode = 1; }
   }

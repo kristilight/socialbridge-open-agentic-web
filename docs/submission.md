@@ -14,6 +14,8 @@ Finding free language learning, social assistance, or a volunteer role can mean 
 
 The app does not infer legal eligibility or promise a place. It distinguishes confirmed facts from missing information, warns when the source does not list a current schedule or intake, and sends the user to the provider to confirm. Search runs over the local, source-linked index; it is not represented as a live crawl or an availability feed.
 
+SocialBridge Scout follows the evidence from public funding and procurement to provider announcements and usable services. The same browser-based search supports both the bilingual interface and Social Helper's registered Scout action. It distinguishes published access routes, leads to watch, and unclear or closed intake. For example, a funded job-search training tender does not imply a free course is accepting participants. People can save leads for a manual recheck and follow the original sources.
+
 Open Agentic Web gives the project a second, technically distinct role. The app publishes machine-readable agent networks and includes three separately hosted, fictional peers so judges can inspect consent-based cross-origin discovery and failure handling. The sites and their offer catalogs are labeled as simulations; they do not represent the real organizations in the opportunity directory. This makes the peer protocol reproducible without pretending that an NGO authorized an integration.
 
 OpenHandoff is reusable independently of the Social Helper interface. It records user confirmation, a stable idempotency key and provider evidence. When a simulated write times out, the result stays unknown until an exact provider lookup resolves it. A retry is blocked unless the fixture confirms no matching operation; a provider with no verifier remains unresolved for human review. The handoff scenarios are test fixtures and never submit real applications or bookings.
@@ -28,7 +30,7 @@ OpenHandoff is reusable independently of the Social Helper interface. It records
 
 ## Verified public sources
 
-Checked 18 December 2026. Links are the authority; event times, openings, intake and eligibility may change.
+Directory records were checked on 18 or 23 December 2026, as stated individually. Links are the authority; event times, openings, intake and eligibility may change.
 
 - British Council LearnEnglish: https://learnenglish.britishcouncil.org/online-courses
 - USA Learns free adult English courses: https://www.usalearns.org/learn-english-online?isTeacher=False
@@ -38,7 +40,11 @@ Checked 18 December 2026. Links are the authority; event times, openings, intake
 - Vilnius Social Benefits Division: https://sis.vilnius.lt/
 - Lithuanian Red Cross Integration Programme: https://redcross.lt/veiklos/integracijos-programa/
 - Lithuanian Red Cross volunteering: https://redcross.lt/veiklos/prieglobscio-ir-migracijos-programa/savanoryste/
-- Vilnius free Lithuanian courses for foreign residents: https://foreigners.vilnius.lt/lietuviu-kalba/
+- Vilnius free Lithuanian courses for foreign residents: https://foreigners.vilnius.lt/en/lithuanian-language/
+- Kursuok career consultations: https://www.kursuok.lt/krypties-kompasas/konsultuokis/
+- Vilnius community family services: https://www.spcentras.lt/bendruomeniniai-seimos-namai/
+
+The additional funding, procurement and programme evidence is linked in [Scout research](scout.md).
 
 ## What is and is not real
 

@@ -7,9 +7,11 @@ const patterns = {
   course: /^(course|class(es)?$|lesson|курс|урок)/,
   learning: /^(learn|stud|language|заняти|занима|обуч|язык|изуч|выуч|учить)/,
   beginner: /^(begin|a1$|начина|нул)/,
-  support: /^(social|help$|support|welfare|aid$|assistance|социал|помощ|поддерж)/,
+  support: /^(social|help$|support|welfare|aid$|assistance|consult|социал|помощ|поддерж|консульта)/,
   benefits: /^(benefit|пособ|выплат)/,
-  integration: /^(integrat|consult|интеграц|консульта)/,
+  integration: /^(integrat|интеграц)/,
+  career: /^(career|job|employment|карьер|работ)/,
+  family: /^(family|parent|семь|семей|родител)/,
   volunteer: /^(volunteer|волонтер|доброволь)/,
   free: /^(free$|бесплат|безвозмезд)/,
   online: /^(online$|remote|онлайн|удален|дистанц)/,
@@ -35,7 +37,7 @@ function parseClause(clause) {
   const subjects = ["english", "lithuanian"].filter(key => wants.has(key));
   const topics = [];
   if (subjects.length || has("practice", "course", "learning", "beginner", "self")) topics.push("course");
-  if (has("support", "integration", "benefits")) topics.push("support");
+  if (has("support", "integration", "benefits", "career", "family")) topics.push("support");
   if (has("volunteer")) topics.push("volunteer");
   return { has, subjects, topics, keywords };
 }
@@ -84,7 +86,7 @@ export function searchOpportunities(offers, query, filter = "all", city = "Vilni
     if (topics.length && !topics.includes(f.topic)) continue;
     const has = forTopic(f.topic);
     if (f.topic === "course" && subjects.length && !subjects.includes(f.subject)) continue;
-    if (f.topic === "support" && has("benefits", "integration") && !has(f.kind)) continue;
+    if (f.topic === "support" && has("benefits", "integration", "career", "family") && !has(f.kind)) continue;
     const text = normalize([offer.provider, offer.title, offer.category, offer.place].join(" "));
     if (!keywords.every(word => text.includes(word))) continue;
 

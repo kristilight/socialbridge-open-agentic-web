@@ -42,6 +42,8 @@ describe("bilingual discovery", () => {
       ["usa-learns-free-english-courses", "exact"],
       ["vilnius-social-welfare-guidance", "exact"],
       ["lithuanian-red-cross-integration", "exact"],
+      ["kursuok-career-compass", "exact"],
+      ["vilnius-kopa-family-support", "exact"],
       ["british-council-free-english", "partial"],
       ["adomas-mickevicius-english-club", "alternative"],
     ]);
@@ -97,14 +99,14 @@ describe("bilingual discovery", () => {
   it("distinguishes the language of instruction and excludes volunteer work from support", () => {
     expect(search("English").results.map(x => x.language)).toHaveLength(3);
     expect(search("литовский").results.map(x => x.id)).toEqual(["vilnius-free-lithuanian-courses"]);
-    expect(search("", "support").results.map(x => x.category)).toEqual(["Social support", "Social support"]);
+    expect(search("", "support").results.map(x => x.category)).toEqual(["Social support", "Social support", "Career support", "Family support"]);
     expect(search("free volunteering").results[0].match).toBe("clarify");
     expect(search("Red Cross").results).toHaveLength(2);
   });
 
   it("handles unknown location, unknown subject and incomplete level evidence", () => {
     expect(search("English club in Kaunas").results.some(x => x.match === "exact")).toBe(false);
-    expect(search("social support", "all", "Каунас").results.some(x => x.match === "exact")).toBe(false);
+    expect(search("social support", "all", "Каунас").results.filter(x => x.match === "exact").map(x => x.id)).toEqual(["kursuok-career-compass"]);
     expect(search("курс испанского").results).toEqual([]);
     expect(search("beginner English").results.find(x => x.agent === "british_council")?.match).toBe("partial");
   });
@@ -122,5 +124,9 @@ describe("bilingual discovery", () => {
     expect(search("English courses").results.find(x => x.agent === "british_council")?.match).toBe("partial");
     expect(search("языковые курсы").results.some(x => x.agent === "vilnius_municipality")).toBe(true);
     expect(search("offline English").results[0]?.agent).toBe("adomas_mickevicius_library");
+  });
+  it("finds the new provider services by specific bilingual needs", () => {
+    expect(search("бесплатная консультация по карьере").results.map(x => x.id)).toEqual(["kursuok-career-compass"]);
+    expect(search("free family support").results.map(x => x.id)).toEqual(["vilnius-kopa-family-support"]);
   });
 });

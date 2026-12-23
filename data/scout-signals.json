@@ -1,0 +1,477 @@
+[
+  {
+    "id": "career-compass",
+    "group": "act",
+    "stage": "service",
+    "region": "lithuania",
+    "format": "online",
+    "title": {
+      "en": "Career Compass · free career advice",
+      "ru": "Career Compass · бесплатная консультация по карьере"
+    },
+    "summary": {
+      "en": "Up to three remote consultations for adult Lithuanian citizens or residents who can communicate in Lithuanian or English. Appointment availability is unknown.",
+      "ru": "До трёх онлайн-консультаций для взрослых граждан или жителей Литвы, говорящих на литовском или английском. Наличие свободных записей неизвестно."
+    },
+    "next": {
+      "en": "Open the official consultation page and check available appointments and conditions.",
+      "ru": "Откройте страницу консультаций и уточните время записи и условия."
+    },
+    "cost": "free",
+    "keywords": [
+      "career",
+      "job",
+      "employment",
+      "support",
+      "карьера",
+      "работа",
+      "консультация",
+      "поддержка"
+    ],
+    "evidence": [
+      {
+        "kind": "funding",
+        "url": "https://www.kursuok.lt/krypties-kompasas/apie-paslauga/",
+        "fact": {
+          "en": "EU co-financed career guidance project runs from June 2024 to April 2028.",
+          "ru": "Проект профориентации софинансируется ЕС, действует с июня 2024 по апрель 2028."
+        }
+      },
+      {
+        "kind": "provider",
+        "url": "https://www.kursuok.lt/krypties-kompasas/konsultuokis/",
+        "fact": {
+          "en": "The provider publishes a free remote consultation route; availability must be confirmed.",
+          "ru": "Организация публикует способ получения бесплатной онлайн-консультации; доступность нужно уточнить."
+        }
+      }
+    ],
+    "checkedAt": "2026-12-23",
+    "reviewBy": "2027-01-08",
+    "catalogId": "kursuok-career-compass"
+  },
+  {
+    "id": "kopa-family-support",
+    "group": "act",
+    "stage": "service",
+    "region": "vilnius",
+    "format": "unknown",
+    "title": {
+      "en": "KOPA · family support in Vilnius",
+      "ru": "KOPA · помощь семьям Вильнюса"
+    },
+    "summary": {
+      "en": "Published services for Vilnius residents include individual and family consultations, parenting groups and mediation. Language, waiting time and individual conditions need confirmation.",
+      "ru": "Для жителей Вильнюса опубликованы индивидуальные и семейные консультации, занятия для родителей и медиация. Язык, срок ожидания и индивидуальные условия нужно уточнить."
+    },
+    "next": {
+      "en": "Open the municipal family-service directory and ask about the appropriate service.",
+      "ru": "Откройте городской каталог семейных услуг и уточните, какая помощь доступна."
+    },
+    "cost": "free",
+    "keywords": [
+      "family",
+      "parent",
+      "support",
+      "mediation",
+      "семья",
+      "семейная",
+      "родители",
+      "помощь",
+      "поддержка"
+    ],
+    "evidence": [
+      {
+        "kind": "funding",
+        "url": "https://esinvesticijos.lt/sutartys/kompleksines-paslaugos-kopa",
+        "fact": {
+          "en": "Project 07-007-P-0001 is being implemented; planned end July 2029.",
+          "ru": "Проект 07-007-P-0001 реализуется до июля 2029 года по плану."
+        }
+      },
+      {
+        "kind": "provider",
+        "url": "https://www.esf.lt/projektai/kompleksines-paslaugos/kompleksines-paslaugos-jusu-savivaldybeje/",
+        "fact": {
+          "en": "The programme describes free services and municipal contacts.",
+          "ru": "Программа описывает бесплатные услуги и контакты муниципалитетов."
+        }
+      },
+      {
+        "kind": "provider",
+        "url": "https://www.spcentras.lt/bendruomeniniai-seimos-namai/",
+        "fact": {
+          "en": "Vilnius provider lists community family services.",
+          "ru": "Вильнюсский поставщик публикует список семейных услуг."
+        }
+      }
+    ],
+    "checkedAt": "2026-12-23",
+    "reviewBy": "2027-01-08",
+    "catalogId": "vilnius-kopa-family-support"
+  },
+  {
+    "id": "vilnius-lithuanian-january-2027",
+    "group": "watch",
+    "stage": "announced",
+    "region": "vilnius",
+    "format": "both",
+    "title": {
+      "en": "Lithuanian academic courses · January 2027",
+      "ru": "Академические курсы литовского · январь 2027"
+    },
+    "summary": {
+      "en": "City page plans the next A1–B2 registration for January 2027; participants must meet published residence conditions. Actual dates and places remain unconfirmed.",
+      "ru": "Город планирует регистрацию на A1–B2 в январе 2027. Действуют опубликованные условия проживания. Точные даты и места пока не подтверждены."
+    },
+    "next": {
+      "en": "Recheck the city language course page in January for registration.",
+      "ru": "В январе проверьте страницу языковых курсов города."
+    },
+    "cost": "free",
+    "keywords": [
+      "lithuanian",
+      "language",
+      "course",
+      "learning",
+      "литовский",
+      "язык",
+      "курс",
+      "обучение"
+    ],
+    "evidence": [
+      {
+        "kind": "funding",
+        "url": "https://vilnius.lt/naujienos/vilniuje-pradedamas-projektas-skirtas-geresnei-uzsienio-kilmes-gyventoju-integracijai",
+        "fact": {
+          "en": "Vilnius announced project PMIF-2.01-V-03-16 (2025–2028), co-financed by AMIF and the state, for integration services.",
+          "ru": "Вильнюс объявил проект PMIF-2.01-V-03-16 (2025–2028) при финансировании AMIF и государства для услуг интеграции."
+        }
+      },
+      {
+        "kind": "award",
+        "url": "https://viesiejipirkimai.lt/epps/notices/downloadNoticeForES.do?noticeType=prompt.notice.name.29&resourceId=7691421#page=3",
+        "fact": {
+          "en": "A historical April award names UAB Intellectus; it does not establish the next cohort's contractor.",
+          "ru": "Историческая апрельская закупка указывает UAB Intellectus; исполнитель следующей группы не установлен."
+        }
+      },
+      {
+        "kind": "announcement",
+        "url": "https://foreigners.vilnius.lt/en/lithuanian-language/",
+        "fact": {
+          "en": "The city publishes free courses and a planned January registration.",
+          "ru": "Город публикует бесплатные курсы и план регистрации на январь."
+        }
+      }
+    ],
+    "checkedAt": "2026-12-23",
+    "reviewBy": "2027-01-08",
+    "catalogId": "vilnius-free-lithuanian-courses"
+  },
+  {
+    "id": "vilnius-language-cafes",
+    "group": "watch",
+    "stage": "planned",
+    "region": "vilnius",
+    "format": "unknown",
+    "title": {
+      "en": "Lithuanian language cafés",
+      "ru": "Разговорные кафе литовского языка"
+    },
+    "summary": {
+      "en": "The city announces planned launch in early 2027. Locations, dates and registration are not published in the reviewed page.",
+      "ru": "Город анонсирует запуск в начале 2027 года. Места, даты и регистрация на проверенной странице не опубликованы."
+    },
+    "next": {
+      "en": "Watch the city's language programme page for confirmed venues and sessions.",
+      "ru": "Следите за страницей языковой программы города."
+    },
+    "cost": "free",
+    "keywords": [
+      "lithuanian",
+      "language",
+      "club",
+      "practice",
+      "литовский",
+      "язык",
+      "клуб",
+      "практика"
+    ],
+    "evidence": [
+      {
+        "kind": "funding",
+        "url": "https://vilnius.lt/naujienos/vilniuje-pradedamas-projektas-skirtas-geresnei-uzsienio-kilmes-gyventoju-integracijai",
+        "fact": {
+          "en": "Vilnius announced project PMIF-2.01-V-03-16 (2025–2028), co-financed by AMIF and the state, for integration services.",
+          "ru": "Вильнюс объявил проект PMIF-2.01-V-03-16 (2025–2028) при финансировании AMIF и государства для услуг интеграции."
+        }
+      },
+      {
+        "kind": "announcement",
+        "url": "https://foreigners.vilnius.lt/en/lithuanian-language/",
+        "fact": {
+          "en": "Free language cafés are announced for early 2027.",
+          "ru": "Бесплатные языковые кафе анонсированы на начало 2027 года."
+        }
+      }
+    ],
+    "checkedAt": "2026-12-23",
+    "reviewBy": "2027-01-08"
+  },
+  {
+    "id": "vilnius-job-training-tender",
+    "group": "watch",
+    "stage": "procurement",
+    "region": "vilnius",
+    "format": "unknown",
+    "title": {
+      "en": "Job-search training for foreign residents",
+      "ru": "Обучение поиску работы для иностранных жителей"
+    },
+    "summary": {
+      "en": "A tender under the city integration project describes training for third-country nationals. Supplier bidding ended 14 October 2026; no award or participant intake was verified.",
+      "ru": "Закупка по проекту интеграции описывает обучение для граждан третьих стран. Приём предложений поставщиков завершился 14 октября 2026; исполнитель и набор участников не подтверждены."
+    },
+    "next": {
+      "en": "Monitor the municipal project and procurement award; wait for a participant-facing announcement.",
+      "ru": "Проверяйте проект города и результаты закупки; дождитесь объявления для участников."
+    },
+    "cost": "unknown",
+    "keywords": [
+      "job",
+      "career",
+      "employment",
+      "training",
+      "support",
+      "работа",
+      "карьера",
+      "обучение",
+      "поддержка"
+    ],
+    "evidence": [
+      {
+        "kind": "funding",
+        "url": "https://vilnius.lt/naujienos/vilniuje-pradedamas-projektas-skirtas-geresnei-uzsienio-kilmes-gyventoju-integracijai",
+        "fact": {
+          "en": "Vilnius announced project PMIF-2.01-V-03-16 (2025–2028), co-financed by AMIF and the state, for integration services.",
+          "ru": "Вильнюс объявил проект PMIF-2.01-V-03-16 (2025–2028) при финансировании AMIF и государства для услуг интеграции."
+        }
+      },
+      {
+        "kind": "procurement",
+        "url": "https://viesiejipirkimai.lt/epps/notices/viewPublishedContractNotice.do?documentId=9861645&extId=22f4cb0e-231d-4e10-9230-10d7112559f4&isNational=true&lang=lt&noticeId=9861533&noticeType=16&resourceId=9861481#page=2",
+        "fact": {
+          "en": "Official supplier tender, not participant enrollment; planned contract length 26 months.",
+          "ru": "Официальная закупка для поставщиков, не набор участников; планируемый срок договора 26 месяцев."
+        }
+      }
+    ],
+    "checkedAt": "2026-12-23",
+    "reviewBy": "2027-01-08"
+  },
+  {
+    "id": "vilnius-literacy-training-tender",
+    "group": "watch",
+    "stage": "procurement",
+    "region": "vilnius",
+    "format": "unknown",
+    "title": {
+      "en": "Financial, legal and digital literacy training",
+      "ru": "Финансовая, правовая и цифровая грамотность"
+    },
+    "summary": {
+      "en": "Published procurement specifies training lots including financial, legal and cyber literacy. Providers, dates, cost for participants and intake are unverified.",
+      "ru": "Опубликованная закупка включает обучение финансовой, правовой и киберграмотности. Исполнители, даты, стоимость для участников и набор не подтверждены."
+    },
+    "next": {
+      "en": "Look for the award and service announcement from the municipality.",
+      "ru": "Ищите итоги закупки и объявление муниципалитета об услуге."
+    },
+    "cost": "unknown",
+    "keywords": [
+      "finance",
+      "legal",
+      "digital",
+      "training",
+      "support",
+      "финансы",
+      "правовая",
+      "цифровая",
+      "обучение",
+      "поддержка"
+    ],
+    "evidence": [
+      {
+        "kind": "funding",
+        "url": "https://vilnius.lt/naujienos/vilniuje-pradedamas-projektas-skirtas-geresnei-uzsienio-kilmes-gyventoju-integracijai",
+        "fact": {
+          "en": "Vilnius announced project PMIF-2.01-V-03-16 (2025–2028), co-financed by AMIF and the state, for integration services.",
+          "ru": "Вильнюс объявил проект PMIF-2.01-V-03-16 (2025–2028) при финансировании AMIF и государства для услуг интеграции."
+        }
+      },
+      {
+        "kind": "procurement",
+        "url": "https://viesiejipirkimai.lt/epps/notices/viewPublishedContractNotice.do?documentId=9969473&extId=f3f00dac-21e7-43c6-a9f1-7dd9a0ea20ac&isNational=true&lang=lt&noticeId=9969382&noticeType=16&resourceId=9832995#page=9",
+        "fact": {
+          "en": "Official notice describes supplier procurement; October 2026 cutoff was for bidders.",
+          "ru": "Официальное извещение описывает закупку; срок в октябре 2026 касался поставщиков."
+        }
+      }
+    ],
+    "checkedAt": "2026-12-23",
+    "reviewBy": "2027-01-08"
+  },
+  {
+    "id": "inclusion-strengths-path",
+    "group": "watch",
+    "stage": "funding",
+    "region": "vilnius",
+    "format": "unknown",
+    "title": {
+      "en": "Inclusion and Strengths Path",
+      "ru": "Путь включённости и сильных сторон"
+    },
+    "summary": {
+      "en": "Funded inclusion project in Vilnius includes planned social consultations, career, culture and sport activities. Published participant intake, languages and charges were not confirmed.",
+      "ru": "Финансируемый проект интеграции в Вильнюсе предусматривает социальные консультации, профориентацию, культурные и спортивные мероприятия. Набор, языки и плата не подтверждены."
+    },
+    "next": {
+      "en": "Watch the Roma Community Centre and Lithuanian Children's Fund for participant-facing details.",
+      "ru": "Следите за объявлениями Центра ромской общественности и Литовского детского фонда."
+    },
+    "cost": "unknown",
+    "keywords": [
+      "inclusion",
+      "career",
+      "support",
+      "social",
+      "интеграция",
+      "карьера",
+      "помощь",
+      "поддержка"
+    ],
+    "evidence": [
+      {
+        "kind": "funding",
+        "url": "https://esinvesticijos.lt/sutartys/itraukties-ir-stiprybes-kelias",
+        "fact": {
+          "en": "Official project 11-584-K-0003 contracted September 2026; planned completion January 2028.",
+          "ru": "Официальный проект 11-584-K-0003, договор сентября 2026; плановое завершение январь 2028."
+        }
+      }
+    ],
+    "checkedAt": "2026-12-23",
+    "reviewBy": "2027-01-08"
+  },
+  {
+    "id": "vilnius-russian-orientation",
+    "group": "clarify",
+    "stage": "announced",
+    "region": "vilnius",
+    "format": "onsite",
+    "title": {
+      "en": "Russian-language orientation course",
+      "ru": "Курс социокультурной ориентации на русском"
+    },
+    "summary": {
+      "en": "The city announced 12 in-person sessions from early December to late January for non-EU residents with valid Lithuanian permits. The linked form did not expose current intake status during review.",
+      "ru": "Город объявил 12 очных занятий с начала декабря до конца января для жителей из стран вне ЕС с действующим разрешением. При проверке форма не показала актуальный статус набора."
+    },
+    "next": {
+      "en": "Check current registration and late-entry conditions with the city before sharing any information.",
+      "ru": "Уточните актуальность записи и возможность присоединиться у города до передачи данных."
+    },
+    "cost": "free",
+    "keywords": [
+      "orientation",
+      "integration",
+      "russian",
+      "support",
+      "курс",
+      "ориентация",
+      "русский",
+      "интеграция",
+      "поддержка"
+    ],
+    "evidence": [
+      {
+        "kind": "funding",
+        "url": "https://vilnius.lt/naujienos/vilniuje-pradedamas-projektas-skirtas-geresnei-uzsienio-kilmes-gyventoju-integracijai",
+        "fact": {
+          "en": "Vilnius announced project PMIF-2.01-V-03-16 (2025–2028), co-financed by AMIF and the state, for integration services.",
+          "ru": "Вильнюс объявил проект PMIF-2.01-V-03-16 (2025–2028) при финансировании AMIF и государства для услуг интеграции."
+        }
+      },
+      {
+        "kind": "announcement",
+        "url": "https://foreigners.vilnius.lt/new/registration-open-free-socio-cultural-orientation-courses-in-russian/",
+        "fact": {
+          "en": "Provider announced a free Russian-language course; the announcement alone cannot establish remaining places.",
+          "ru": "Поставщик объявил бесплатный курс на русском; объявление не подтверждает наличие оставшихся мест."
+        }
+      },
+      {
+        "kind": "form",
+        "url": "https://forms.cloud.microsoft/e/hAPh6F0bT3",
+        "fact": {
+          "en": "Linked form checked without submitting; current intake could not be verified.",
+          "ru": "Форма открыта без отправки; подтвердить актуальный набор не удалось."
+        }
+      }
+    ],
+    "checkedAt": "2026-12-23",
+    "reviewBy": "2027-01-08"
+  },
+  {
+    "id": "kursuok-funding-exhausted",
+    "group": "clarify",
+    "stage": "closed",
+    "region": "lithuania",
+    "format": "unknown",
+    "title": {
+      "en": "Kursuok training grants · funding exhausted",
+      "ru": "Гранты Kursuok · финансирование исчерпано"
+    },
+    "summary": {
+      "en": "The platform reports its grants of up to €500 exhausted. No next application date is confirmed in the reviewed pages.",
+      "ru": "Платформа сообщает, что гранты до 500 евро исчерпаны. Дата следующего приёма заявок на проверенных страницах не подтверждена."
+    },
+    "next": {
+      "en": "Recheck the official funding page; verify any separate funding routes and participant costs.",
+      "ru": "Проверяйте официальную страницу финансирования; уточняйте отдельные источники оплаты и стоимость для участника."
+    },
+    "cost": "funding_closed",
+    "keywords": [
+      "funding",
+      "grant",
+      "training",
+      "course",
+      "learning",
+      "грант",
+      "финансирование",
+      "обучение",
+      "курс"
+    ],
+    "evidence": [
+      {
+        "kind": "provider",
+        "url": "https://www.kursuok.lt/kursuok-finansavimas/mokymo-programu-dalyviams/",
+        "fact": {
+          "en": "The grant allocation has been exhausted according to the official platform.",
+          "ru": "По информации официальной платформы, гранты исчерпаны."
+        }
+      },
+      {
+        "kind": "announcement",
+        "url": "https://www.kursuok.lt/kada-vel-bus-galima-pretenduoti-i-kursuok-krepseli/",
+        "fact": {
+          "en": "Future programme development is described; no confirmed next call date.",
+          "ru": "Описано дальнейшее развитие программы; дата нового набора не подтверждена."
+        }
+      }
+    ],
+    "checkedAt": "2026-12-23",
+    "reviewBy": "2027-01-08"
+  }
+]

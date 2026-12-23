@@ -6,6 +6,8 @@ SocialBridge searches a source-linked directory researched from official public 
 
 The catalog includes free British Council materials and USA Learns English courses, a Vilnius library English conversation club (ask about its next date and price), municipal social-benefit guidance, Lithuanian Red Cross integration services and volunteering, and Vilnius-funded Lithuanian courses (check the current intake call). The source list and research date are in [`data/verified-opportunities.json`](data/verified-opportunities.json).
 
+**SocialBridge Scout** extends the directory with dated funding-to-service evidence, including Vilnius procurement and programme announcements, free family support and career consultations. It separates published access routes, leads to watch and uncertain or closed intake. Search in English or Russian, inspect linked evidence and save leads for a manual recheck. See [Scout research and maintenance](docs/scout.md).
+
 > **What is real and what is simulated:** the listed public resources and source pages are real. The three Open Agentic Web peer sites, their machine-readable catalogs, and all OpenHandoff booking records are fictional test systems. SocialBridge does not contact these providers or submit real applications/bookings. The source search is a local, curated index—not live web crawling—and availability can change after the displayed research date.
 
 ## Run locally
@@ -73,6 +75,6 @@ The app and peers are static free-tier deployments. The real-resource directory 
 
 ### A quick check for judges
 
-Search for **Free in-person English practice in Vilnius**. Review the price caveat on the library club and compare it with online alternatives. Save a link, switch languages and revisit **My plan**. The seven source records form a dated local directory. Age and language preferences are reminders, with no automated eligibility decision.
+Search for **Free in-person English practice in Vilnius**. Review the price caveat on the library club and compare it with online alternatives. Save a link, switch languages and revisit **My plan**. The nine source records form a dated local directory. Age and language preferences are reminders, with no automated eligibility decision.
 
 Use a fresh Chrome profile for the simulated handoff. Choose **Provider accepted · response lost**, confirm once and reload. Check the provider record and verify the receipt and single attempt. Compare this with the no-verifier scenario. See [the standalone module](packages/openhandoff/README.md) and [runtime checks](docs/runtime-check.md).

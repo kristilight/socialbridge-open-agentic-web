@@ -30,6 +30,40 @@ try{
  await server.listen();
  await peers.listen();
  await mkdir(dir,{recursive:true});
+ await check("Scout source evidence, bilingual search and saved list",async p=>{
+   await p.locator(".runtime-toggle").click();
+   await p.waitForFunction(()=>window.__nsweb?.engine.actions.entries.size>=3);
+   await p.locator(".side-nav button").nth(3).click();
+   await p.locator("#scout-title").waitFor();
+   assert.equal(await p.locator(".scout-card").count(),9);
+   await p.locator("#scout-query").fill("career");
+   const result=await p.evaluate(()=>{
+     const tool=[...window.__nsweb.engine.actions.entries.values()].find(x=>x.name==="search_scout_signals");
+     return tool.execute({query:"career",language:"en"});
+   });
+   assert.deepEqual(await p.locator(".scout-card").evaluateAll(items=>items.map(x=>x.dataset.scoutId)),result.results.map(x=>x.id));
+   const card=p.locator('[data-scout-id="career-compass"]');
+   await card.locator("summary").focus();
+   await p.keyboard.press("Enter");
+   assert.equal(await card.locator("details").getAttribute("open"),"");
+   assert.equal(await card.locator("details a").count(),2);
+   assert.match(await card.locator(".scout-service-link").getAttribute("href"),/^https:\/\/www\.kursuok\.lt\//);
+   await card.getByRole("button").click();
+   await p.reload();
+   await p.locator(".side-nav button").nth(3).click();
+   await button(p,"Saved (1)").click();
+   assert.equal(await p.locator(".scout-card").count(),1);
+   await p.locator(".language-switch").click();
+   assert.match(await p.locator(".scout-card h4").innerText(),/карьере/);
+   for(const width of [320,390,768,1280,1440]){
+     await p.setViewportSize({width,height:900});
+     const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+     assert(overflow<=1, "horizontal overflow at "+width+": "+overflow+"px");
+   }
+   await p.addScriptTag({path:createRequire(import.meta.url).resolve("axe-core/axe.min.js")});
+   const violations=await p.evaluate(async()=>(await window.axe.run(document,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}})).violations.map(v=>v.id));
+   assert.deepEqual(violations,[]);
+ });
  await check("catalog and registered action parity",async p=>{
    await p.locator(".runtime-toggle").click();
    await p.waitForFunction(()=>window.__nsweb?.engine.actions.entries.size>=2);
@@ -251,7 +285,7 @@ try{
    await button(p,"Run demo lookup").click();
    await p.waitForFunction(()=>document.querySelectorAll(".status-dot.offline").length===1);
    assert.equal(await p.locator(".status-dot.connected").count(),2);
-   assert.equal(await p.locator(".opportunity-card").count(),7);
+   assert.equal(await p.locator(".opportunity-card").count(),9);
    await p.route("**/links.json",async route=>{await new Promise(r=>setTimeout(r,600));await route.continue()});
    await connect.click();
    await button(p,"Run demo lookup").click();
@@ -276,7 +310,7 @@ try{
    await p.reload();
    await p.getByText("Storage unavailable",{exact:false}).first().waitFor();
    assert(await button(p,"Run simulated handoff").isDisabled());
-   assert.equal(await p.locator(".opportunity-card").count(),7);
+   assert.equal(await p.locator(".opportunity-card").count(),9);
  });
  for(const mode of ["broken","denied","mismatch","missing","empty","attempt","date","absent","no-verifier"])await check("H2 "+mode,async p=>{
   await p.locator("#scenario-select").selectOption(mode==="absent"?"lost-before-commit":mode==="no-verifier"?mode:"lost-after-commit");

@@ -6,6 +6,9 @@
 flowchart LR
   V[Visitor browser] --> UI[React SocialBridge UI]
   UI --> IDX[Curated official-source index]
+  UI --> SC[Scout evidence index]
+  SC --> SRC[Official funding, procurement and provider sources]
+  SH --> SC
   IDX --> BR[British Council]
   IDX --> VM[Vilnius municipality]
   IDX --> RC[Lithuanian Red Cross]
@@ -27,6 +30,8 @@ The app publishes `agent-manifest.json`, agent-network JSON documents, `links.js
 Separately, Social Helper publishes three cross-origin peer links for the Open Agentic Web protocol walkthrough. Those peer sites, their organizations and catalogues are fictional test fixtures. An explicit consent dialog precedes a bounded, read-only fetch of each peer's public manifest, exact network JSON and simulation-labelled catalogue. Reads omit cookies and credentials. Peer text is rendered as text and is never executed as code. Peer fixture results never replace or mix into the official-source directory.
 
 ## Social Helper
+
+Scout is a separate read-only evidence index with explicit actionable, watch and clarify groups. The React view and the registered `website_search_scout_signals` runtime action share the same search implementation. Sources and check dates are carried through the result, while only saved record IDs are persisted locally. See [Scout](scout.md).
 
 The React UI stores saved public listing IDs, simulated receipt data and optional profile fields (`city`, `age range`, `preferred language`) in browser localStorage. They are not sent during source-index search or public file discovery. The app does not infer a real person's eligibility; it displays provider-published conditions and directs the visitor to the provider.
 
