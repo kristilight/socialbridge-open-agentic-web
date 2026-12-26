@@ -30,9 +30,40 @@ try{
  await server.listen();
  await peers.listen();
  await mkdir(dir,{recursive:true});
+ await check("Live search topic privacy, source status and cancellation",async p=>{
+   const seen=[];
+   await p.route("**/api/search?**",async route=>{
+     seen.push(route.request().url());
+     assert.equal(route.request().method(),"GET");
+     assert.equal(route.request().postData(),null);
+     await route.fulfill({json:{liveWebSearch:true,simulated:false,searchedAt:"2026-12-26T00:00:00Z",topic:"english",
+       results:[{title:"Synthetic publication for test",url:"https://lnb.lt/en/news/15417-english-discussion-club-10",source:"National Library of Lithuania",status:"lead",publishedAt:"2026-11-11T07:51:04.000Z"}],
+       sources:[{source:"National Library of Lithuania",status:"ok",count:1},{source:"Kursuok",status:"unavailable",count:0}]}});
+   });
+   await p.locator("#search-input").fill("English private-canary");
+   assert.equal(await p.locator("#live-topic").inputValue(),"english");
+   await button(p,"Search publications").click();
+   await p.locator(".live-lead").waitFor();
+   assert.equal(seen.length,1);
+   assert.equal(new URL(seen[0]).search,"?topic=english");
+   assert.match(await p.locator(".live-results").innerText(),/Some sources could not be reached/);
+   assert.match(await p.locator(".live-lead").innerText(),/may be old/);
+   await p.locator(".language-switch").click();
+   assert.match(await p.locator(".live-lead").innerText(),/может быть старой/);
+   await p.unroute("**/api/search?**");
+   await p.route("**/api/search?**",async route=>{
+     await new Promise(resolve=>setTimeout(resolve,300));
+     await route.fulfill({json:{liveWebSearch:true,simulated:false,searchedAt:"2026-12-26T00:00:00Z",topic:"english",results:[],sources:[]}}).catch(()=>{});
+   });
+   await button(p,"Искать публикации").click();
+   await button(p,"Отмена").click();
+   await p.waitForTimeout(500);
+   assert.equal(await p.locator(".live-results").count(),0);
+   assert(await button(p,"Искать публикации").isEnabled());
+ });
  await check("Scout source evidence, bilingual search and saved list",async p=>{
    await p.locator(".runtime-toggle").click();
-   await p.waitForFunction(()=>window.__nsweb?.engine.actions.entries.size>=3);
+   await p.waitForFunction(()=>window.__nsweb?.engine.actions.entries.size>=4);
    await p.locator(".side-nav button").nth(3).click();
    await p.locator("#scout-title").waitFor();
    assert.equal(await p.locator(".scout-card").count(),9);
@@ -57,7 +88,12 @@ try{
    assert.match(await p.locator(".scout-card h4").innerText(),/карьере/);
    for(const width of [320,390,768,1280,1440]){
      await p.setViewportSize({width,height:900});
+     await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
      const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+     if(overflow>1) {
+       const elements=await p.evaluate(()=>[...document.querySelectorAll("body *")].filter(element=>element.scrollWidth>element.clientWidth+6 && element.clientWidth>0).slice(0,20).map(element=>[element.tagName,element.className?.baseVal ?? element.className,element.clientWidth,element.scrollWidth,getComputedStyle(element).display]));
+       console.log("Overflow elements",JSON.stringify(elements));
+     }
      assert(overflow<=1, "horizontal overflow at "+width+": "+overflow+"px");
    }
    await p.addScriptTag({path:createRequire(import.meta.url).resolve("axe-core/axe.min.js")});
@@ -285,7 +321,7 @@ try{
    await button(p,"Run demo lookup").click();
    await p.waitForFunction(()=>document.querySelectorAll(".status-dot.offline").length===1);
    assert.equal(await p.locator(".status-dot.connected").count(),2);
-   assert.equal(await p.locator(".opportunity-card").count(),9);
+   assert.equal(await p.locator(".opportunity-card").count(),10);
    await p.route("**/links.json",async route=>{await new Promise(r=>setTimeout(r,600));await route.continue()});
    await connect.click();
    await button(p,"Run demo lookup").click();
@@ -310,7 +346,7 @@ try{
    await p.reload();
    await p.getByText("Storage unavailable",{exact:false}).first().waitFor();
    assert(await button(p,"Run simulated handoff").isDisabled());
-   assert.equal(await p.locator(".opportunity-card").count(),9);
+   assert.equal(await p.locator(".opportunity-card").count(),10);
  });
  for(const mode of ["broken","denied","mismatch","missing","empty","attempt","date","absent","no-verifier"])await check("H2 "+mode,async p=>{
   await p.locator("#scenario-select").selectOption(mode==="absent"?"lost-before-commit":mode==="no-verifier"?mode:"lost-after-commit");

@@ -12,7 +12,9 @@ Vite serves the app. A second loopback HTTP server serves the fictional Northsta
 
 | Case | Assertion |
 | --- | --- |
-| local | Both site actions are registered. Social Helper receives the search tool schema. The next request contains a successful search receipt with the exact British Council URL. The internal assessor runs and its scripted result returns to the parent. |
+| local | All site actions are registered. Social Helper receives the search tool schema. The next request contains a successful search receipt with the exact British Council URL. The internal assessor runs and its scripted result returns to the parent. |
+| live | The registered action sends only the fixed topic to the same-origin API fixture. The next scripted model request receives a publication lead. The live backend is tested separately with actual official-source requests. |
+| redirect / offlist / mcp / mcp-alias | A redirected manifest, foreign HOCON URL, MCP object or URL-shaped agent alias is rejected before contacting the unapproved destination. |
 | decline | The consent card displays the proposed request and origin. Declining produces zero peer requests. |
 | approve | Before consent there is no peer contact. After clicking Allow, three anonymous GETs load the partner files. The browser runs `language_advisor` and passes its scripted output back to the caller. |
 | policy | Removing permitted origins blocks contact even when the visitor clicks Allow. |

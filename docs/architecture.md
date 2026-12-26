@@ -25,13 +25,17 @@ flowchart LR
   OH --> IDB[(IndexedDB)]
 ```
 
-The app publishes `agent-manifest.json`, agent-network JSON documents, `links.json`, a browser runtime file tree, and a visitor interface. The primary opportunity search runs against `data/verified-opportunities.json`, a curated directory of real public resources researched from official provider pages. Each record includes its source URL, criteria, checked date and explicit note about what the source does not confirm. The browser does not scrape or crawl the public web at runtime; it cannot confirm live seats, current intake or individual eligibility. Search is local and sends no personal data.
+The app publishes `agent-manifest.json`, agent-network JSON documents, `links.json`, a browser runtime file tree, and a visitor interface. The primary opportunity search runs against `data/verified-opportunities.json`, a curated directory of real public resources researched from official provider pages. Each record includes its source URL, criteria, checked date and explicit note about what the source does not confirm. The optional keyless `GET /api/search?topic=...` performs a server-side lookup of fixed public publication indexes and a library RSS feed. Only a predefined topic is accepted, and no free-text query or profile reaches those sources. The resulting publications cannot confirm live seats, current intake or individual eligibility.
 
 Separately, Social Helper publishes three cross-origin peer links for the Open Agentic Web protocol walkthrough. Those peer sites, their organizations and catalogues are fictional test fixtures. An explicit consent dialog precedes a bounded, read-only fetch of each peer's public manifest, exact network JSON and simulation-labelled catalogue. Reads omit cookies and credentials. Peer text is rendered as text and is never executed as code. Peer fixture results never replace or mix into the official-source directory.
 
 ## Social Helper
 
 Scout is a separate read-only evidence index with explicit actionable, watch and clarify groups. The React view and the registered `website_search_scout_signals` runtime action share the same search implementation. Sources and check dates are carried through the result, while only saved record IDs are persisted locally. See [Scout](scout.md).
+
+The UI and `website_search_live_opportunities` call the same keyless endpoint. The backend has fixed destination URLs, rejects redirects, bounds response size and request time, filters publication titles, and returns separate source availability statuses. Publication titles and links are untrusted data; results are leads requiring provider verification. The UI distinguishes retrieval time from a known publication date.
+
+Before launching the official runtime, the application installs a transport guard backed by the local publisher's manifest and peer links. Anonymous artifact reads are limited to exact peer origins/paths, omit credentials, refuse redirects, and enforce a bounded response. Peer manifests may only identify the expected same-origin network; peer JSON is limited to agent instructions and permitted network references. The integration does not modify the vendored SDK. Provider inference requests remain on the configured model path.
 
 The React UI stores saved public listing IDs, simulated receipt data and optional profile fields (`city`, `age range`, `preferred language`) in browser localStorage. They are not sent during source-index search or public file discovery. The app does not infer a real person's eligibility; it displays provider-published conditions and directs the visitor to the provider.
 

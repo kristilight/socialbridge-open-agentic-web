@@ -44,6 +44,7 @@ describe("bilingual discovery", () => {
       ["lithuanian-red-cross-integration", "exact"],
       ["kursuok-career-compass", "exact"],
       ["vilnius-kopa-family-support", "exact"],
+      ["iom-micenter-integration", "exact"],
       ["british-council-free-english", "partial"],
       ["adomas-mickevicius-english-club", "alternative"],
     ]);
@@ -99,7 +100,7 @@ describe("bilingual discovery", () => {
   it("distinguishes the language of instruction and excludes volunteer work from support", () => {
     expect(search("English").results.map(x => x.language)).toHaveLength(3);
     expect(search("литовский").results.map(x => x.id)).toEqual(["vilnius-free-lithuanian-courses"]);
-    expect(search("", "support").results.map(x => x.category)).toEqual(["Social support", "Social support", "Career support", "Family support"]);
+    expect(search("", "support").results.map(x => x.category)).toEqual(["Social support", "Social support", "Career support", "Family support", "Social support"]);
     expect(search("free volunteering").results[0].match).toBe("clarify");
     expect(search("Red Cross").results).toHaveLength(2);
   });
@@ -128,5 +129,67 @@ describe("bilingual discovery", () => {
   it("finds the new provider services by specific bilingual needs", () => {
     expect(search("бесплатная консультация по карьере").results.map(x => x.id)).toEqual(["kursuok-career-compass"]);
     expect(search("free family support").results.map(x => x.id)).toEqual(["vilnius-kopa-family-support"]);
+  });
+
+  it.each(["Help for foreigners in Vilnius", "Помощь для иностранцев в Вильнюсе", "социальная помощь мигрантам"])("finds explicit foreign-resident services: %s", query => {
+    const results = search(query).results;
+    expect(results.map(x => x.id)).toEqual([
+      "vilnius-social-welfare-guidance", "lithuanian-red-cross-integration", "iom-micenter-integration",
+    ]);
+    expect(results.at(-1)?.criteria.join(" ")).toContain("third-country nationals");
+  });
+
+  it.each(["Training without UZT registration", "обучение без регистрации в UZT", "курсы без регистрации в службе занятости"])("preserves the unknown UZT requirement: %s", query => {
+    const results = search(query).results;
+    expect(results.some(x => x.id === "usa-learns-free-english-courses")).toBe(true);
+    expect(results.every(x => x.match !== "exact")).toBe(true);
+    expect(results.every(x => x.matchReason.includes("UZT"))).toBe(true);
+  });
+
+  it.each(["Russian-speaking opportunities", "возможности на русском языке"])("finds known Russian service languages: %s", query => {
+    const results = search(query).results;
+    expect(results[0]).toMatchObject({ id: "iom-micenter-integration", match: "exact" });
+    expect(results.find(x => x.id === "vilnius-free-lithuanian-courses")?.match).toBe("clarify");
+  });
+
+  it.each(["English-speaking opportunities", "возможности на английском языке"])("separates English as a service language: %s", query => {
+    const results = search(query).results;
+    expect(results.find(x => x.id === "iom-micenter-integration")?.match).toBe("exact");
+    expect(results.find(x => x.id === "kursuok-career-compass")?.match).toBe("exact");
+    expect(results.find(x => x.id === "vilnius-social-welfare-guidance")?.match).toBe("clarify");
+  });
+
+  it("uses service language rather than study subject in courses in English and retains unknowns", () => {
+    expect(search("English courses").results.some(x => x.id === "vilnius-free-lithuanian-courses")).toBe(false);
+    expect(search("courses in English").results.find(x => x.id === "vilnius-free-lithuanian-courses")?.match).toBe("clarify");
+  });
+
+  it("does not confuse lack of registration with a provider account", () => {
+    const results = search("English resources without an account").results;
+    expect(results.find(x => x.id === "british-council-free-english")?.match).toBe("exact");
+    expect(results.find(x => x.id === "usa-learns-free-english-courses")?.match).toBe("alternative");
+  });
+
+  it("keeps delivery languages with their respective requested topics", () => {
+    const results = search("Russian-speaking support and English-speaking volunteering").results;
+    expect(results.find(x => x.id === "iom-micenter-integration")?.match).toBe("exact");
+    expect(results.find(x => x.id === "kursuok-career-compass")?.match).toBe("alternative");
+    expect(results.find(x => x.id === "lithuanian-red-cross-volunteer")?.match).toBe("clarify");
+  });
+
+  it("does not apply foreign-resident eligibility to a separate English course request", () => {
+    const results = search("free English classes and support for foreigners").results;
+    expect(results.find(x => x.id === "usa-learns-free-english-courses")?.match).toBe("exact");
+    expect(results.some(x => x.id === "iom-micenter-integration")).toBe(true);
+    expect(results.some(x => x.id === "kursuok-career-compass")).toBe(false);
+  });
+
+  it("does not apply a second topic's registration constraints to English classes", () => {
+    const results = search("free English classes and volunteering without registration").results;
+    expect(results.find(x => x.id === "usa-learns-free-english-courses")?.match).toBe("exact");
+    expect(results.find(x => x.id === "lithuanian-red-cross-volunteer")?.match).toBe("clarify");
+    const uzt = search("free English classes and volunteering without UZT registration").results;
+    expect(uzt.find(x => x.id === "usa-learns-free-english-courses")?.match).toBe("exact");
+    expect(uzt.find(x => x.id === "lithuanian-red-cross-volunteer")?.matchReason).toContain("UZT");
   });
 });

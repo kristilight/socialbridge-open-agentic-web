@@ -10,7 +10,7 @@ Open Scout from the navigation or Discover. Search reviewed evidence in English 
 | Watch | Funding, procurement, contract or a programme announcement supplies a lead, but participant enrollment remains unconfirmed. |
 | Clarify or exclude | The reviewed application route has closed or required conditions/current intake could not be established. |
 
-The index is a researched snapshot, not an automated live crawler, reminder service, booking API or seat feed. Review dates are suggested manual rechecks. Saved IDs are stored on the device. Source links open directly without submitting registration forms. No model key is required for Scout search.
+The evidence index is a researched snapshot. Review dates are suggested manual rechecks. Saved IDs are stored on the device. Source links open directly without submitting registration forms. No model key is required for Scout search. The separate live search on Discover queries official WordPress public search indexes and the National Library RSS news feed without an API key: select a topic to retrieve current publications. A retrieved publication may describe a past event, a closed grant, a translation or an announcement outside Vilnius. Its source, date (if available) and retrieval timestamp are shown. No lead becomes a verified directory entry automatically.
 
 Search without a place to include both Vilnius and national evidence. Adding Vilnius narrows to local records; adding Lithuania narrows to national records. Adding online or in-person restricts results to the published format. Unconfirmed formats are explicitly labeled.
 

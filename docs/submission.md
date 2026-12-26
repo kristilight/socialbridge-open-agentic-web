@@ -12,7 +12,7 @@ SocialBridge searches a source-linked directory of real public learning and soci
 
 Finding free language learning, social assistance, or a volunteer role can mean searching several organizations and decoding different eligibility rules. SocialBridge gives a person in Vilnius one bilingual place to search a curated directory of public opportunities, see the provider-published conditions and research date, and open the original source. The directory includes free British Council materials and USA Learns English courses, a Vilnius library English conversation club, municipal social-benefit guidance, Lithuanian Red Cross integration and volunteering services, and municipality-funded Lithuanian courses.
 
-The app does not infer legal eligibility or promise a place. It distinguishes confirmed facts from missing information, warns when the source does not list a current schedule or intake, and sends the user to the provider to confirm. Search runs over the local, source-linked index; it is not represented as a live crawl or an availability feed.
+The app does not infer legal eligibility or promise a place. It distinguishes confirmed facts from missing information, warns when the source does not list a current schedule or intake, and sends the user to the provider to confirm. A separate live publication search reads official public indexes and the National Library feed using fixed topics without a key. The results may describe past events and closed programmes and remain leads until the original provider confirms the conditions.
 
 SocialBridge Scout follows the evidence from public funding and procurement to provider announcements and usable services. The same browser-based search supports both the bilingual interface and Social Helper's registered Scout action. It distinguishes published access routes, leads to watch, and unclear or closed intake. For example, a funded job-search training tender does not imply a free course is accepting participants. People can save leads for a manual recheck and follow the original sources.
 
@@ -80,7 +80,7 @@ Open a British Council source card. Show its date and link. Compare it with the 
 
 Show the public manifest's action names. If a genuine model turn is available, show the directory call and source in the answer. Otherwise keep the shot on the declarations. Choose **Test demo agent sites**, approve the read-only request and show the actual statuses.
 
-> These two tools expose directory search and simulated request status to the browser agent. Here I’m giving permission to check three independent demo sites. They’re fictional partners. The real organizations in our directory receive no booking requests.
+> The browser agent can search the verified directory, retrieve official publication leads by topic, read Scout evidence and inspect simulated request status. Here I’m giving permission to check three independent demo sites. They’re fictional partners. The real organizations in our directory receive no booking requests.
 
 **52–82 seconds · Recover a lost response**
 

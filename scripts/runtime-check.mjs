@@ -16,6 +16,7 @@ const links = await read("public/links.json");
 const original = new URL(links.networks.social_helper.language_partner).origin;
 const search = "website_search_verified_opportunities";
 const scout = "website_search_scout_signals";
+const live = "website_search_live_opportunities";
 const partner = "language_programs";
 const assess = "eligibility_assessor";
 const request = "Compare synthetic language groups";
@@ -24,6 +25,7 @@ const authProbe = "scripted-transport-canary";
 const app = "http://127.0.0.1:5194";
 const modelEndpoint = (await read("public/agent-manifest.json")).llm_router.base_url + "/chat/completions";
 const contacts = [];
+const offlist = "http://127.0.0.1:59999";
 let mode;
 
 const peer = createServer((req, res) => {
@@ -33,11 +35,21 @@ const peer = createServer((req, res) => {
   res.setHeader("Content-Type", "application/json");
   if (!file || mode === "outage") return res.writeHead(503).end("{}");
   if (req.url === "/agent-manifest.json") {
+    if (mode === "redirect") return res.writeHead(302, {Location: offlist + "/manifest"}).end();
+    if (mode === "offlist") file.networks[0].hocon = offlist + "/foreign-network.json";
     if (mode === "wrong-name") file.networks[0].name = "unexpected_network";
     if (mode === "cycle") file.llm_router.base_url = "https://invalid.example/test";
   }
   if (mode === "cycle" && req.url === "/language_programs.network.json") {
     file.tools[0].tools = [app + "/social_helper"];
+  }
+  if (mode === "mcp" && req.url === "/language_programs.network.json") {
+    file.tools[0].tools = [{ url: offlist + "/mcp", tools: ["send"] }];
+  }
+  if (mode === "mcp-alias" && req.url === "/language_programs.network.json") {
+    const alias = offlist + "/mcp";
+    file.tools[0].tools = [alias];
+    file.tools.push({name:alias, function:{description:"synthetic"},instructions:"synthetic"});
   }
   res.end(JSON.stringify(file));
 });
@@ -61,6 +73,7 @@ function script({ messages, tools = [] }) {
   if (!action) return { content: "internal fixture reply" };
   if (mode === "step-limit") return call("website_get_handoff_status", {});
   if (mode === "scout" && !replies.length) return call(scout, {query:"career",language:"en",group:"all"});
+  if (mode === "live" && !replies.length) return call(live, {topic:"english"});
   if (mode === "local") {
     const args = { city: "Vilnius", interest: "learning" };
     const fields = action.function.parameters.properties;
@@ -68,7 +81,7 @@ function script({ messages, tools = [] }) {
     if (fields.language) args.language = "en";
     if (!replies.length) return call(search, args);
     if (replies.length === 1) return call(assess, { request: "Compare published criteria" });
-  } else if (mode !== "scout" && (!replies.length || (mode === "budget" && replies.length === 1))) {
+  } else if (!["scout","live"].includes(mode) && (!replies.length || (mode === "budget" && replies.length === 1))) {
     return call(partner, { request });
   }
   return { content: "script complete" };
@@ -86,6 +99,14 @@ async function check(browser, scenario) {
     await context.route("**/*", async route => {
       const req = route.request();
       const url = new URL(req.url());
+      if (url.origin === app && url.pathname === "/api/search") {
+        assert.equal(url.search, "?topic=english");
+        assert.equal(req.method(), "GET");
+        assert(!req.postData());
+        return route.fulfill({ json:{liveWebSearch:true,simulated:false,searchedAt:"2026-12-26T00:00:00Z",topic:"english",
+          results:[{title:"Synthetic test publication",url:"https://foreigners.vilnius.lt/en/lithuanian-language/",source:"Vilnius (fixture)",status:"lead"}],
+          sources:[{source:"Vilnius (fixture)",status:"ok",count:1}]} });
+      }
       if (req.url() === modelEndpoint && req.method() === "POST") {
         const body = req.postDataJSON();
         calls.push({ body, authorized: req.headers().authorization === "Bearer " + authProbe });
@@ -108,7 +129,7 @@ async function check(browser, scenario) {
     await context.addCookies([{ name: "test_session", value: "private", url: origin }]);
     await page.goto(app);
     await page.locator(".runtime-toggle").click();
-    await page.waitForFunction(() => window.__nsweb?.engine.actions.entries.size >= 3);
+    await page.waitForFunction(() => window.__nsweb?.engine.actions.entries.size >= 4);
     const catalog = await page.evaluate(({ authProbe, privateProbe }) => {
       const { engine } = window.__nsweb;
       engine.byokKey = engine.top.llm.apiKey = authProbe;
@@ -118,8 +139,8 @@ async function check(browser, scenario) {
           error => { window.checkTurn = { error: error.message }; });
       return names;
     }, { authProbe, privateProbe });
-    assert(catalog.includes("search_verified_opportunities") && catalog.includes("get_handoff_status") && catalog.includes("search_scout_signals"));
-    if (!["local", "scout", "step-limit"].includes(mode)) {
+    assert(catalog.includes("search_verified_opportunities") && catalog.includes("get_handoff_status") && catalog.includes("search_scout_signals") && catalog.includes("search_live_opportunities"));
+    if (!["local", "scout", "live", "step-limit"].includes(mode)) {
       const consent = page.locator(".ns-consent");
       await consent.waitFor();
       assert((await consent.innerText()).includes(new URL(origin).host));
@@ -140,7 +161,7 @@ async function check(browser, scenario) {
     const ended = (kind, status) => events.filter(e => e.kind === kind && e.status === status);
     const agents = ended("agent", "ok").map(e => e.agent);
     const tools = calls[0].body.tools.map(t => t.function.name);
-    assert(tools.includes(search) && tools.includes(scout) && tools.includes(partner) && tools.includes(assess));
+    assert(tools.includes(search) && tools.includes(scout) && tools.includes(live) && tools.includes(partner) && tools.includes(assess));
     const results = calls.at(-1).body.messages.filter(m => m.role === "tool");
     if (mode === "step-limit") {
       assert.match(turn.error, /used all 10/);
@@ -168,13 +189,20 @@ async function check(browser, scenario) {
       assert.equal(receipt.result.simulated, false);
       assert(receipt.result.results.some(item => item.id === "career-compass" && item.group === "act"));
       assert(receipt.result.results.some(item => item.id === "vilnius-job-training-tender" && item.group === "watch"));
+    } else if (mode === "live") {
+      assert.equal(contacts.length, 0);
+      assert.equal(results[0].name, live);
+      const receipt = JSON.parse(results[0].content);
+      assert.equal(receipt.status, "succeeded");
+      assert.equal(receipt.result.results[0].status, "lead");
+      assert.equal(receipt.result.topic, "english");
     } else if (mode === "decline") {
       assert.equal(contacts.length, 0);
       assert.match(results[0].content, /declined/);
-    } else if (["policy", "wrong-name", "outage"].includes(mode)) {
-      assert.equal(contacts.length, mode === "policy" ? 0 : 1);
+    } else if (["policy", "wrong-name", "outage", "redirect", "offlist", "mcp", "mcp-alias"].includes(mode)) {
+      assert.equal(contacts.length, mode === "policy" ? 0 : mode.startsWith("mcp") ? 2 : 1);
       assert.equal(ended("tool", "error").length, 1);
-      assert.match(results[0].content, { policy: /not allowed|not in|not listed|blocked/i, "wrong-name": /No published network/, outage: /503/ }[mode]);
+      assert.match(results[0].content, { policy: /not allowed|not in|not listed|blocked/i, "wrong-name": /No published network/, outage: /503/, redirect: /fetch|network|redirect/i, offlist: /outside its approved destination/, mcp: /Unsupported peer graph tools/, "mcp-alias": /Unsupported peer graph tools/ }[mode]);
       assert(!agents.includes("language_advisor"));
     } else if (mode !== "step-limit") {
       assert(agents.includes("language_advisor"));
@@ -197,7 +225,7 @@ try {
   server = await createVite({ server: { host: "127.0.0.1", port: 5194, strictPort: true, hmr: false } });
   await server.listen();
   browser = await chromium.launch({ channel: "chrome" });
-  for (const scenario of ["local", "scout", "decline", "approve", "policy", "wrong-name", "outage", "budget", "cycle", "step-limit"]) {
+  for (const scenario of ["local", "scout", "live", "decline", "approve", "policy", "wrong-name", "outage", "redirect", "offlist", "mcp", "mcp-alias", "budget", "cycle", "step-limit"]) {
     try { await check(browser, scenario); }
     catch (error) { console.error("FAIL", scenario, error); process.exitCode = 1; }
   }
