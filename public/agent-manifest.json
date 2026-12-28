@@ -5,17 +5,18 @@
       "name": "social_helper",
       "front_man": "social_helper",
       "hocon": "./social_helper.network.json",
-      "description": "Finds simulated local learning and support options through independent agent sites and prepares a cited, eligibility-aware plan.",
+      "description": "Searches a dated index of official public learning and support resources, links to providers, and identifies unknown availability or eligibility. Connected protocol-demo peers are fictional.",
       "tags": [
         "social-good",
         "learning",
         "vilnius",
-        "simulation"
+        "official-sources",
+        "demo-peers"
       ],
       "sample_queries": [
-        "Find free beginner English classes in Vilnius.",
-        "I live in Vilnius and need social support in Russian. What is simulated as available?",
-        "Check the eligibility rules and source of this program."
+        "Find free English learning resources accessible from Vilnius.",
+        "Find official Vilnius social-benefit eligibility information.",
+        "Show source and research date; do not infer eligibility."
       ]
     },
     {
@@ -51,8 +52,11 @@
     "direct_byok": true
   },
   "actions": {
+    "version": 1,
     "agentTools": [
-      "search_demo_catalog",
+      "search_verified_opportunities",
+      "search_live_opportunities",
+      "search_scout_signals",
       "get_handoff_status"
     ]
   }

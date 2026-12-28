@@ -1,5 +1,5 @@
 {
-  "notice": "SIMULATED DEMO DATA. Every provider, course, support offer, requirement and record is invented for software testing.",
+  "notice": "Main-page opportunity cards link to a curated official public-source index. The three peer networks and all OpenHandoff booking records are simulated.",
   "updatedAt": "2026-12-18",
-  "source": "SocialBridge bundled synthetic fixtures · data/demo-opportunities.json"
+  "source": "SocialBridge source-linked directory · data/verified-opportunities.json"
 }

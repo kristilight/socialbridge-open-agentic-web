@@ -1,0 +1,129 @@
+/* The trace is an optional companion to the official runtime. */
+#assistant.agent-runtime-card {
+  container: assistant / inline-size;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #d7e1da);
+  border-radius: 16px;
+  color: var(--ink, #123e38);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#assistant .runtime-intro { padding: clamp(14px, 3cqi, 24px); gap: 14px; align-items: center }
+#assistant .runtime-intro > div { flex: 1 1 235px }
+#assistant .runtime-intro h2, .operation-card .rail-heading h3, .modal .booking-summary h3 {
+  font: normal 1.5rem/1.16 Georgia, serif;
+  color: var(--ink, #123e38);
+  letter-spacing: -.025em;
+}
+#assistant .runtime-intro p, #assistant .runtime-privacy, #assistant .runtime-key-note {
+  font-size: .9rem;
+  line-height: 1.5;
+  color: var(--muted, #50655f);
+}
+#assistant .runtime-mark { background: #e4f2e9; color: var(--primary, #126553) }
+#assistant .runtime-panel { padding: 0 clamp(10px, 3cqi, 24px) 20px }
+#assistant .runtime-privacy { padding: 12px; background: #f5f6ef }
+#assistant .runtime-toggle, #assistant .model-sources button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 .9rem/1.35 Arial, sans-serif;
+  color: white;
+  padding: 10px 14px;
+  margin: 0;
+  min-height: 44px;
+  max-width: 100%;
+  border-radius: 9px;
+  border: 1px solid var(--primary, #126553);
+  background: var(--primary, #126553);
+  white-space: normal;
+  cursor: pointer;
+}
+#assistant .runtime-toggle[aria-expanded=true], #assistant div.model-sources button {
+  background: white;
+  color: var(--primary, #126553);
+}
+#assistant .runtime-toggle:not(:disabled):hover, #assistant .model-sources button:not(:disabled):hover {
+  background: var(--ink, #123e38);
+  color: white;
+}
+#assistant .model-sources { border-radius: 10px; margin: 10px 0; gap: .5rem; min-width: 0; grid-template-columns: minmax(0, 1fr) }
+#assistant div.model-sources { background: transparent; padding: 8px 0 }
+#assistant .model-sources > div { display: flex; flex-wrap: wrap; gap: 8px }
+#assistant .peer-proposal { background: #fff3e7 }
+#assistant :is(button, input, summary, a):focus-visible, .operation-detail button:focus-visible {
+  outline: 3px solid #91411b;
+  outline-offset: 2px;
+}
+.sb-activity { border-top: 1px solid var(--line, #d7e1da); padding: 12px 0 8px; line-height: 1.5; font-size: .9rem }
+.sb-activity > span { display: flex; align-items: center; gap: .6rem; font-weight: bold; color: #155e47 }
+.sb-activity > span::before { content: ""; flex: none; width: 8px; height: 8px; background: currentColor; border-radius: 50% }
+.sb-activity:is([data-result="decision"], [data-result="partial"], [data-result="declined"]) > span { color: #874114 }
+.sb-activity[data-result="error"] > span { color: #9c342e }
+.sb-activity summary { cursor: pointer; color: #34564b; padding: 9px 0; width: fit-content }
+.sb-activity ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line, #d7e1da) }
+.sb-activity li { padding: 9px 0; display: grid; grid-template-columns: 1fr minmax(32%, auto); gap: 1rem; border-bottom: 1px solid var(--line, #d7e1da) }
+.sb-activity li > span { text-align: right }
+.sb-activity code, .sb-activity small { display: block; color: #50655f; font-size: .8rem; font-variant-numeric: tabular-nums }
+
+/* Host layout keeps consent and developer controls reachable in narrow columns. */
+#agent-runtime-chat { min-width: 0; border-color: var(--line, #d7e1da) }
+#agent-runtime-chat .ns-app {
+  --ns-primary: #126553;
+  --ns-fg: #123e38;
+  --ns-muted: #50655f;
+  --ns-border: #cfdbd3;
+  --ns-panelbg: #f7faf6;
+  --ns-accent: #126553;
+  --ns-font: Arial, sans-serif;
+  height: auto;
+  grid-template-rows: auto minmax(380px, 55vh);
+}
+#agent-runtime-chat .ns-header, #agent-runtime-chat .ns-consent-actions { flex-wrap: wrap }
+#agent-runtime-chat .ns-consent { max-width: 100%; background: #fffaef; border-color: #b67a46 }
+#agent-runtime-chat .ns-consent-actions button, #agent-runtime-chat .ns-inputbar :is(button, input) { min-height: 44px }
+#agent-runtime-chat .ns-consent-actions button.ghost { border-color: #95491d; color: #783510; background: white }
+#agent-runtime-chat .ns-msg { min-width: 0; overflow-wrap: anywhere; flex-shrink: 0 }
+#agent-runtime-chat .ns-inputbar input { font-size: 1rem }
+#agent-runtime-chat .ns-aname { white-space: normal; overflow-wrap: anywhere }
+@container assistant (width < 720px) {
+  #agent-runtime-chat .ns-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(380px, 55vh) auto; padding: 6px; gap: 10px }
+  #agent-runtime-chat .ns-split { display: none }
+  #agent-runtime-chat :is(.ns-agents, .ns-dev) { grid-column: 1; grid-row: 3; max-height: 360px }
+  #agent-runtime-chat .ns-header > * { min-width: 0; max-width: 100%; white-space: normal }
+}
+@container assistant (width < 420px) {
+  #assistant .runtime-mark { display: none }
+  #assistant .runtime-toggle, #assistant .model-sources button { width: 100% }
+  #agent-runtime-chat .ns-msgs { padding: 6px }
+  #agent-runtime-chat .ns-consent-actions button { width: 100% }
+  #agent-runtime-chat .ns-inputbar input { flex-basis: 100% }
+}
+
+/* The ledger remains the source of truth when an assistant reply is ambiguous. */
+.operation-card .rail-heading h3 { font-size: 1.25rem }
+.operation-card .state-track { margin-inline: 12.5% }
+.operation-card .state-caption { font-size: .8rem; overflow-wrap: anywhere; line-height: 1.4 }
+.operation-card .module-note :is(p, strong, code), .operation-card .no-operation { font-size: .83rem; line-height: 1.5 }
+.operation-detail[data-state] { padding: 14px; border-radius: 10px; overflow-wrap: anywhere; background: #f2f7f3 }
+.operation-detail[data-state="outcome_unknown"] { border-color: #d3a56d; background: #fffaef }
+.operation-detail .copy-id { max-width: 100%; white-space: normal; text-align: left; min-height: 36px; text-decoration: underline; text-underline-offset: .22em }
+.operation-detail .operation-badge.unknown { color: #763c17; background: #fae5c4 }
+.operation-detail .operation-badge.success { color: #164b3b; background: #d6efdf }
+.operation-detail .operation-badge.failed { color: #8a312a; background: #ffede9 }
+.operation-detail :is(.copy-id, .operation-meta, .operation-meta span:last-child, .operation-badge, .proof-note, .safe-fallback, .success-receipt small) {
+  font-size: .835rem;
+  line-height: 1.5;
+}
+.operation-detail .verify-button { padding: 11px; font-size: .9rem; color: white; border-color: #126553; background: #126553 }
+.operation-detail .verify-button:not(:disabled):hover { background: #123e38 }
+.operation-detail :is(.verify-button, .proof-note) svg { flex: none }
+.modal .booking-summary { line-height: 1.5; overflow-wrap: anywhere }
+.modal .booking-summary > div { flex-wrap: wrap }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes sb-evidence-in { from { opacity: .65; transform: translateY(3px) } }
+  .sb-activity details[open] ol, .operation-detail .success-receipt, #assistant section.model-sources { animation: sb-evidence-in .16s ease-out }
+}
+@media (prefers-reduced-motion: reduce) {
+  #agent-runtime-chat *, #agent-runtime-chat *::before, #agent-runtime-chat *::after { animation: none !important; transition: none !important }
+}

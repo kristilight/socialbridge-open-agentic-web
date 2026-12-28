@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { createReadStream, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createDemoReceipts } from "./demo-receipts.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const peers = [
@@ -11,8 +12,10 @@ const peers = [
 ];
 const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8" };
 
-export function createPeerServers() {
-  const servers = peers.map(({ dir }) => createServer((req, res) => {
+export function createPeerServers({ handoffPort } = {}) {
+  const receipts = peers.map(({ port }) => createDemoReceipts(port, handoffPort));
+  const servers = peers.map(({ dir }, index) => createServer((req, res) => {
+    if (receipts[index] && req.url?.startsWith("/demo/")) return receipts[index](req, res);
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");

@@ -2,15 +2,26 @@
 
 ## Automated checks
 
+Run `npm ci` and `npm run build` with local defaults first. Stop the development servers to free their ports. Run browser commands separately. Both browser suites use playwright-core with installed Chrome in isolated contexts.
+
+| Command | Evidence |
+|---|---|
+| `npm run test:browser` | EN/RU tool parity, axe checks, keyboard focus, 320–1440 px, 200% CSS zoom, saved links, cancellation, recovery, competing tabs and separate adapter calls and acceptances. Local captures go to coverage/after. |
+| `npm run test:runtime` | [Scripted model transport](runtime-check.md) exercises the runtime and peer graph. Model inference remains a separate check. |
+
+CSS zoom is a reflow probe. Repeat with native browser zoom, a screen reader and physical touch devices before making accessibility claims. The files-only checker skips mandatory page checks and can exit 1. Scripted checks skip real-model evaluation.
+
+
 | Command | Scope |
 |---|---|
-| `npm run test` | Vitest state-machine and public-peer boundary unit tests. |
+| `npm run test` | Vitest OpenHandoff state-machine, public-peer boundary, and official-source search unit tests. |
 | `npm run test:node` | Node built-in tests for OpenHandoff, three separate peer HTTP origins, manifest/network/catalogue fetch, and failure cases. |
-| `npm run build` | Strict TypeScript project check followed by Vite production build. |
+| `npm run build` | TypeScript, Vite build and validation of the actual `dist` action protocol, peer bindings and runtime assets. |
 | `npm run conformance` | Organizer's vendored full checker in scripted browser mode. It starts Vite and the three peer fixtures in-process; Chrome/Chromium must be available. |
 | `npm run conformance:files` | Organizer's published-file checks without Chrome. This does not settle browser-only grounded-action checks. |
+| `npm run conformance:dist -- --hosted` | Checks an existing hosted-configured build on loopback port 5197 without rebuilding or rewriting peer links. Requires Chrome/Chromium. |
 
-OpenHandoff tests cover consent gating, duplicate preparation, unknown outcome, inability to retry without evidence, verified receipt, confirmed absence, separate retry approval, proof validation, persistence restoration, and a pre-send failure. Peer tests cover unapproved origins, exact network selection, malformed or unmarked catalogues, HTTP errors, credential omission and the three-site integration path.
+OpenHandoff tests cover consent gating, duplicate preparation, unknown outcome, inability to retry without evidence, verified receipt, confirmed absence, separate retry approval, proof validation, persistence restoration, and a pre-send failure. Peer tests cover unapproved origins, exact network selection, malformed or unmarked catalogues, HTTP errors, credential omission and the three-site integration path. Opportunity-search tests cover real-source matching, explicit caveats for unconfirmed prices in a “free” query, support discovery, source links and explicit non-simulation labels.
 
 ## Reliability measure
 
@@ -23,14 +34,17 @@ Report actual command output and counts after each run; do not describe these fi
 After `npm run dev`:
 
 1. Open at desktop width and on a narrow/mobile viewport. Switch EN/RU; check focus visibility, labels, contrast, keyboard use and reduced-motion behavior.
-2. Open the public-provider consent dialog; decline once and verify no peer lookup occurs. Approve once and confirm separate partner origins and partial-results behavior.
-3. Inspect the network manifest, network JSON and each partner manifest/catalog in browser tabs.
-4. Run each handoff scenario. For a committed-but-lost response, confirm the record is found before any retry button appears. For provider-without-verifier, leave it `outcome_unknown`.
-5. Open the official runtime settings, check BYOK instructions, then use a disposable low-limit key only if you choose to exercise a live model. No real key is required to run the deterministic flow.
-6. Run organizer browser-level conformance when Chrome is available. On hosts that cannot launch Chrome, record that limitation separately; a files-only result is not a full pass.
+2. Search the official-source directory for “free English in Vilnius” and “social support Vilnius.” Confirm that results show provider links, checked dates and any unknown intake/schedule details; open each original source.
+3. Use **Test demo agent sites** separately. Decline once and verify no peer lookup occurs; approve once and confirm separate, explicitly simulated peer origins and partial-results behavior.
+4. Inspect the network manifest, network JSON and each fictional peer manifest/catalog in browser tabs.
+5. Run each handoff scenario from **Run simulated handoff**. For a committed-but-lost response, confirm the fixture record is found before any retry is available. For provider-without-verifier, leave it `outcome_unknown`.
+6. Open the official runtime settings and check BYOK instructions. A model key is optional for the local search and simulated flows.
+7. Run organizer browser-level conformance when Chrome is available. On hosts that cannot launch Chrome, record that limitation separately; a files-only result is not a full pass.
 
-No live availability, real eligibility, real registration or service outcome is tested by this repository.
+The source directory is a dated snapshot of public information. No live seat availability, individual eligibility, real registration or service outcome is tested by this repository.
 
-## Current verification run
+## Release checks
 
-On 18 Dec 2026, `npm run test` passed 5/5 Vitest tests, `npm run test:node` passed 12/12 Node tests, and `npm run build` completed the TypeScript check and Vite production build. The organizer's latest published-file checks passed S1, M1–M5, L1, N1–N12, F1 and R1, including both networks, three peer URLs, grounded site actions, CORS and runtime loading. Its full command exited 1 because the scripted page checker could not start Chrome (Windows Crashpad: “crash server failed to launch”, exit code 4294930433); the checker therefore settled nothing about browser execution. Treat this as a blocked browser check, not a full conformance pass. Retry on a host where the organizer's Chrome/Chromium runner starts successfully before submission.
+Check the existing production-configured `dist` with `npm run conformance:dist -- --hosted` before deployment. An explicit `--hosted` check rejects loopback and other explicit non-public peer origins. The post-build and preview checks complement the organizer checker; they do not prove that a hostname resolves publicly or that the deployed site runs a genuine model.
+
+Check the exact public URL again with `node scripts/conformance.mjs https://your-app.example/`. This is a read-only check of the target and leaves local peer configuration unchanged. The page and all four published manifests must correspond to the tested build. In particular, the host manifest needs numeric `actions.version` set to 1 for the bundled action transport. Confirm P1, P3 and P6 separately and record any skipped checks. A local pass cannot establish the status of a deployment.
