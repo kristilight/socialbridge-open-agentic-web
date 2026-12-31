@@ -10,6 +10,24 @@ function sharedStore() {
   };
 }
 const request = { provider: "peer", serviceId: "course", request: {}, idempotencyKey: "shared" };
+test("replacement claim rechecks original inside the transaction", async () => {
+  const store = sharedStore();
+  const ledger = new OperationLedger(store);
+  const op = await ledger.create(request);
+  await ledger.confirm(op.id);
+  await ledger.begin(op.id);
+  const original = await ledger.markNotStarted(op.id, {...request, kind:"not_sent",
+    checkedAt:new Date().toISOString(), evidence:"Transmission never started"});
+  const next = await ledger.create({...request, provider:"backup",idempotencyKey:"new",
+    metadata:{replacementFor:op.id}});
+  await ledger.confirm(next.id);
+  await assert.rejects(ledger.begin(next.id), {code:"STALE_OPERATION"});
+  const other = new OperationLedger(store);
+  await other.ready();
+  await other.revokeRetry(op.id);
+  await assert.rejects(ledger.begin(next.id,original), {code:"STALE_OPERATION"});
+  assert.equal(ledger.get(next.id).attempts,0);
+});
 test("refresh drops disappeared rows and rejects a fabricated success", async () => {
   const store = sharedStore();
   const ledger = new OperationLedger(store);

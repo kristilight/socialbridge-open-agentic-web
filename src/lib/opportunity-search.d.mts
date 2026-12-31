@@ -12,7 +12,7 @@ export function matchesExactOpportunity(offer: Item, query: string): boolean;
 export function matchesOpportunityCategory(offer: Item, filter: string): boolean;
 export type SearchMatch = {
   reviewDue:boolean;
-  status: "MATCH" | "POSSIBLE" | "UNKNOWN" | "NOT_ELIGIBLE";
+  status: "MATCH" | "POSSIBLE" | "UNKNOWN" | "CONDITION_CONFLICT";
   enrollment: "OPEN" | "UPCOMING" | "WAITLIST" | "CLOSED" | "UNKNOWN" | "ONGOING";
   match: "exact" | "clarify" | "partial" | "alternative";
   matchLabel: string;

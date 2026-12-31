@@ -4,7 +4,7 @@ export type Operation = { id: string; idempotencyKey: string; idempotencyScope: 
 export class HandoffError extends Error { code: string }
 export interface AtomicStorage {
   load(): Promise<Operation[]>;
-  transact(selector: { opId: string; scope?: string }, change: (item?: Operation) => Operation): Promise<Operation>;
+  transact(selector: { opId: string; scope?: string; sourceId?: string }, change: (item?: Operation, source?: Operation) => Operation): Promise<Operation>;
 }
 export class OperationLedger {
   constructor(storage?: AtomicStorage | { load(): Promise<Operation[]>; create?(item: Operation): Promise<Operation>; save(items: Operation[]): Promise<void> }, clock?: () => Date);
@@ -17,7 +17,7 @@ export class OperationLedger {
   create(input: { id?: string; idempotencyKey?: string; provider: string; serviceId: string; request: Record<string, unknown>; metadata?: Record<string, unknown> }): Promise<Operation>;
   confirm(id: string): Promise<Operation>;
   approveRetry(id: string): Promise<Operation>;
-  begin(id: string): Promise<Operation>;
+  begin(id: string, replacementFor?: Operation): Promise<Operation>;
   markUnknown(id: string, reason?: string): Promise<Operation>;
   startVerification(id: string): Promise<Operation>;
   verifyPresent(id: string, proof: Proof): Promise<Operation>;

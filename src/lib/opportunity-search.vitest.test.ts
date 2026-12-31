@@ -161,7 +161,7 @@ describe("expanded directory", () => {
   });
   it.each(["UŽT", "Užimtumo tarnyba", "the employment service"])("separates missing and conflicting evidence for %s", org => {
     const results = run("funded training without registration at " + org).results;
-    expect(results.map(r => [r.id, r.status])).toEqual([["kursuok-imp", "UNKNOWN"], ["kursuok-uzt", "NOT_ELIGIBLE"]]);
+    expect(results.map(r => [r.id, r.status])).toEqual([["kursuok-imp", "UNKNOWN"], ["kursuok-uzt", "CONDITION_CONFLICT"]]);
   });
   it("keeps conflicting formats and unverified evening access out of exact matches", () => {
     expect(run("online only and onsite only courses").summary).toContain("Conflicting");
@@ -377,7 +377,7 @@ describe("verified opportunity search", () => {
 
 it("applies standalone constraints to every topic",()=>{
   const run = (q:string)=>searchOpportunities(catalog.opportunities,q).results;
-  expect(run("не зарегистрирована в UZT, переподготовка и поддержка").find(x=>x.id==="kursuok-uzt")?.status).toBe("NOT_ELIGIBLE");
+  expect(run("не зарегистрирована в UZT, переподготовка и поддержка").find(x=>x.id==="kursuok-uzt")?.status).toBe("CONDITION_CONFLICT");
   expect(run("free, online only, English courses and volunteering").find(x=>x.id==="lithuanian-red-cross-volunteer")?.match).toBe("clarify");
 });
 

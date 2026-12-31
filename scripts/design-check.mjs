@@ -115,13 +115,20 @@ async function exercise(width, height, lang) {
     await shot("saved");
 
     await enter(nav.nth(3));
-    await page.locator("#scout-query").fill("");
+    const scoutInput=page.locator("#scout-query");
+    assert.equal(await scoutInput.inputValue(),query);
+    await scoutInput.fill("");
     const scout=page.locator(".scout-card").first();
     await scout.waitFor();
     await shot("scout");
     await enter(scout.locator("summary"));
     assert(await scout.locator("details a").count()>0);
     await shot("evidence",".scout-card");
+    await enter(nav.first());
+    assert.equal(await input.inputValue(),"");
+    await input.fill(query);
+    await enter(nav.nth(3));
+    assert.equal(await scoutInput.inputValue(),query);
     await enter(nav.first());
     assert.equal(await input.inputValue(),query);
     await enter(page.locator('.discover-links a[href="#assistant"]'));

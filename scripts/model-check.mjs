@@ -184,7 +184,7 @@ async function check(testCase) {
       if (retraining) {
         assert.equal(evidence.args.query, "Free professional retraining without mandatory UZT registration");
         assert.deepEqual(result.results.map(x=>[x.id,x.match,x.status]),[
-          ["kursuok-imp","clarify","UNKNOWN"], ["kursuok-uzt","alternative","NOT_ELIGIBLE"]
+          ["kursuok-imp","clarify","UNKNOWN"], ["kursuok-uzt","alternative","CONDITION_CONFLICT"]
         ]);
         assert.match(proof.finalText,/\bUNKNOWN\b/i);
         assert.match(proof.finalText,/\bclarify\b/i);

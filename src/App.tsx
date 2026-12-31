@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { demoLock, stamp, checkLegacyJournal, readHandoffStatus } from "./lib/handoff-status";
 import {freshness} from "./lib/freshness.mjs";
 import { permitsPeer } from "./lib/peer-policy";
 import { allowed, exchange, intent, isPeerOperation, proposal, sessionFor, type DemoSession } from "./lib/peer-handoff";
@@ -125,43 +126,6 @@ function registerAgentActions(actions: BrowserActionRegistry, report: (receipt: 
 }
 
 function Icon({ name, size = 18 }: { name: string; size?: number }) { return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={iconPaths[name] || iconPaths.sparkle} /></svg>; }
-function stamp(kind: Proof["kind"], operation: Operation, evidence: string, reference?: string): Proof { return { kind, attempt: operation.attempts, provider: operation.provider, serviceId: operation.serviceId, idempotencyKey: operation.idempotencyKey, checkedAt: new Date().toISOString(), evidence, reference }; }
-const demoLock = 'socialbridge:demo-write';
-function checkLegacyJournal() {
-  const raw = localStorage.getItem("socialbridge-openhandoff:operations");
-  if (raw === null) return;
-  const rows = JSON.parse(raw);
-  if (!Array.isArray(rows) || rows.length) throw Error("Legacy journal needs reconciliation");
-}
-async function readHandoffStatus(signal?: AbortSignal) {
-  try {
-    return await navigator.locks.request(demoLock, { mode: "shared", signal }, async () => {
-      checkLegacyJournal();
-      // Use a fresh ledger instance: a previous cache may survive storage loss or another tab's changes.
-      const snapshot = new OperationLedger(createIndexedDbStorage());
-      await snapshot.ready();
-      signal?.throwIfAborted();
-      const operations = snapshot.all();
-      if (operations.some(op => op.state === "retryable" && (!snapshot.safeToRetry(op.id) ||
-          (op.proof?.kind !== "not_sent" && evidence(op).kind !== "absence")))) {
-        throw new Error("Recorded retry evidence is no longer available.");
-      }
-      return {
-        simulated: true,
-        notice: "Local records only. Missing records do not establish non-submission. Unknown outcomes block retry or recipient changes. Report only fields present on each operation. Omit missing fields. Never guess or display the idempotency key. This read does not authorize or verify a submission.",
-        operations: operations.map(({ id, provider, serviceId, state, attempts, updatedAt, proof }) => ({
-          state, attempts, retryDisposition: state === "retryable" && proof?.kind === "absence" ? "requires_confirmation" : "blocked",
-          ...(state === "retryable" && proof?.kind === "absence" ? { retryCondition: "Fresh human consent and the same original idempotency key, after UI revalidation." } : {}),
-          ...(state === "retryable" && proof?.kind === "not_sent" ? { alternativeCondition: "A separately confirmed new operation and key for an alternate recipient, after UI revalidation." } : {}),
-          id, provider, serviceId, updatedAt,
-          ...(proof ? { proofKind: proof.kind, evidence: proof.evidence } : {}),
-        })),
-      };
-    });
-  } catch {
-    throw new Error("Local handoff status unavailable. The outcome is unknown; do not retry or change the recipient until the original operation is verified.");
-  }
-}
 function safePreference(key: string, fallback: string) { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } }
 function shortId(value: string) { return value ? value.slice(0, 8).toUpperCase() : "—"; }
 function stateLabel(state: Operation["state"], t: (key: keyof (typeof messages)["en"]) => string) { return ({ awaiting_confirmation: t("awaiting"), in_progress: t("pending"), outcome_unknown: t("unknownState"), verifying: t("verification"), retryable: t("retryState"), succeeded: t("succeededState"), failed: t("failed") } as Record<string, string>)[state] || state; }
@@ -207,17 +171,18 @@ export default function App() {
   const currentSuggestion=useRef<DemoSession|undefined>(undefined);
   const [chatStarted, setChatStarted] = useState(false);
   const [unavailable, setUnavailable] = useState(true);
+  const [replacementFor,setReplacementFor] = useState<Operation>();
   const [reviewed, setReviewed] = useState<Operation>();
   const bookingLock = useRef(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const ledger = useMemo(() => new OperationLedger(createIndexedDbStorage()), []);
   const activeOperation = operations.find((operation) => operation.id === activeOperationId) || operations[0];
   // Each lab scenario is a separate simulation. Keep its history across switches.
-  function findDemoOperation(offer: Offer) {
+  function findDemoOperation(offer: Offer, scope = scenario) {
     return operations.find((operation) =>
       operation.serviceId === offer.id &&
       operation.provider === offer.provider &&
-      (operation.metadata?.demoScenario ?? "normal") === scenario &&
+      (operation.metadata?.demoScenario ?? "normal") === scope &&
       operation.state !== "failed"
     );
   }
@@ -251,7 +216,7 @@ export default function App() {
           }
           if (live) { setOperations(ledger.all()); setUnavailable(false); }
         });
-      } catch { if(live) setUnavailable(true); }
+      } catch { if(live) { setOperations([]); setUnavailable(true); } }
     }
     void sync();
     window.addEventListener("focus",sync);
@@ -441,8 +406,9 @@ export default function App() {
     input.focus();
   }
   function dismissLookup(){ lookup.current?.abort(); setShowConsent(false); }
-  function openBooking(offer: Offer) {
-    const existing = findDemoOperation(offer);
+  function openBooking(offer: Offer, source?: Operation) {
+    const existing = findDemoOperation(offer, source ? "provider-offline" : scenario);
+    setReplacementFor(source);
     setSelectedOffer(offer);
     if (existing && (existing.proof?.kind==="not_sent" || !["awaiting_confirmation", "retryable"].includes(existing.state))) {
       showOperation(existing.id); return;
@@ -459,7 +425,7 @@ export default function App() {
         checkLegacyJournal();
         try { await action(); } finally { refreshOperations(); }
       });
-    } catch { setUnavailable(true); }
+    } catch { setOperations([]); setUnavailable(true); }
   }
   function confirmBooking(retryId = "") {
     if (bookingLock.current) return;
@@ -471,6 +437,17 @@ export default function App() {
     if (!selectedOffer?.isSimulation) return;
     setLoading(true);
     try {
+      if (selectedOffer.id === simulationAlternative.id) {
+        const original = replacementFor && ledger.get(replacementFor.id);
+        if (!original || scenario !== "provider-offline" || original.metadata?.demoScenario !== scenario ||
+            original.provider !== simulationOffer.provider || original.serviceId !== simulationOffer.id ||
+            original.proof?.kind !== "not_sent" || !ledger.safeToRetry(original.id) ||
+            JSON.stringify(original) !== JSON.stringify(replacementFor)) {
+          setActiveOperationId(original?.id ?? "");
+          setMessage(t("noVerification"));
+          return;
+        }
+      }
       let operation: Operation;
       const current = ledger.all().find(op=>op.provider===selectedOffer.provider && op.serviceId===selectedOffer.id &&
         (op.metadata?.demoScenario ?? "normal")===scenario && op.state!=="failed");
@@ -493,10 +470,10 @@ export default function App() {
         else if (operation.state === "awaiting_confirmation") await ledger.confirm(retryId);
         else throw new Error("This operation is not ready to continue.");
       } else {
-        operation = await ledger.create({ idempotencyKey: "demo:"+selectedOffer.id+":"+scenario, provider: selectedOffer.provider, serviceId: selectedOffer.id, request: { preferredSession: selectedOffer.schedule, city: "Vilnius" }, metadata: { demoScenario: scenario } });
+        operation = await ledger.create({ idempotencyKey: "demo:"+selectedOffer.id+":"+scenario, provider: selectedOffer.provider, serviceId: selectedOffer.id, request: { preferredSession: selectedOffer.schedule, city: "Vilnius" }, metadata: { demoScenario: scenario, ...(replacementFor ? {replacementFor:replacementFor.id} : {}) } });
         await ledger.confirm(operation.id);
       }
-      operation = await ledger.begin(operation.id); setActiveOperationId(operation.id);
+      operation = await ledger.begin(operation.id, replacementFor); setActiveOperationId(operation.id);
       addActivity(`User approved a simulated registration request for ${language==="ru"?"Тестовая запись":selectedOffer.title}. Only the offer ID, session and idempotency key are in the request.`);
       const reference = `SB-${shortId(operation.id)}`;
       const failPreflight = scenario === "provider-offline" && selectedOffer.agent === "language_programs";
@@ -616,12 +593,11 @@ export default function App() {
     setScenario(originalScenario as Scenario);
     const same = operation.serviceId === simulationOffer.id ? simulationOffer : operation.serviceId === simulationAlternative.id ? simulationAlternative : undefined;
     if (operation.proof?.kind === "not_sent") {
-      const alternative = operation.serviceId === simulationOffer.id ? simulationAlternative : simulationOffer;
-      openBooking(alternative);
+      if (operation.serviceId === simulationOffer.id && originalScenario === "provider-offline") openBooking(simulationAlternative, operation);
       return;
     }
     if (!same) return;
-    setReviewed(operation); setSelectedOffer(same); setActiveOperationId(operation.id); setShowBooking(true);
+    setReplacementFor(undefined); setReviewed(operation); setSelectedOffer(same); setActiveOperationId(operation.id); setShowBooking(true);
   }
 
   function copyOperationId(operation: Operation) { void navigator.clipboard?.writeText(operation.id).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600); }); }
@@ -792,7 +768,7 @@ export default function App() {
   );
 }
 
-const ruFit = {MATCH:"Совпадает", POSSIBLE:"Возможно", UNKNOWN:"Мало данных", NOT_ELIGIBLE:"Есть ограничение"};
+const ruFit = {MATCH:"Совпадает", POSSIBLE:"Возможно", UNKNOWN:"Мало данных", CONDITION_CONFLICT:"Есть ограничение"};
 const ruIntake = {OPEN:"Открыт", UPCOMING:"Ожидается", WAITLIST:"Лист ожидания", CLOSED:"Закрыт", UNKNOWN:"Не подтверждён", ONGOING:"Постоянно"};
 
 function OpportunityCard({ offer, index, t, saved, toggle, language, hasQuery, openPlan }: { openPlan:(origin:HTMLButtonElement)=>void; hasQuery:boolean; language: Language; saved:boolean; toggle:()=>void; offer: Offer & SearchMatch; index: number; t: (key: keyof (typeof messages)["en"]) => string }) {
@@ -826,7 +802,7 @@ function OpportunityCard({ offer, index, t, saved, toggle, language, hasQuery, o
       </div>
       <div className="intake">
 
-        {hasQuery && offer.match!=="exact" && <span>{language==="ru"?"Совпадение":"Fit"} · {language==="ru" ? ruFit[offer.status] : ({MATCH:"Match",UNKNOWN:"Unclear",POSSIBLE:"Possible",NOT_ELIGIBLE:"Restriction"})[offer.status]}</span>}
+        {hasQuery && offer.match!=="exact" && <span>{language==="ru"?"Совпадение":"Fit"} · {language==="ru" ? ruFit[offer.status] : ({MATCH:"Match",UNKNOWN:"Unclear",POSSIBLE:"Possible",CONDITION_CONFLICT:"Restriction"})[offer.status]}</span>}
         <span data-intake={offer.enrollment}>{language==="ru"?"Набор":"Intake"} · {language==="ru" ? ruIntake[offer.enrollment] : ({OPEN:"Open",ONGOING:"Ongoing",CLOSED:"Closed",UPCOMING:"Upcoming",UNKNOWN:"Unconfirmed",WAITLIST:"Waitlist"})[offer.enrollment]}</span>
       </div>
       <a className="offer-book-button" aria-label={t("openSource")+" · "+offer.title} href={offer.sourceUrl} target="_blank" rel="noopener noreferrer">{t("openSource")}<Icon name="external" size={14}/></a>

@@ -499,7 +499,7 @@ function searchDirectory(offers, query, filter, city, language, reformulated, {c
     if (score < preferences.length) reasons.push(ru ? "Не все пожелания подтверждены." : "Some preferences are unconfirmed.");
     scores.set(offer.id, score);
     if (reviewDue) mark("clarify","Source review due. Reconfirm published terms.", "Пора перепроверить источник. Уточните опубликованные условия.");
-    const status = has("noUzt") && f.uztStatus === "required" ? "NOT_ELIGIBLE"
+    const status = has("noUzt") && f.uztStatus === "required" ? "CONDITION_CONFLICT"
       : reviewDue || (has("noUzt") && f.uztStatus !== "not-required") ? "UNKNOWN"
       : match === "exact" ? "MATCH" : match === "alternative" ? "UNKNOWN" : "POSSIBLE";
     if (enrollment === "CLOSED") reasons.push(ru ? "Набор закрыт." : "Registration has closed.");
