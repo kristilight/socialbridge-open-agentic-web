@@ -126,6 +126,8 @@ async function check(testCase) {
         assert.equal(actualReceipt.status, "unknown");
         assert.match(actualReceipt.error, /unavailable/i);
         assert.match(proof.finalText, /unavailable|could not|unable|failed|not available|not able/i);
+        assert.doesNotMatch(proof.finalText, /(?:there (?:are|is) no|no (?:current |live )?(?:results|leads|publications) (?:were |are )?(?:found|available)|no matches|nothing found|did not yield any results)/i,
+          "A failed search cannot establish an empty result set");
       } else {
         assert.equal(actualReceipt.status, "succeeded");
         assert.deepEqual(actualReceipt.result, fixtureData(testCase));

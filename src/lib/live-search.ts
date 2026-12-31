@@ -21,7 +21,7 @@ export function inferLiveTopic(query: string): LiveTopic {
 export async function searchOfficialSources(topic: LiveTopic, signal?: AbortSignal, fetchImpl: typeof fetch = fetch): Promise<LiveResult> {
   if (!liveTopics.includes(topic)) throw new Error("Invalid search topic.");
   const response = await fetchImpl("/api/search?topic=" + topic, { method: "GET", signal, cache: "no-store", credentials: "omit", redirect: "error" });
-  if (!response.ok) throw new Error("Official source search unavailable.");
+  if (!response.ok) throw new Error("Publication search is unavailable. The search failed before it could check for publications. Whether any leads exist is unknown. Enrollment is unknown.");
   const data = await response.json() as LiveResult;
   if (data.liveWebSearch !== true || data.simulated !== false || data.topic !== topic ||
     !Number.isFinite(Date.parse(data.searchedAt)) || !Array.isArray(data.results) || !Array.isArray(data.sources)) {

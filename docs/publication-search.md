@@ -4,6 +4,8 @@ A visitor chooses a topic in [LiveSearchPanel](../src/LiveSearchPanel.tsx). Edit
 
 ## Request and response
 
+On HTTP failure the action reports an unavailable search. Whether publications exist and whether enrollment is open both remain unknown. The live model regression checks that an outage does not become an empty search result.
+
 `GET /api/search?topic=english` is a real external lookup on a cache miss. Supported values are `english`, `learning`, `support`, `volunteering`, `russian`, `career` and `family`. Send exactly one topic and no body. The browser omits credentials and rejects redirects. The function maps that topic to preset search strings by provider. No free-text query, chat, user profile or model key goes to the indexes.
 
 | Observation | Meaning and handling |
