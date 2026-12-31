@@ -88,7 +88,7 @@ function readCompletion(text) {
   return result;
 }
 
-export function assertGenuineTrace(records, { model, prompt, action, requiredTools }) {
+export function assertGenuineTrace(records, { model, prompt, action, requiredTools, resolvedModels }) {
   assert(records.length >= 2, "Expected a model call and a subsequent response to tool evidence");
   const first = records[0].request;
   assert.equal(first.messages.filter(message => message.role === "user").at(-1)?.content, prompt,
@@ -97,7 +97,7 @@ export function assertGenuineTrace(records, { model, prompt, action, requiredToo
     const tool = first.tools?.find(item => item.function?.name === name);
     assert(tool?.function.parameters?.type === "object", `Missing full tool schema: ${name}`);
   }
-  for (const { request, response, error } of records) {
+  for (const [index,{ request, response, error }] of records.entries()) {
     assert.equal(request.model, model);
     assert.equal(request.stream, true, "The model request was rewritten to a non-streaming adapter call");
     assert(!request.hasGrammar && !request.hasMetadata, "Unexpected constrained adapter request");
@@ -105,7 +105,10 @@ export function assertGenuineTrace(records, { model, prompt, action, requiredToo
     assert(!error && response, `Missing raw model response: ${error || "no response"}`);
     assert.equal(response.status, 200);
     assert.match(response.contentType, /text\/event-stream/i);
-    assert.equal(response.model, model);
+    if (model==="openrouter/free") {
+      assert(resolvedModels?.[index] && !/mock/i.test(resolvedModels[index]));
+      assert.equal(response.model,resolvedModels[index]);
+    } else assert.equal(response.model, model);
     assert(response.id && response.done && response.finishReason, "Incomplete model completion stream");
   }
   let call, receipt;

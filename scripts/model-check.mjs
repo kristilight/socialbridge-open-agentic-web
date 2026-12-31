@@ -1,14 +1,29 @@
 import { chromium } from "playwright-core";
-import { createServer } from "vite";
+import { createServer, preview } from "vite";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
-import { startModel, model, digest } from "./local-model.mjs";
+import { startModel, model as localModel, digest } from "./local-model.mjs";
+import { freeRequestAllowed, freeModel, router as freeRouter } from "./free-router.mjs";
 import { observeGenuineTrace, assertGenuineTrace, assertVisibleModelText } from "./genuine-trace.mjs";
 
-const output = process.env.SB_DEMO_DIR || "coverage/model";
+const cloud = process.argv.includes("--free-cloud");
+const contest = cloud || process.argv.includes("--contest");
+const model = cloud ? freeModel : localModel;
+const router = cloud ? freeRouter : "http://127.0.0.1:18089/v1";
+const key = cloud ? process.env.OPENROUTER_API_KEY?.trim() : "local-only";
+// The SDK mirrors profiles into a cookie on loopback. Keep the cloud secret
+// in this process and authorize only checked requests at the transport boundary.
+const profileKey=cloud ? "sk-or-offline-profile-marker" : key;
+if (cloud && !/^sk-or-[A-Za-z0-9_-]{16,}$/.test(key??"")) {
+  console.error("BLOCKED: configure OPENROUTER_API_KEY locally. No model request sent.");
+  process.exit(2);
+}
+// Do not pass a provider credential to a child process.
+delete process.env.OPENROUTER_API_KEY;
+const output = process.env.SB_DEMO_DIR || (contest ? "coverage/contest-model" : "coverage/model");
 const port = 5196;
 const app = "http://127.0.0.1:" + port;
-const endpoint = "http://127.0.0.1:18089/v1/chat/completions";
+const endpoint = router+"/chat/completions";
 const requiredTools = ["website_search_verified_opportunities", "website_search_scout_signals",
   "website_search_live_opportunities", "website_get_handoff_status"];
 const project = process.argv.includes("--scout-project");
@@ -16,6 +31,7 @@ const singleScout = project || process.argv.includes("--scout-once");
 const scout = singleScout || process.argv.includes("--scout");
 const retraining = process.argv.includes("--retraining");
 const live = process.argv.includes("--live");
+if (contest && (live || scout || retraining)) throw Error("The contest smoke test uses the directory sample only.");
 const realSource = live && process.argv.includes("--real-source");
 const action = live ? requiredTools[2] : scout ? requiredTools[1] : requiredTools[0];
 const prompt = live ? "Find a current live English learning publication lead. Quote the exact publication title and source URL. State whether enrollment is known."
@@ -53,10 +69,34 @@ async function check(testCase) {
   const evidence = { at: new Date().toISOString(), model, digest, prompt, action, records: trace.records,
     blocked, apiRequests, inputFixture: live ? testCase : null, status: "started" };
   try {
-    await page.route("**/*", route => {
+    let cloudCalls=0;
+    await page.route("**/*", async route => {
       const request = route.request();
       const url = new URL(request.url());
-      if (request.url() === endpoint && request.method() === "POST") return route.continue();
+      if(contest && request.url()===router+"/models" && request.method()==="GET") {
+        return cloud ? route.continue({headers:{accept:"application/json"}}) : route.continue();
+      }
+      if (request.url() === endpoint && request.method() === "POST") {
+        if(!cloud) return route.continue();
+        if(!freeRequestAllowed(request.postDataJSON()) || ++cloudCalls>4 ||
+           request.headers().authorization!=="Bearer "+profileKey){
+          blocked.push("unsupported model request");
+          return route.abort();
+        }
+        try {
+          const response=await route.fetch({maxRedirects:0,timeout:60000,
+            headers:{"content-type":"application/json",authorization:"Bearer "+key}});
+          if(!response.ok()) {
+            console.error("OpenRouter HTTP",response.status());
+            return route.abort();
+          }
+          return route.fulfill({response});
+        } catch {return route.abort();}
+      }
+      if(cloud && (request.headers().authorization || request.method()!=="GET" || request.url().includes(key))){
+        blocked.push("unexpected request");
+        return route.abort();
+      }
       if (live && url.origin === app && url.pathname === "/api/search") {
         apiRequests.push({ path: url.pathname, search: url.search, method: request.method(), body: !!request.postData() });
         if (url.search !== "?topic=english" || request.method() !== "GET" || request.postData()) return route.abort();
@@ -71,12 +111,24 @@ async function check(testCase) {
     if (scout && !project) await page.locator(".language-switch").click();
     await page.locator(".runtime-toggle").click();
     await page.waitForFunction(() => window.__nsweb?.engine.actions.entries.size >= 4);
+    if(contest){
+      await page.locator("#ns-key").fill(profileKey);
+      if (!await page.locator("#ns-router").isVisible()) await page.locator(".ns-settings-advanced summary").click();
+      await page.locator("#ns-router").fill(router);
+      await page.locator("#ns-model").fill(model);
+      await Promise.all([page.waitForEvent("load"),page.locator("#ns-apply").click()]);
+      await page.locator(".runtime-toggle").click();
+      await page.waitForFunction(()=>window.__nsweb?.engine.actions.entries.size===4);
+      await page.getByRole("button",{name:"Insert sample question"}).click();
+      assert.equal(await page.locator("#ns-input").inputValue(),prompt);
+      assert.equal(trace.records.length,0,"A draft must not trigger inference");
+    }
     evidence.registered = await page.evaluate(() => [...window.__nsweb.engine.actions.entries.values()]
       .map(({ name, inputSchema }) => ({ name, inputSchema })));
     for (const name of requiredTools) {
       assert(evidence.registered.some(entry => `website_${entry.name}` === name), `Missing registered action ${name}`);
     }
-    await page.locator("#ns-input").fill(prompt);
+    if (!contest) await page.locator("#ns-input").fill(prompt);
     await page.locator("#ns-send").click();
     await page.waitForFunction(() => document.querySelector(".ns-inputbar")?.dataset.turnActive === "false" &&
       document.querySelectorAll(".ns-msg.bot").length > 1, null, { timeout: 100000 });
@@ -89,12 +141,14 @@ async function check(testCase) {
     const bot = page.locator("#ns-msgs .ns-msg.bot").last();
     evidence.answer = await bot.innerText();
     evidence.links = await bot.locator("a").evaluateAll(els => els.map(a => a.href));
-    console.log({ spans: evidence.spans, answer: evidence.answer, links: evidence.links, blocked });
+    if(!cloud) console.log({ spans: evidence.spans, answer: evidence.answer, links: evidence.links, blocked });
     assert.deepEqual(blocked, []);
     assert.equal(evidence.spans.length, trace.records.length);
-    assert(evidence.spans.every(span => span.verifiedReal && !span.mock && span.respModel === model));
+    assert(evidence.spans.every((span,i) => span.verifiedReal && !span.mock && span.respModel &&
+      span.respModel === (cloud ? trace.records[i].response?.model : model)));
     assert(evidence.spans.some(span => span.toolCalls.includes(action)));
-    const proof = assertGenuineTrace(trace.records, { model, prompt, action, requiredTools });
+    const proof = assertGenuineTrace(trace.records, { model, prompt, action, requiredTools,
+      resolvedModels:cloud ? evidence.spans.map(span=>span.respModel) : undefined });
     for (const entry of evidence.registered) {
       const offered = trace.records[0].request.tools.find(tool => tool.function?.name === `website_${entry.name}`);
       assert.deepEqual(offered?.function.parameters, entry.inputSchema, `Registered and offered schema differ: ${entry.name}`);
@@ -207,11 +261,11 @@ async function check(testCase) {
         assert(evidence.sourceText.includes("Перепроверить до 2027-01-08"));
       }
       evidence.receipt = { status: "succeeded", simulated: result.simulated, id: row.id, source, checkedAt: row.checkedAt };
-      await sourceCard.screenshot({ animations: "disabled", path: output + (scout ? "/scout-sources.png" : "/directory-sources.png") });
+      if(!cloud) await sourceCard.screenshot({ animations: "disabled", path: output + (scout ? "/scout-sources.png" : "/directory-sources.png") });
     }
-    await bot.screenshot({ animations: "disabled", path: `${output}/${live ? testCase.name : scout ? "scout" : "answer"}.png` });
+    if(!cloud) await bot.screenshot({ animations: "disabled", path: `${output}/${live ? testCase.name : scout ? "scout" : "answer"}.png` });
     evidence.status = "pass";
-    console.log("PASS real browser model turn", testCase.name, action, proof.call.id);
+    console.log("PASS real browser model turn", testCase.name, action, cloud ? "OpenRouter free" : proof.call.id);
     return evidence;
   } catch (error) {
     evidence.status = "failed";
@@ -220,20 +274,25 @@ async function check(testCase) {
   } finally {
     await page.close();
     await trace.finish();
-    await writeFile(`${output}/${testCase.name}${evidence.status === "failed" ? "-failed" : ""}.json`, JSON.stringify(evidence, null, 2));
+    if(!cloud) await writeFile(`${output}/${testCase.name}${evidence.status === "failed" ? "-failed" : ""}.json`, JSON.stringify(evidence, null, 2));
   }
 }
 
-await mkdir(output, { recursive: true });
+if(!cloud) await mkdir(output, { recursive: true });
 const completed = [], failures = [];
 try {
-  inference = await startModel(port);
-  vite = await createServer({ mode: "local-ai", server: { host: "127.0.0.1", port, strictPort: true, watch: { ignored: ["**/coverage/**"] } } });
-  await vite.listen();
+  if(!cloud) inference = await startModel(port);
+  if(contest){
+    const server=await preview({preview:{host:"127.0.0.1",port,strictPort:true}});
+    vite={close:()=>new Promise(resolve=>server.httpServer.close(resolve))};
+  } else {
+    vite = await createServer({ mode: "local-ai", server: { host: "127.0.0.1", port, strictPort: true, watch: { ignored: ["**/coverage/**"] } } });
+    await vite.listen();
+  }
   browser = await chromium.launch({ channel: "chrome" });
   for (const testCase of cases) {
     try { completed.push(await check(testCase)); }
-    catch (error) { failures.push({ name: testCase.name, error: error.message }); console.error("FAIL", testCase.name, error); }
+    catch (error) { failures.push({ name: testCase.name, error: error.message }); console.error("FAIL", testCase.name, cloud ? "Free model turn unverified" : error); }
   }
   if (live && !realSource && !failures.length) {
     assert.equal(completed[0].prompt, completed[1].prompt);
@@ -244,7 +303,7 @@ try {
   if (!failures.length) failures.push({ name: "setup-or-comparison", error: error.message });
   throw error;
 } finally {
-  await writeFile(`${output}/${realSource ? "live-real-source" : live ? "live" : scout ? "scout" : "directory"}-run.json`, JSON.stringify({
+  if(!cloud) await writeFile(`${output}/${realSource ? "live-real-source" : live ? "live" : scout ? "scout" : "directory"}-run.json`, JSON.stringify({
     status: failures.length ? "failed" : "pass", completed: completed.map(item => ({ name: item.inputFixture?.name || item.action, status: item.status })), failures,
   }, null, 2));
   await browser?.close();

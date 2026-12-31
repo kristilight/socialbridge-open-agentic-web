@@ -23,6 +23,16 @@ function trace() {
 
 const options = { model, prompt, action, requiredTools: [action] };
 
+test("free router responses must match the runtime model on each turn",()=>{
+  const records=trace();
+  for(const item of records) item.request.model="openrouter/free";
+  const free={...options,model:"openrouter/free",resolvedModels:[model,model]};
+  assertGenuineTrace(records,free);
+  assert.throws(()=>assertGenuineTrace(records,{...free,resolvedModels:[model,"another"]}));
+  records[1].request.model="paid";
+  assert.throws(()=>assertGenuineTrace(records,free));
+});
+
 test("genuine trace requires a raw model call linked to its subsequent tool receipt", () => {
   const proof = assertGenuineTrace(trace(), options);
   assert.equal(proof.call.id, call.id);

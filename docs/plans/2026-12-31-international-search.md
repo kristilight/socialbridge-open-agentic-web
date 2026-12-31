@@ -14,3 +14,8 @@ Baseline on 2026-12-31: the English, Russian and Lithuanian free English course 
 - [Local review queue](../scout.md#local-discovery-queue) added for the existing publication topics and two EU funding paths. PGlite holds private observations. The eight pgvector dimensions are topic flags.
 - On 2026-12-31, the live collection and separate funding pass persisted 34 distinct URLs including one existing source URL. The Commission PDF provided page-level funding and deadline excerpts. The EUR-Lex PDF remained unavailable. A repeat funding run reported two unchanged links, no additions and exit 2. No intake or public record was confirmed.
 - Recurring collection is opt-in. Pending work includes broader source coverage, OCR, document review, a shared database service and a second model candidate.
+
+## Contest model connection
+
+- Verify the site's normal model settings on a built preview with a real tool round trip. Keep local inference, visitor-funded settings, scripted conformance and the deployed revision separate.
+- Only attempt external inference with an explicitly configured free route. Never store provider credentials in project artifacts.
