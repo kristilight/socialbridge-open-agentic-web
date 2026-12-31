@@ -6,7 +6,9 @@ SocialBridge searches a source-linked directory researched from official public 
 
 The catalog includes free British Council materials and USA Learns English courses, a Vilnius library English conversation club (ask about its next date and price), municipal social-benefit guidance, Lithuanian Red Cross integration services and volunteering, and Vilnius-funded Lithuanian courses (check the current intake call). The source list and research date are in [`data/verified-opportunities.json`](data/verified-opportunities.json).
 
-> **What is real and what is simulated:** the listed public resources and source pages are real. The three Open Agentic Web peer sites, their machine-readable catalogs, and all OpenHandoff booking records are fictional test systems. SocialBridge does not contact these providers or submit real applications/bookings. The source search is a local, curated index—not live web crawling—and availability can change after the displayed research date.
+**SocialBridge Scout** extends the directory with dated funding-to-service evidence. Separately, **Search live official sources** retrieves publications from Vilnius municipality's Foreigners in Vilnius portal, Kursuok, the Lithuanian Red Cross and, for learning topics, the National Library of Lithuania. Only a fixed topic is sent to these public sources. Results are publication leads, not verified open enrollment; the dated directory stays available during outages. See [Scout research and maintenance](docs/scout.md).
+
+> **What is real and what is simulated:** the linked provider pages are real. The live search reads actual public publication indexes and the library feed, without a key. The three Open Agentic Web peer sites, their machine-readable catalogs, and all OpenHandoff booking records are fictional test systems. SocialBridge never submits real applications or bookings. The curated directory and the live publication search have separate evidence and dates.
 
 ## Run locally
 
@@ -40,6 +42,8 @@ These are deterministic test fixtures, not production reliability statistics. A 
 npm run test              # Vitest handoff, peer-boundary, and source-search tests
 npm run test:node         # Node integration tests across three local peer origins
 npm run build             # TypeScript check and Vite production build
+npm run test:browser      # Installed Chrome, local links, ports 5188 and 4174–4176 free
+npm run test:runtime      # Browser runtime with scripted transport, no model charges
 npm run conformance       # Organizer checker, including scripted browser checks
 npm run conformance:files # Public artifact checks only
 ```
@@ -58,7 +62,7 @@ npm run conformance:files # Public artifact checks only
 
 See [Architecture](docs/architecture.md), [Competition research](docs/competition-research.md), [Testing](docs/testing.md), [Submission draft and video script](docs/submission.md), and [Deployment](docs/deployment.md).
 
-The OpenHandoff package records confirmation, idempotency keys, provider evidence and recovery steps in IndexedDB (with browser-storage fallback). Unknown outcomes cannot be retried until the provider confirms an exact receipt or exact absence. The simulator demonstrates these states without contacting real providers; it cannot guarantee recovery where an external provider lacks verification or idempotency support.
+The OpenHandoff package records confirmation, idempotency keys, provider evidence and recovery steps in IndexedDB. An exact receipt closes the operation. Only verified absence permits a same-key retry after an unknown outcome, with fresh consent. Missing storage or an unresolved legacy journal blocks demo writes. The simulator demonstrates these states without contacting real providers; it cannot guarantee recovery where an external provider lacks verification or idempotency support.
 
 ## Public demo
 
@@ -68,3 +72,9 @@ The OpenHandoff package records confirmation, idempotency keys, provider evidenc
 - Simulated alternate peer: <https://socialbridge-open-agentic-web-alter.vercel.app/>
 
 The app and peers are static free-tier deployments. The real-resource directory is read-only. No API keys, personal data or paid services are required.
+
+### A quick check for judges
+
+Search for **Free in-person English practice in Vilnius**. Review the price caveat on the library club and compare it with online alternatives. Save a link, switch languages and revisit **My plan**. The ten source records form a dated directory. Choose **Search publications** to retrieve current official publication leads. Age and language preferences are reminders, with no automated eligibility decision.
+
+Use a fresh Chrome profile for the simulated handoff. Choose **Provider accepted · response lost**, confirm once and reload. Check the provider record and verify the receipt and single attempt. Compare this with the no-verifier scenario. See [the standalone module](packages/openhandoff/README.md) and [runtime checks](docs/runtime-check.md).

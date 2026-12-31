@@ -1,62 +1,39 @@
-# Исследование Open Agentic Web Challenge
+# Open Agentic Web Challenge • SocialBridge evidence guide
 
-**Проверено 18 декабря 2026 года.** Официальные условия и спецификация меняются, поэтому ещё раз проверьте Devpost и репозиторий перед публикацией и отправкой.
+Reviewed 20 December 2026. This is a guide to reproducing claims on the intended release. Only the results from that release count as evidence.
 
-## Официальные требования
+## What governs the entry
 
-- Период подачи заканчивается **11 января 2027 в 08:00 PST / 16:00 UTC**. Судейство назначено с 11 января, 10:00 PST до 18 января, 17:00 PST; результаты — 19 января. Источник: [Devpost schedule](https://cognizant-agenticweb.devpost.com/details/dates).
-- Нужен **работающий, общедоступный сайт Open Agentic Web**, созданный на стандартных web-технологиях и соответствующий спецификации организаторов. Сайт должен запускаться в актуальном браузере и работать так, как показано в видео и описании.
-- Сайт должен публиковать доступный `.json`-артефакт сети агентов, browser runtime и интерфейс общения. Пользовательский интерфейс для выбора LLM и ключа в правилах Devpost указан как необязательный; runtime и specification поддерживают default inference и BYOK.
-- Агентная сеть должна взаимодействовать с сайтом, при желании вызывать другие agentic sites и/или принимать вызовы от них. Услуги-агенты на независимых сайтах — центральный способ показать ценность проекта.
-- В заявке нужны текстовое описание, хотя бы один screenshot и **публичное YouTube-видео длительностью менее двух минут**. В кадре должен быть браузер с работающим приложением; автор должен объяснить проект. Судьи могут не смотреть после отметки 2:00.
-- Сайт доступен судейской комиссии бесплатно и без ограничений до конца судейского периода. Материалы заявки должны быть на английском или сопровождаться английским переводом видео, описания и инструкций.
-- Новые проекты разрешены; ранее начатый проект должен быть существенно обновлён после открытия периода подачи, а обновления — описаны. Использование сторонних SDK/API/данных должно соответствовать их лицензиям и условиям.
-- Судейство начинается с **pass/fail-проверки соответствия Stage 1**. После этого четыре критерия имеют одинаковый вес.
+The [Devpost rules](https://cognizant-agenticweb.devpost.com/rules) (§§1, 3–6) and [challenge overview](https://cognizant-agenticweb.devpost.com/) give a deadline of **11 January 2027, 16:00 UTC**. Maintain free unrestricted judging access through **19 January 2027, 01:00 UTC** (18 January, 17:00 PST). The [schedule](https://cognizant-agenticweb.devpost.com/details/dates) lists the opening 15 minutes later than the rules. Use the rules' 11 November 2026, 20:00 PST opening for the technical baseline.
 
-Источники: [официальные правила Devpost](https://cognizant-agenticweb.devpost.com/rules), [страница конкурса](https://cognizant-agenticweb.devpost.com/), [официальный репозиторий `cognizant-ai-labs/agentic-web`](https://github.com/cognizant-ai-labs/agentic-web).
+Section 4 refers to the specification at opening. The last upstream main commit returned by GitHub through 04:00 UTC on 12 November is [e4a8727, 03:57:53 UTC](https://github.com/cognizant-ai-labs/agentic-web/blob/e4a8727d5c6807233b8976f28494bbdac7bc1c6e/docs/worldwide_agentic_web_mvp_spec.md). Treat this as a reproducible snapshot. Also review the [current specification](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md), [reference implementation](https://github.com/cognizant-ai-labs/agentic-web) and [checker guide](https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md) before recording.
 
-## Равновесные критерии жюри
+Devpost describes model settings and cross-site calls as optional. The specification's §6 interoperability demonstration goes further. Demonstrate both when claiming interoperability. The optional Otari account is separate from project access.
 
-| Критерий | Что требуется показать в SocialBridge |
-|---|---|
-| Technological Implementation | Публичный JSON manifest и resolved agent network; organizer browser runtime; разрешённый вызов сетей других origins; consent; CORS; подтверждение пользователя перед write; OpenHandoff как отдельный проверяемый пакет. |
-| Design | Целостное англо-русское приложение, адаптивное для телефона, понятные карточки, источники, карта агентных связей, доступная модалка подтверждения и журнал операций. |
-| Potential Impact | Конкретная проблема: бесплатные программы и поддержка разнесены по разным сайтам. Показать план действий с критериями и источниками; связать impact с публикуемым reusable-модулем. |
-| Quality of the Idea | Соединить discovery независимых социальных провайдеров с надёжным состоянием операции после неопределённого ответа. Не обещать транзакционную гарантию поверх чужой системы. |
+## Stage One • pass/fail
 
-Прямой tie-breaker сначала отдаёт преимущество большему Technology score, затем Design, Impact и Idea, поскольку критерии перечислены в таком порядке в правилах.
+| Gate | Implementation | Evidence to collect |
+| --- | --- | --- |
+| Eligible entrant, authorized representative if applicable, original work and rights | Entrant records | Check majority, residency exclusions and conflicts under §3. Confirm third-party permissions and describe significant work since opening if pre-existing. |
+| Public site in a current browser | [App](https://socialbridge-open-agentic-web.vercel.app/), Vite build | Open signed out over HTTPS. Repeat the recorded flow without special access. Match deployed revision to recording. |
+| Public network and metadata | [Manifest](../public/agent-manifest.json), [Social Helper](../public/social_helper.network.json), [OpenHandoff](../public/openhandoff_demo.network.json) | Fetch each JSON with CORS. Check exact names, resolved Neuro SAN graph, router, peer policy and action references. |
+| Browser runtime, UI and grounded action | [Runtime](../public/runtime/), [UI](../src/App.tsx) | Open chat. Independently record registration, invocation, returned source and model use. Show an internal agent call and a site tool. Exercise both default and visitor-selected paths. |
+| Composition under §6 | [Links](../public/links.json), [independent sites](../sites/) | Deny, then approve an exact peer. Distinguish artifact fetching from running the remote graph locally. Confirm no key/private fields cross origins and the router stays fixed. Reject denied origins, malformed graphs, cycles and budget overruns visibly. |
+| Submission contents | [English draft](submission.md) | Match claims to build. Supply URL, description, at least one screenshot, public YouTube URL, browser footage and entrant explanation. Target under two minutes. Verify media permissions and English translations. |
 
-## Техническая спецификация и инструменты
+The repository wrapper [scripts/conformance.mjs](../scripts/conformance.mjs) uses a scripted model for browser QA. Files-only mode ends in FAIL by design. A scripted pass cannot establish model behavior. From a clean checkout of the organizer's checker, record its SHA and run `node conformance/check_site.mjs https://socialbridge-open-agentic-web.vercel.app/` with working Chrome. Inspect the final result **and** page.model. If model access is unavailable, state that explicitly. Never put a credential in the recording or site. Verify the actual tool response against the answer separately.
 
-Официальная спецификация — [Worldwide Agentic Web MVP](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md). Devpost фиксирует версию спецификации на начало периода подачи; README организаторов говорит, что для конкурса приемлемы MVP Profile 0.2 и 0.3. Они описаны организаторами как отличающиеся исправлениями ссылок и опечаток. Не следует считать изменчивую ветку `main` стабильной спецификацией.
+## Stage Two • equally weighted, tie breaks in this order
 
-Подтверждённые характеристики профиля:
+1. **Technological Implementation.** Show an agent using the directory, then show how the separate fixture resolves a missing response. Count actual adapter calls independently of stored rows.
+2. **Design.** Ask a newcomer to distinguish a free online resource from an in-person club with unknown cost. Repeat on a phone and with the keyboard.
+3. **Potential Impact.** Measure time to an appropriate provider link, incorrect price assumptions and unnecessary retries. Link the [standalone package](../packages/openhandoff/). No user impact study has been completed here.
+4. **Quality of the Idea.** Demonstrate two different uncertainties. A listing may omit price, and a timed-out request may already have succeeded. Each needs different evidence before the user proceeds.
 
-- Публичный manifest `agent-manifest.json` указывает один или несколько agent networks (`name`, `front_man`, ссылка `hocon`). Сеть публикуется как resolved data-only HOCON/JSON; JSON — допустимая сериализация, локальные include/env substitutions в опубликованном артефакте должны быть разрешены.
-- Стандартный browser JavaScript runtime загружает, валидирует и выполняет сеть. Организаторы ссылаются на runtime из reference проекта [nsDeploy](https://github.com/cognizant-ai-lab/nsdeploy) и распространяют поддерживаемый runtime в каталоге `skills/agentify-website/runtime`.
-- Другая сеть идентифицируется URL с именем сети в последнем сегменте. Вызывающая сторона скачивает публичный manifest/network и исполняет опубликованную declarative сеть в браузере вызывающей стороны; публичные артефакты на другом origin нуждаются в стандартном CORS.
-- До контакта с новым origin runtime должен показать origin/цель и получить явное согласие. У собранного локально peer network модель вызывающей стороны и её настройки остаются у пользователя; peer не получает API key. Публичные инструкции считаются публичными и недоверенными, а не секретом.
-- Условия требуют подтверждения перед необратимой записью. Если соединение оборвалось после начала записи, корректное состояние — **unknown**, а runtime не должен самовольно повторять запись. Отдельная проверка внешней системы может подтвердить успех или отсутствие; без такой функции поставщика автоматическое восстановление не гарантируется.
-- Сайт может размещаться как статический сайт; не обязателен центральный сервер или реестр. Для взаимодействия браузеров нужны HTTPS в production и CORS только на публичных agent artifacts.
+## Comparable work and scope
 
-В проект включён официальный модульный runtime из [organizer agentic-web repo](https://github.com/cognizant-ai-labs/agentic-web/tree/main/skills/agentify-website/runtime) с `LICENSE.txt` и исходным README. Пакеты React, TypeScript, Vite и Vitest используются для пользовательского приложения и разработки; сети опубликованы отдельно в JSON.
+[211](https://www.211.org/) provides local resource referrals. [CivicReady Agent](https://devpost.com/software/civicready-agent) describes service search and household preparation plans. [SUTRA](https://devpost.com/software/open-agentic-web-challenge) describes specialist selection, consent and replayable analysis. These are author descriptions, not independently tested comparisons. [Stripe's idempotency documentation](https://docs.stripe.com/api/idempotent_requests) illustrates why a provider's key retention and parameter checks matter. Idempotency alone is established practice.
 
-## Ранние конкуренты и позиционирование
+SocialBridge's strongest demonstration pairs a specific source decision with a separate recovery experiment that preserves consent, the original key and evidence. A plain search can locate the library. It cannot establish the fate of a previous request from an unavailable provider. Independent organizations could publish their own conditions and verification capabilities. Today's three peers illustrate that architecture with fictional data. They do not operate the real listings, and the receipt fixture runs locally.
 
-Публичные Devpost-заявки и демо, найденные 18 декабря. Список меняется каждый день, это не полный список участников и не оценка их качества.
-
-| Проект | Публичный фокус | Как SocialBridge отделяется |
-|---|---|---|
-| [AgentLint](https://devpost.com/software/agentlint-rmxn4b), [Agent Site Inspector](https://devpost.com/software/agent-site-inspector) | Соответствие сети спецификации, проверка CORS и агентных публикаций. | Мы соединяем источник-связанный каталог социальных ресурсов с отдельной демонстрацией handoff; проверку соответствия используем как QA, а не центральную идею. |
-| [ForgeLink + AgenticSpec Auditor](https://devpost.com/software/forgelink-agenticspec-auditor-open-agentic-web-suite) | Индустриальные агентные сайты, civic portal и повторно используемый auditor. | Открытый handoff для неопределённых внешних write-операций — общий компонент, встроенный в понятный workflow помощи. |
-| [Simulant](https://devpost.com/software/simulant-yzd95l) | Агентно-доступная проверка доступности через browser personas. | SocialBridge сосредоточен на доступе к возможностям/поддержке, русско-английском взаимодействии и безопасной передаче заявки. |
-| [Lagos Agentic Market Hub](https://devpost.com/software/lagos-agentic-market-hub) | Локальные продавцы, каталоги и предложения в открытой агентной сети. | Мы строим социальный навигатор с критериями права на участие и планом действий, а не коммерческий marketplace. |
-| [HydroGrid](https://www.youtube.com/watch?v=Gk1eGbrLnZQ) | Disaster-response симуляция, координация агентов и проверка сценариев. | SocialBridge помогает с низкорисковым доступом к обучению и поддержке и отдельно показывает техническую надёжность записи. |
-
-### Условия для победной заявки
-
-Открытая связь между origin сама по себе больше не редкость: многие публичные конкуренты уже показывают manifest, BYOK, consent и cross-site agent networks. Решение должно показать **конкретный пользовательский результат**, не только визуальную карту.
-
-Текущая версия показывает поиск по официальным источникам и отдельный protocol walkthrough на независимых сайтах. Официальные ресурсы в каталоге реальны, но peer agents и OpenHandoff writes — симуляции. Это ограничение нужно проговорить. Для следующего шага к более сильному cross-site результату требуются реальные организации, которые публикуют совместимые agent networks или официальные feeds и разрешают интеграцию.
-
-Реальные source cards ведут к сайтам организаций, показывают дату исследования и явно описывают неизвестные условия набора. Они не должны выглядеть как гарантированные места или решение о праве на помощь. Все вымышленные peer sites и записи операций маркируются **SIMULATION** на панелях, сайтах, в каталогах и в видео. Для следующей версии нужны авторизованные интеграции, обновляемые официальные feeds и проверка локальных критериев специалистом по системе помощи.
+Prioritize accurate bilingual matching, evidence-based recovery after a reload and an observable cross-origin tool call. Defer broader geography, real submissions and account sync. The largest assumption is that providers can verify the exact request. Before any real integration, require a sandbox contract test for accepted, absent, pending and unverifiable records. Keep unknown outcomes blocked if the contract fails.

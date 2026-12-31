@@ -52,8 +52,11 @@
     "direct_byok": true
   },
   "actions": {
+    "version": 1,
     "agentTools": [
       "search_verified_opportunities",
+      "search_live_opportunities",
+      "search_scout_signals",
       "get_handoff_status"
     ]
   }

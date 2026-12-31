@@ -1,13 +1,17 @@
-const requestOptions = { credentials: "omit", cache: "no-store" };
+const requestOptions = { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store" };
 
 /**
  * Fetch a public agent's manifest, resolved network and synthetic catalogue after the
  * caller has obtained consent. The URL and final network name are checked before use.
  * Public strings stay data; this module never evaluates a peer's instructions or code.
  */
-export async function fetchPeerArtifacts({ url, allowlistedOrigins, fetchImpl = globalThis.fetch, timeoutMs = 6000 }) {
+export async function fetchPeerArtifacts({ url, allowlistedOrigins, fetchImpl = globalThis.fetch, signal, timeoutMs = 6000 }) {
   if (typeof fetchImpl !== "function") throw new Error("Fetch is unavailable in this browser.");
   const peerUrl = new URL(url);
+  const deadline = AbortSignal.timeout(timeoutMs);
+  const scope = signal ? AbortSignal.any([signal, deadline]) : deadline;
+  scope.throwIfAborted();
+  if (peerUrl.username || peerUrl.password || (peerUrl.protocol==="http:" && !["localhost","127.0.0.1","[::1]"].includes(peerUrl.hostname))) throw new Error("Untrusted peer address.");
   if (!new Set(["https:", "http:"]).has(peerUrl.protocol)) throw new Error("Peer URLs must use HTTP or HTTPS.");
   if (!allowlistedOrigins.includes(peerUrl.origin)) throw new Error(`Peer origin is not allow-listed: ${peerUrl.origin}`);
   const networkName = peerUrl.pathname.split("/").filter(Boolean).at(-1);
@@ -15,7 +19,7 @@ export async function fetchPeerArtifacts({ url, allowlistedOrigins, fetchImpl = 
   const get = async (path) => {
     const response = await fetchImpl(new URL(path, `${peerUrl.origin}/`), {
       ...requestOptions,
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: scope,
     });
     if (!response.ok) throw new Error(`Peer resource returned HTTP ${response.status}: ${path}`);
     return response.json();
@@ -56,5 +60,5 @@ export function isPublicOpportunity(value) {
     && entry.criteria.every((item) => typeof item === "string" && item.length <= 200)
     && Number.isInteger(entry.capacity)
     && entry.capacity >= 0
-    && typeof entry.confidence === "string";
+    && typeof entry.confidence === "string" && entry.confidence.length <= 500;
 }

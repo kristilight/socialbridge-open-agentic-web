@@ -2,15 +2,26 @@
 
 ## Automated checks
 
+Run `npm ci` and `npm run build` with local defaults first. Stop the development servers to free their ports. Run browser commands separately. Both browser suites use playwright-core with installed Chrome in isolated contexts.
+
+| Command | Evidence |
+|---|---|
+| `npm run test:browser` | EN/RU tool parity, axe checks, keyboard focus, 320–1440 px, 200% CSS zoom, saved links, cancellation, recovery, competing tabs and separate adapter calls and acceptances. Local captures go to coverage/after. |
+| `npm run test:runtime` | [Scripted model transport](runtime-check.md) exercises the runtime and peer graph. Model inference remains a separate check. |
+
+CSS zoom is a reflow probe. Repeat with native browser zoom, a screen reader and physical touch devices before making accessibility claims. The files-only checker skips mandatory page checks and can exit 1. Scripted checks skip real-model evaluation.
+
+
 | Command | Scope |
 |---|---|
 | `npm run test` | Vitest OpenHandoff state-machine, public-peer boundary, and official-source search unit tests. |
 | `npm run test:node` | Node built-in tests for OpenHandoff, three separate peer HTTP origins, manifest/network/catalogue fetch, and failure cases. |
-| `npm run build` | Strict TypeScript project check followed by Vite production build. |
+| `npm run build` | TypeScript, Vite build and validation of the actual `dist` action protocol, peer bindings and runtime assets. |
 | `npm run conformance` | Organizer's vendored full checker in scripted browser mode. It starts Vite and the three peer fixtures in-process; Chrome/Chromium must be available. |
 | `npm run conformance:files` | Organizer's published-file checks without Chrome. This does not settle browser-only grounded-action checks. |
+| `npm run conformance:dist -- --hosted` | Checks an existing hosted-configured build on loopback port 5197 without rebuilding or rewriting peer links. Requires Chrome/Chromium. |
 
-OpenHandoff tests cover consent gating, duplicate preparation, unknown outcome, inability to retry without evidence, verified receipt, confirmed absence, separate retry approval, proof validation, persistence restoration, and a pre-send failure. Peer tests cover unapproved origins, exact network selection, malformed or unmarked catalogues, HTTP errors, credential omission and the three-site integration path. Opportunity-search tests cover real-source matching, exclusion of events with unconfirmed prices from a “free” query, support discovery, source links and explicit non-simulation labels.
+OpenHandoff tests cover consent gating, duplicate preparation, unknown outcome, inability to retry without evidence, verified receipt, confirmed absence, separate retry approval, proof validation, persistence restoration, and a pre-send failure. Peer tests cover unapproved origins, exact network selection, malformed or unmarked catalogues, HTTP errors, credential omission and the three-site integration path. Opportunity-search tests cover real-source matching, explicit caveats for unconfirmed prices in a “free” query, support discovery, source links and explicit non-simulation labels.
 
 ## Reliability measure
 
@@ -32,6 +43,8 @@ After `npm run dev`:
 
 The source directory is a dated snapshot of public information. No live seat availability, individual eligibility, real registration or service outcome is tested by this repository.
 
-## Current verification run
+## Release checks
 
-On 18 Dec 2026, `npm run test` passed 8/8 Vitest tests, `npm run test:node` passed 12/12 Node tests, and the production-configured `npm run build` completed. The organizer files-only check passed S1, M1–M5, L1, N1–N12, F1 and R1; it exits 1 because `--files-only` intentionally does not run the required page check, and S2 warns for the local HTTP test URL. A local Chrome attempt could not reach the development server from the browser environment. The deployed public page still needs a browser check before submission.
+Check the existing production-configured `dist` with `npm run conformance:dist -- --hosted` before deployment. An explicit `--hosted` check rejects loopback and other explicit non-public peer origins. The post-build and preview checks complement the organizer checker; they do not prove that a hostname resolves publicly or that the deployed site runs a genuine model.
+
+Check the exact public URL again with `node scripts/conformance.mjs https://your-app.example/`. This is a read-only check of the target and leaves local peer configuration unchanged. The page and all four published manifests must correspond to the tested build. In particular, the host manifest needs numeric `actions.version` set to 1 for the bundled action transport. Confirm P1, P3 and P6 separately and record any skipped checks. A local pass cannot establish the status of a deployment.
