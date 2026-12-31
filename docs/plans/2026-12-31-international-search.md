@@ -19,3 +19,10 @@ Baseline on 2026-12-31: the English, Russian and Lithuanian free English course 
 
 - Verify the site's normal model settings on a built preview with a real tool round trip. Keep local inference, visitor-funded settings, scripted conformance and the deployed revision separate.
 - Only attempt external inference with an explicitly configured free route. Never store provider credentials in project artifacts.
+- On the local production preview, the directory example passed through the standard settings UI with Qwen. The first free cloud attempt failed without sufficient diagnostics. A repeat with phase-only diagnostics returned two OpenRouter HTTP 200 responses and passed the linked tool call, receipt, visible source and date checks. This was an isolated test with transport-level authorization. It does not certify direct browser CORS, the deployed revision or official P2.
+- The hosted manifest exposed only directory and status at the last inspection. The local candidate also exposed Scout and publication search. Public scripted conformance passed without inference. Publishing and verifying the hosted candidate remain pending.
+
+## Free cloud analysis
+
+- Implemented three editable EN/RU drafts, shared free-only request validation and live publication receipts. Verified the preview with real OpenRouter free calls through the [test transport](../local-model.md#contest-preview). Russian Scout and real-source English publication checks passed. The first comparison failed visible text parity. After requesting plain paragraphs the comparison passed with both UNKNOWN and CONDITION_CONFLICT. The key endpoint then reported USD 0 usage and USD 0 limit.
+- Isolated build, 141 Vitest tests, 100 Node tests, browser suite and 23 scripted runtime cases passed. After the comparison wording change the build and focused browser test passed again. Inspected both languages at 390 and 1280 px. Files-only returned 1 for the omitted page check. Both full scripted Stage 1 checks returned 0. No deployment, direct browser credential test or organizer P2 verification.

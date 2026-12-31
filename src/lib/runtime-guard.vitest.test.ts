@@ -5,6 +5,19 @@ const app = "http://127.0.0.1:5173";
 const endpoint = "http://127.0.0.1:18089/v1/chat/completions";
 const options = {method:"POST", headers:{authorization:"Bearer local-only"}};
 
+it("blocks paid fallbacks and wrong routers before free analysis sends a request",async()=>{
+  const send=vi.fn(async()=>new Response("ok"));
+  const guard=createRuntimeGuard(send,app,[],false,undefined,()=>true);
+  const url="https://openrouter.ai/api/v1/chat/completions";
+  const config={model:"openrouter/free",stream:true,messages:[{role:"user",content:"Sample"}]};
+  for(const [target,body] of [[endpoint,config],[url,{...config,model:"paid"}],[url,{...config,models:["paid"]}],
+    [url,{...config,plugins:[{id:"web"}]}],[url+"?other",config]] as const)
+    await expect(guard(target,{...options,body:JSON.stringify(body)})).rejects.toThrow("Blocked");
+  expect(send).not.toHaveBeenCalled();
+  await guard(url,{...options,body:JSON.stringify(config)});
+  expect(send).toHaveBeenCalledWith(expect.any(Request),expect.objectContaining({redirect:"error",credentials:"omit"}));
+});
+
 describe("opt-in local inference",()=>{
   it("only sends the local placeholder to the loopback completion endpoint",async()=>{
     const send = vi.fn(async (_input:RequestInfo|URL,_init?:RequestInit)=>Response.json({}));

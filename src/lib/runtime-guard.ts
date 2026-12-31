@@ -1,4 +1,5 @@
 import {localDirectoryChat} from "./directory-chat";
+import {freeRequestAllowed,router} from "../../scripts/free-router.mjs";
 import { permitsPeer } from "./peer-policy";
 import { boundedResponse } from "./peer-network.mjs";
 // The vendored runtime uses global fetch for its public artifact loader.
@@ -57,7 +58,7 @@ function validPeerGraph(value: unknown, allowedNetworks: Set<string>) {
   }
 }
 
-export function createRuntimeGuard(nativeFetch: typeof fetch, siteOrigin: string, peers: Peer[], localAI = false, assertCurrent?: CurrentPeerCheck): typeof fetch {
+export function createRuntimeGuard(nativeFetch: typeof fetch, siteOrigin: string, peers: Peer[], localAI = false, assertCurrent?: CurrentPeerCheck, freeOnly=()=>false): typeof fetch {
   const peerMap = new Map(peers.map(peer => [peer.origin, peer]));
   const allowedNetworks = new Set([siteOrigin + "/social_helper", siteOrigin + "/openhandoff_demo", ...peers.map(peer => peer.origin + "/" + peer.name)]);
   return async (input, init) => {
@@ -73,6 +74,13 @@ export function createRuntimeGuard(nativeFetch: typeof fetch, siteOrigin: string
         return localDirectoryChat(request,nativeFetch);
       }
       throw Error("Only local inference is enabled in this session.");
+    }
+    if (freeOnly() && method === "POST" && (url.pathname.endsWith("/chat/completions") ||
+        new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined)).has("authorization"))) {
+      const request=new Request(input instanceof Request ? input : url,init);
+      if (peer || url.href!==router+"/chat/completions" || !freeRequestAllowed(await request.clone().json().catch(()=>null)))
+        throw Error("Blocked. Select OpenRouter and openrouter/free in AI model settings.");
+      return nativeFetch(request,{credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
     }
     const publicGet = method === "GET" && credentials === "omit";
     const localArtifact = url.origin === siteOrigin && ["/agent-manifest.json", "/links.json", "/social_helper.network.json", "/openhandoff_demo.network.json"].includes(url.pathname);
@@ -192,7 +200,7 @@ export function protectRuntimeEngine(engine: RuntimeEngine, siteOrigin: string, 
 }
 
 let installation: Promise<(engine: RuntimeEngine) => void> | undefined;
-export function installRuntimeGuard(localAI = false): Promise<(engine: RuntimeEngine) => void> {
+export function installRuntimeGuard(localAI = false, freeOnly=()=>false): Promise<(engine: RuntimeEngine) => void> {
   if (installation) return installation;
   installation = (async () => {
     const nativeFetch = window.fetch.bind(window);
@@ -241,7 +249,7 @@ export function installRuntimeGuard(localAI = false): Promise<(engine: RuntimeEn
       if (!checks?.size) throw new Error("Blocked runtime artifact without consent.");
       await Promise.all([...checks].map(check => check()));
       if (!checks.size) throw new Error("Runtime consent scope ended.");
-    });
+    },freeOnly);
     return (engine: RuntimeEngine) => protectRuntimeEngine(engine, siteOrigin, peers, assertCurrent, openFetchScope);
   })().catch(error => { installation = undefined; throw error; });
   return installation;

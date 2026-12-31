@@ -1,5 +1,15 @@
 # Testing and evidence
 
+## Free cloud actions
+
+After an isolated build, follow the [cloud test setup](local-model.md#contest-preview). Run one case at a time with a dedicated zero-spend key. Each case opens a fresh browser, inserts a real UI draft, checks that insertion caused no inference, then verifies tool registration, raw call, returned evidence and visible answer.
+
+- `node scripts/model-check.mjs --free-cloud --scout` checks Russian career evidence, the source date and a separate maintenance deadline.
+- `node scripts/model-check.mjs --free-cloud --live --real-source` requires an actual publication title and URL from an accessible source and a topic-only GET. Empty results cannot pass.
+- `node scripts/model-check.mjs --free-cloud --retraining` checks both directory records and the distinction between UNKNOWN and CONDITION_CONFLICT.
+
+These are external checks with variable model and source availability. A failure leaves that run unverified. Keep raw cloud messages and authorization headers out of artifacts. The normal browser suite verifies draft preservation, blocked routes and no automatic submission without a key.
+
 ## Select checks by change
 
 The browser stress run also compares seven international queries against the same five English-course results in both interface languages (114 checks total). EN9 and RU9 must rank the IMP funding route first with an explicit instruction to confirm the programme and intake. See [international model evaluation](local-model.md#international-evaluation) for separate inference checks.

@@ -172,6 +172,14 @@ try{
      await input.fill("Keep my draft");
      await sample.click();
      assert.equal(await input.inputValue(),"Keep my draft");
+     await p.locator('[data-draft=scout]').click();
+     assert.equal(await input.inputValue(),"Keep my draft");
+     for(const [kind,pattern] of [["scout",/Scout/],["live",/english/],["compare",/UZT/]]){
+       await input.fill("");
+       await p.locator('[data-draft='+kind+']').click();
+       assert.match(await input.inputValue(),pattern);
+     }
+     assert(await p.evaluate(async()=>{try{await fetch("/chat/completions",{method:"POST",body:"{}"});return false;}catch{return true;}}));
      assert.equal(await input.evaluate(el=>document.activeElement===el),true);
      await p.evaluate(language=>[...window.__nsweb.engine.actions.entries.values()]
        .find(a=>a.name==="search_verified_opportunities").execute({city:"Vilnius",interest:"all",query:"British Council",language}),lang);

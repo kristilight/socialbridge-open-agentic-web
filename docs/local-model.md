@@ -2,6 +2,15 @@
 
 The optional Windows x64 development mode uses [Qwen3 1.7B Q8_0](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF) on the CPU through [llama.cpp b13733](https://github.com/ggml-org/llama.cpp/releases/tag/b13733). Inference has no API billing or provider account. You need disk space, RAM and CPU time. The first download requires internet access. This setup was tested on Windows with Node 22, PowerShell 7 and Chrome.
 
+## Contest preview
+
+Run the [browser check](../scripts/model-check.mjs) in an isolated checkout with a fresh `npm run build`. Use a private, ignored output folder. The preview listens on 127.0.0.1:5196. Neither check publishes the site.
+
+- `node scripts/model-check.mjs --contest` starts the installed Qwen server on port 18089, selects it through the ordinary settings UI, reloads the built site and inserts the English directory question. It checks that insertion sends nothing, then sends it and verifies the raw stream, tool call ID, receipt in the following request, visible answer, British Council link and checked date. The development adapter is absent. Evidence goes to coverage/contest-model unless SB_DEMO_DIR overrides it.
+- `node scripts/model-check.mjs --free-cloud` is an explicit external test. Set OPENROUTER_API_KEY privately in the process environment. Never put it in a command, URL, VITE variable, repository or screenshot. Missing or invalid configuration exits 2 before opening Chrome. The test only allows [OpenRouter free inference](https://openrouter.ai/docs/guides/routing/model-variants/free) with text and client functions. It rejects overrides, paid fallbacks, plugin requests and redirects. A quota error ends the check. It never switches providers. Use a dedicated test key and disable any account-side paid features.
+
+The cloud test puts an inert marker in the temporary browser profile because the runtime mirrors loopback profiles into a cookie. Playwright forwards up to four validated model POSTs to the fixed OpenRouter endpoint, replacing only the authorization credential and returning the provider response. The provider receives the synthetic question, published instructions, tool definitions and results. The test writes no screenshots or traces. This checks API integration through test transport. Direct browser CORS, the published URL and the organizer's P2 check require separate verification. The three analysis buttons also activate the [request restrictions](../scripts/free-router.mjs) for chat completions until page reload. Regular chat before activation still uses the selected provider. See the [interface guide](interface.md).
+
 ## International evaluation
 
 [The offline benchmark](../scripts/model-evaluation.mjs) compares ten synthetic queries and four short fictional notices. Run from the repository root with the server port free after setup.

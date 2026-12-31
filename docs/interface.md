@@ -1,5 +1,19 @@
 # SocialBridge interface guide
 
+## Free cloud analysis
+
+Configure OpenRouter as described below before choosing one of the three actions. Use a dedicated zero-spend key. Each button enables the free-only chat guard until reload, preserves any existing draft and waits for Send. Clear the input to insert another question. Review what you share. The cloud provider receives chat context and returned evidence. The Windows test key is never bundled into the site.
+
+- **Check Scout** asks for dated evidence and intake status for the current search or a career example. Funding does not guarantee a place.
+- **Find recent publications** uses a fixed topic inferred from the search or English by default. The search endpoint receives only the topic. The receipt gives retrieval time and flags unavailable sources. Contact the provider to verify intake.
+- **Compare options** runs a new directory lookup for the current query or a retraining example and asks about the first two results, costs and restrictions. It cannot determine eligibility.
+
+The source panel shows up to three entries from the last lookup. Check the original links before relying on model summaries. Standard chat outside these actions can use a paid profile.
+
+In the standard agent chat, configure the provider first. For an OpenRouter key, check the provider URL is `https://openrouter.ai/api/v1` and choose `openrouter/free` in Advanced settings before saving. Saving reloads the page. Reopen the chat, select **Insert sample question**, review the text and send. Existing drafts are preserved. The runtime keeps the setup in this browser. Use a private session on shared devices.
+
+The latest directory or Scout lookup displays up to three source links with their verification dates in both standard and local modes. These come from the tool, independently of the generated answer. Starting a new turn or using New chat clears the previous source list. A failed model call does not confirm intake. See [contest checks](local-model.md#contest-preview).
+
 The main journey starts with a local directory query, an official source and a saved option. A separate path lets a visitor inspect fictional partner requests and decide whether to approve them. A local model can read the ledger. Only the user can approve a claim.
 
 ## Components and states

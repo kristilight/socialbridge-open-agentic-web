@@ -15,7 +15,7 @@ import ScoutPanel from "./ScoutPanel";
 import { scoutAction, searchScout } from "./lib/scout";
 import { createRuntimeGuard, installRuntimeGuard, type RuntimeEngine } from "./lib/runtime-guard";
 import LiveSearchPanel from "./LiveSearchPanel";
-import { liveSearchAction, liveTopics } from "./lib/live-search";
+import { inferLiveTopic, liveSearchAction, liveTopics } from "./lib/live-search";
 
 const localAI = import.meta.env.DEV && import.meta.env.MODE === "local-ai";
 const directoryTransport = globalThis.fetch.bind(globalThis);
@@ -62,13 +62,19 @@ function discover(offers: Offer[], query: string, filter: string, city: string, 
 }
 
 type SourceCheck = { title: string; url: string; checkedAt: string; reviewBy?: string };
-type SourceReceipt = { tool: "Scout" | "Directory"; rows: SourceCheck[] };
+type SourceReceipt = { tool: "Scout" | "Directory" | "Live"; rows: SourceCheck[]; unavailable?: number };
 function registerAgentActions(actions: BrowserActionRegistry, report: (receipt: SourceReceipt)=>void) {
   actions.register({
     name: "search_live_opportunities",
     description: "Retrieve current publication leads from official Vilnius, Kursuok, Lithuanian Red Cross and National Library sources by a fixed topic. No raw user text, profile or identifiers are sent. Leads require provider confirmation; do not claim enrollment, cost, language or eligibility.",
     inputSchema: {type:"object",properties:{topic:{type:"string",enum:liveTopics}},required:["topic"],additionalProperties:false},
-    effect:"read", availability:"local-only", execute:liveSearchAction,
+    effect:"read", availability:"local-only", execute:async (args,context)=>{
+      const result=await liveSearchAction(args,context);
+      if(!context?.signal?.aborted) report({tool:"Live",
+        unavailable:result.sources.filter(source=>source.status==="unavailable").length,
+        rows:result.results.map(item=>({title:item.title,url:item.url,checkedAt:result.searchedAt}))});
+      return result;
+    },
   });
   actions.register({
     name: "search_scout_signals",
@@ -166,6 +172,8 @@ export default function App() {
   const [discoveryState, setDiscoveryState] = useState<"idle" | "loading" | "complete" | "partial">("idle");
   const [message, setMessage] = useState("");
   const [sourceReceipt,setSourceReceipt] = useState<SourceReceipt>();
+  const freeOnly=useRef(false);
+  const [freeActive,setFreeActive]=useState(false);
   const [runtimeOpen, setRuntimeOpen] = useState(false);
   const [handoffOpen, setHandoffOpen] = useState(true);
   const [operations, setOperations] = useState<Operation[]>([]);
@@ -249,7 +257,7 @@ export default function App() {
     let cancelled = false;
     void (async () => {
       try {
-        const protectEngine = await installRuntimeGuard(localAI);
+        const protectEngine = await installRuntimeGuard(localAI,()=>freeOnly.current);
         const runtimeUrl = `${window.location.origin}/runtime/index.js`;
         const { boot } = await import(/* @vite-ignore */ runtimeUrl) as { boot: (root: string, options: Record<string, unknown>) => Promise<{ engine: RuntimeEngine; trace:EventTarget; actions: BrowserActionRegistry }> };
         if (cancelled) return;
@@ -409,14 +417,33 @@ export default function App() {
   function draftPeerQuestion(network:string,fixture:string){
     draftQuestion("Please test the simulated partner network. Call "+network+" with request: Describe demo fixture "+fixture+" and its schedule. Return the fixture code and time. No booking. If declined, stop.");
   }
-  function draftQuestion(text:string){
+  function draftQuestion(text:string,free=false){
     const input=document.querySelector<HTMLInputElement>("#agent-runtime-chat #ns-input");
     if(!input || input.disabled) return;
+    if(free){
+      freeOnly.current=true;
+      setFreeActive(true);
+    }
     if(!input.value.trim()) {
       input.value=text;
       input.dispatchEvent(new Event("input",{bubbles:true}));
     }
     input.focus();
+  }
+  function draftAnalysis(kind:"scout"|"live"|"compare"){
+    const ru=language==="ru";
+    const topic=query.trim()?inferLiveTopic(query):"english";
+    const terms=query.trim();
+    if(kind==="live") return draftQuestion(ru
+      ? `Найди свежие публикации через поиск по теме ${topic}. Приведи точное название, URL и время поиска. Объясни, что уточнить у организатора. Набор не подтверждён.`
+      : `Use live publication search once for topic ${topic}. Quote the exact first title and URL, retrieval time and source status. Enrollment is unknown. Suggest a question for the provider. Distinguish an outage from no leads.`,true);
+    if(kind==="scout") return draftQuestion(ru
+      ? `Проверь в Scout по всем группам запрос «${terms||"карьера"}». Назови первый результат, дату checkedAt, ссылку на источник и статус набора. Отдели финансирование от доступности и предложи следующий шаг.`
+      : `Search Scout once across all groups for "${terms||"career"}". Quote the first result's title, checkedAt and providerUrl or evidence URL. Explain the intake uncertainty and next step. Funding does not prove availability.`,true);
+    const need=terms || (ru?"Бесплатная переподготовка без обязательной регистрации UZT":"Free professional retraining without mandatory UZT registration");
+    draftQuestion(ru
+      ? `Найди в каталоге по запросу «${need}». Сравни первые два варианта по стоимости, ограничениям и статусу набора. Для каждого сохрани match, status, checkedAt и полный sourceUrl. Объясни, что уточнить. Не определяй право участия. Ответь короткими абзацами без Markdown и таблиц.`
+      : `Search the verified directory once with exact query "${need}". Compare the first two options by cost, constraints and intake. For each copy match, status, checkedAt and full sourceUrl verbatim. Explain what to verify without deciding eligibility. Use short plain text paragraphs only, no Markdown or tables.`,true);
   }
   function dismissLookup(){ lookup.current?.abort(); setShowConsent(false); }
   function openBooking(offer: Offer, source?: Operation) {
@@ -714,11 +741,21 @@ export default function App() {
                     : "Find British Council English resources in the verified directory for Vilnius. Include the exact official source URL and checkedAt date from the directory in your answer.")}>
                     {language==="ru"?"Вставить пример запроса":"Insert sample question"}
                   </button>
+                  <strong>{language==="ru"?"Анализ через OpenRouter Free":"Analyze with OpenRouter Free"}</strong>
+                  <span>{language==="ru"?"Вставьте вопрос по текущему поиску или примеру. Проверьте текст перед отправкой. Чтобы сменить вопрос, очистите поле.":"Draft a question from your search or an example. Check the text before sending. Clear the input to change drafts."}</span>
+                  <div>
+                    <button className="outline-button" data-draft="scout" onClick={()=>draftAnalysis("scout")}>{language==="ru"?"Проверить в Scout":"Check Scout"}</button>
+                    <button className="outline-button" data-draft="live" onClick={()=>draftAnalysis("live")}>{language==="ru"?"Свежие публикации":"Find recent publications"}</button>
+                    <button className="outline-button" data-draft="compare" onClick={()=>draftAnalysis("compare")}>{language==="ru"?"Сравнить варианты":"Compare options"}</button>
+                  </div>
+                  {freeActive && <span role="status">{language==="ru"?"До перезагрузки разрешена только модель openrouter/free.":"Only openrouter/free is allowed until reload."}</span>}
                 </div>}{chatStarted && <AgentActivity language={language} />}<div id="agent-runtime-chat" className="runtime-mount" aria-live="polite" />{sourceReceipt && <section className="model-sources" aria-live="polite">
-                  <strong>{language==="ru"?"Последняя проверка по каталогу":"Last directory lookup"} · {sourceReceipt.tool==="Scout"?"Scout":language==="ru"?"Каталог":"Directory"} ({sourceReceipt.rows.length})</strong>
+                  <strong>{sourceReceipt.tool==="Live"?(language==="ru"?"Публикации · набор не подтверждён":"Publication leads · enrollment unknown"):
+                    sourceReceipt.tool==="Scout"?"Scout":language==="ru"?"Каталог":"Directory"} ({sourceReceipt.rows.length})</strong>
+                  {!!sourceReceipt.unavailable && <span>{language==="ru"?"Недоступных источников":"Unavailable sources"} · {sourceReceipt.unavailable}</span>}
                   {sourceReceipt.rows.slice(0,3).map(row=><div key={row.url+row.title}>
                     <a href={row.url} target="_blank" rel="noreferrer">{row.title} ↗</a>
-                    <div>{language==="ru"?"Проверено":"Checked"} {row.checkedAt}
+                    <div>{sourceReceipt.tool==="Live"?(language==="ru"?"Найдено":"Retrieved"):(language==="ru"?"Проверено":"Checked")} {row.checkedAt}
                       {row.reviewBy && <> · {language==="ru"?"Перепроверить до":"Review by"} {row.reviewBy}</>}
                     </div>
                   </div>)}

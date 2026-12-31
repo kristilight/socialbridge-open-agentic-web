@@ -31,10 +31,12 @@ const singleScout = project || process.argv.includes("--scout-once");
 const scout = singleScout || process.argv.includes("--scout");
 const retraining = process.argv.includes("--retraining");
 const live = process.argv.includes("--live");
-if (contest && (live || scout || retraining)) throw Error("The contest smoke test uses the directory sample only.");
 const realSource = live && process.argv.includes("--real-source");
+const draft=live?"live":scout?"scout":retraining?"compare":null;
+if (contest && draft && (!cloud || singleScout || (live && !realSource) || [live,scout,retraining].filter(Boolean).length!==1))
+  throw Error("Choose one free cloud scenario. Live requires --real-source.");
 const action = live ? requiredTools[2] : scout ? requiredTools[1] : requiredTools[0];
-const prompt = live ? "Find a current live English learning publication lead. Quote the exact publication title and source URL. State whether enrollment is known."
+const defaultPrompt = live ? "Find a current live English learning publication lead. Quote the exact publication title and source URL. State whether enrollment is known."
   : project ? "I live in Vilnius. Look up 'Naujininkai' once in Scout (watch group, all categories). This is only an evidence lookup. Use no other tools. From the first result copy projectId, intake, checkedAt and providerUrl into a JSON object with those four keys. Reply immediately with only that JSON."
   : scout ? "Найди в Scout сведения о карьере по запросу «карьера» в группе act. Ответь по-русски. Укажи точный URL из evidence и дату checkedAt в формате YYYY-MM-DD." +
     (singleScout ? " Выполни поиск один раз. Не используй другие инструменты. Верни только JSON с четырьмя полями из первого результата без изменений: title, intake, checkedAt, providerUrl." : "")
@@ -66,6 +68,8 @@ async function check(testCase) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 950 }, serviceWorkers: "block" });
   const trace = observeGenuineTrace(page, endpoint);
   const blocked = [], apiRequests = [];
+  let phase="boot";
+  let prompt=defaultPrompt;
   const evidence = { at: new Date().toISOString(), model, digest, prompt, action, records: trace.records,
     blocked, apiRequests, inputFixture: live ? testCase : null, status: "started" };
   try {
@@ -90,8 +94,9 @@ async function check(testCase) {
             console.error("OpenRouter HTTP",response.status());
             return route.abort();
           }
+          console.log("OpenRouter HTTP",response.status());
           return route.fulfill({response});
-        } catch {return route.abort();}
+        } catch {console.error("Model transport failed");return route.abort();}
       }
       if(cloud && (request.headers().authorization || request.method()!=="GET" || request.url().includes(key))){
         blocked.push("unexpected request");
@@ -108,18 +113,27 @@ async function check(testCase) {
       return route.continue();
     });
     await page.goto(app);
-    if (scout && !project) await page.locator(".language-switch").click();
+    if (scout && !project && !cloud) await page.locator(".language-switch").click();
     await page.locator(".runtime-toggle").click();
     await page.waitForFunction(() => window.__nsweb?.engine.actions.entries.size >= 4);
     if(contest){
+      phase="configure";
       await page.locator("#ns-key").fill(profileKey);
       if (!await page.locator("#ns-router").isVisible()) await page.locator(".ns-settings-advanced summary").click();
       await page.locator("#ns-router").fill(router);
       await page.locator("#ns-model").fill(model);
+      phase="apply settings";
       await Promise.all([page.waitForEvent("load"),page.locator("#ns-apply").click()]);
+      phase="reopen";
       await page.locator(".runtime-toggle").click();
       await page.waitForFunction(()=>window.__nsweb?.engine.actions.entries.size===4);
-      await page.getByRole("button",{name:"Insert sample question"}).click();
+      if(draft){
+        if(scout) await page.locator(".language-switch").click();
+        await page.locator('[data-draft="'+draft+'"]').click();
+        prompt=evidence.prompt=await page.locator("#ns-input").inputValue();
+        assert.match(prompt,scout?/карьера/:live?/topic english/:/Free professional retraining/);
+        await page.locator('span[role=status]').filter({hasText:"openrouter/free"}).waitFor();
+      }else await page.getByRole("button",{name:"Insert sample question"}).click();
       assert.equal(await page.locator("#ns-input").inputValue(),prompt);
       assert.equal(trace.records.length,0,"A draft must not trigger inference");
     }
@@ -129,10 +143,12 @@ async function check(testCase) {
       assert(evidence.registered.some(entry => `website_${entry.name}` === name), `Missing registered action ${name}`);
     }
     if (!contest) await page.locator("#ns-input").fill(prompt);
+    phase="inference";
     await page.locator("#ns-send").click();
     await page.waitForFunction(() => document.querySelector(".ns-inputbar")?.dataset.turnActive === "false" &&
       document.querySelectorAll(".ns-msg.bot").length > 1, null, { timeout: 100000 });
     await trace.finish();
+    phase="verify model trace";
     if (scout) evidence.executions = await page.evaluate(() => window.__nsweb.trace.events
       .filter(e => e.kind === "tool" && e.phase === "end")
       .map(({tool,callId,status})=>({tool,callId,status})));
@@ -158,6 +174,7 @@ async function check(testCase) {
     evidence.callId = proof.call.id;
     evidence.args = JSON.parse(proof.call.function.arguments);
     const actualReceipt = JSON.parse(proof.receipt.content);
+    phase="verify tool evidence";
     evidence.toolReceipt = actualReceipt;
     if (live) {
       assert(apiRequests.length >= 1);
@@ -174,6 +191,7 @@ async function check(testCase) {
         const lead = result.results.find(item => proof.finalText.includes(item.title) && proof.finalText.includes(item.url));
         assert(lead && lead.status === "lead", "Raw model answer did not identify an actual returned publication lead");
         assert(evidence.answer.includes(lead.title));
+        if(cloud) await page.locator("section.model-sources").filter({hasText:"Retrieved"}).waitFor();
         assert(evidence.answer.includes(lead.url) || evidence.links.includes(lead.url));
         assert.match(proof.finalText, /unknown|not (?:yet )?(?:known|confirmed|specified|stated|provided|clear|available)|confirm|uncertain/i);
       } else if (testCase.unavailable) {
@@ -244,6 +262,11 @@ async function check(testCase) {
         ]);
         assert.match(proof.finalText,/\bUNKNOWN\b/i);
         assert.match(proof.finalText,/\bclarify\b/i);
+        if(cloud){
+          assert.match(proof.finalText,/CONDITION_CONFLICT/i);
+          assert.match(proof.finalText,/\balternative\b/i);
+          assert.match(proof.finalText,/UZT/i);
+        }
       }
       const source = (scout ? row.evidence.map(item => item.url) : [row.sourceUrl]).find(url =>
         proof.finalText.includes(url) && (evidence.answer.includes(url) || evidence.links.includes(url)));
@@ -268,6 +291,8 @@ async function check(testCase) {
     console.log("PASS real browser model turn", testCase.name, action, cloud ? "OpenRouter free" : proof.call.id);
     return evidence;
   } catch (error) {
+    if(cloud) console.error("Cloud check stopped", {phase,requests:trace.records.length,blocked:blocked.length,
+      line:error.stack?.match(/model-check\.mjs:(\d+):/)?.[1]});
     evidence.status = "failed";
     evidence.error = error.message;
     throw error;

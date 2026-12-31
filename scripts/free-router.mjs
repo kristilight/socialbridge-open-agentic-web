@@ -1,4 +1,4 @@
-// Only used by the opt-in contest smoke test. Never inherit provider defaults.
+// Shared by the free-only browser session and the contest smoke test.
 export const router = "https://openrouter.ai/api/v1";
 export const freeModel = "openrouter/free";
 
