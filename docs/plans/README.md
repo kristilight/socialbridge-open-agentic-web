@@ -4,11 +4,11 @@ Use one file per substantial task that another session may need to resume. Name 
 
 ## Active and blocked
 
-- [Audit fixes and verification](2026-12-31-audit-fixes.md)
-
 - [International search and model evaluation](2026-12-31-international-search.md)
 
 ## Completed · 2026-12-31
+
+- [Audit fixes and verification](2026-12-31-audit-fixes.md)
 
 - [Social Helper recovery instructions](2026-12-31-retry-guidance.md)
 - [Agent onboarding and documentation review](2026-12-31-agent-docs.md)
