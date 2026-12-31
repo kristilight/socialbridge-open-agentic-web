@@ -1,6 +1,6 @@
 # Open Agentic Web Challenge • SocialBridge evidence guide
 
-Rules and overview rechecked 27 December 2026. This guide describes the evidence to collect on the intended release. A local test cannot certify a deployment.
+Devpost rules checked 30 December 2026 for timing, submission materials and judging. Overview and technical baseline reviewed 27 December 2026. This guide describes the evidence to collect on the intended release. A local test cannot certify a deployment.
 
 ## What governs the entry
 
@@ -32,7 +32,7 @@ The repository wrapper [scripts/conformance.mjs](../scripts/conformance.mjs) use
 
 ## Comparable work and scope
 
-The [comparison of thirteen services](market.md) suggests a specific test. Can someone tell whether free English materials meet a request for a structured course, then discover a future training lead without mistaking a tender for enrolment? Existing directories already provide multilingual guidance, personalisation and alerts. Show the decision the evidence changes.
+The [dated comparison of services](market.md) suggests a specific test. Can someone tell whether free English materials meet a request for a structured course, then discover a future training lead without mistaking a tender for enrolment? Existing directories already provide multilingual guidance, personalisation and alerts. Show the decision the evidence changes.
 
 [211](https://www.211.org/) provides local resource referrals. [CivicReady Agent](https://devpost.com/software/civicready-agent) describes service search and household preparation plans. [SUTRA](https://devpost.com/software/open-agentic-web-challenge) describes specialist selection, consent and replayable analysis. These are author descriptions, not independently tested comparisons. [Stripe's idempotency documentation](https://docs.stripe.com/api/idempotent_requests) illustrates why a provider's key retention and parameter checks matter. Idempotency alone is established practice.
 

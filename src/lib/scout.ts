@@ -1,5 +1,7 @@
+import {freshness} from "./freshness.mjs";
 import records from "../../data/scout-signals.json";
 import catalog from "../../data/verified-opportunities.json";
+import {parseOpportunityQuery, searchOpportunities} from "./opportunity-search.mjs";
 
 type Copy = { en: string; ru: string };
 export type ScoutGroup = "act" | "watch" | "clarify";
@@ -18,64 +20,85 @@ export type ScoutSignal = {
   evidence: Array<{ kind: string; url: string; fact: Copy }>;
   checkedAt: string;
   reviewBy: string;
+  nextCheckAt?: string;
+  registrationDeadline?: string;
+  deadline?: string;
+  reviewRequired?: boolean;
   catalogId?: string;
+  projectId?: string;
+  executor?: string;
+  effectiveAt?: string;
+  endsAt?: string;
 };
 
 export const scoutGroups: ScoutGroup[] = ["act", "watch", "clarify"];
 export const scoutSignals = records as ScoutSignal[];
-const normalize = (value: string) => value.toLowerCase().replaceAll("ё", "е").normalize("NFC");
-const ignore = /^(find|free|in|for|a|the|of|want|need|looking|i|me|live|living|am|and|vilnius|lithuania|please|can|where|я|живу|проживаю|найти|найди|ищу|мне|нужн\p{L}*|хочу|в|на|для|и|где|можно|получить|пожалуйста|вильнюс\p{L}*|литв\p{L}*|бесплат\p{L}*)$/u;
-const stems: Array<[RegExp, string]> = [
-  [/^(англ|english)/, "english"], [/^(литов|lithuanian)/, "lithuanian"],
-  [/^(кур[с]|course|class|lesson)/, "course"], [/^(обуч|learn|train)/, "learning"],
-  [/^(сем[ьей]|family|parent|родител)/, "family"], [/^(работ|employment|job|карьер|career)/, "career"],
-  [/^(поддерж|помощ|социал|support|social|help)/, "support"],
-  [/^(интеграц|integrat|inclus)/, "integration"], [/^(язык|language)/, "language"],
-  [/^(практи|practice|клуб|club)/, "practice"], [/^(грант|grant|финансирован|funding)/, "funding"],
-];
-const stem = (word: string) => stems.find(([pattern]) => pattern.test(word))?.[1] ?? word;
+// Project only reviewed facts into the directory matcher. A watch item
+// never becomes a directory offer and cannot inherit an open intake.
+function indexSignal(signal: ScoutSignal) {
+  const linked = catalog.opportunities.find(row=>row.id === signal.catalogId);
+  const tags = signal.keywords;
+  const facets = linked ? [linked.facets] : [
+    ...(tags.includes("support") || tags.includes("career") ? [{
+      topic:"support", kind:tags.includes("career") ? "career" : "integration",
+      theme:tags.includes("legal") ? "legal" : undefined,
+    }] : []),
+    ...(tags.some(tag=>["learning","training","language","course"].includes(tag)) ? [{
+      topic:"course", kind:tags.includes("club") ? "club" : tags.includes("job-search") ? "jobTraining" : "course",
+      subject:tags.includes("lithuanian") ? "lithuanian" : "",
+      theme:tags.includes("digital") ? "digitalSkills" : undefined,
+    }] : []),
+  ];
+  return facets.map(f=>({
+    signal, checkedAt:signal.checkedAt, reviewBy:signal.reviewBy, nextCheckAt:signal.nextCheckAt,
+    registrationDeadline:signal.registrationDeadline, deadline:signal.deadline, reviewRequired:signal.reviewRequired,
+    id:signal.id, isSimulation:false, provider:linked?.provider ?? signal.executor,
+    title:[signal.title.en,signal.title.ru, ...tags].join(" "),
+    category:linked?.category ?? "", place:signal.region,
+    facets:{ ...f, foreignResidentTarget:linked?.facets.foreignResidentTarget ?? tags.includes("foreigners"),
+      format:signal.format, freePublished:signal.cost==="free",
+      enrollment:signal.group==="act" ? linked?.facets.enrollment : "UNKNOWN" }
+  }));
+}
+const index = scoutSignals.flatMap(indexSignal);
 
-export function searchScout(query: string, group: ScoutGroup | "all" = "all") {
-  const normalized = normalize(query);
-  const tokens = normalized.match(/[\p{L}\d]+/gu) ?? [];
-  const vilnius = tokens.some(word => /^(vilnius$|вильнюс)/.test(word));
-  const national = tokens.some(word => /^(lithuania$|литв)/.test(word));
-  const online = tokens.some(word => /^(online$|remote$|онлайн|дистанц)/.test(word));
-  const onsite = tokens.some(word => /^(onsite$|offline$|очно|очн|лично)/.test(word));
-  const parsed = normalized.replace(/\bin[- ]person\b/g, "onsite").split(/(?<!\p{L})(?:and|и)(?!\p{L})/u).map(clause => {
-    const words = clause.match(/[\p{L}\d]+/gu) ?? [];
-    return {
-      free: words.some(word => /^(free$|бесплат)/.test(word)),
-      terms: words.filter(word => !ignore.test(word) && !/^(online$|remote$|onsite$|offline$|онлайн|дистанц|очно|очн|лично)/.test(word)).map(stem),
-    };
-  });
-  const globalFree = parsed.some(clause => clause.free && !clause.terms.length);
-  const clauses = parsed.filter(clause => clause.terms.length);
-  return scoutSignals.filter(item => {
-    if (group !== "all" && item.group !== group) return false;
-    if (globalFree && item.cost !== "free") return false;
-    if (vilnius && item.region !== "vilnius") return false;
-    if (national && !vilnius && item.region !== "lithuania") return false;
-    if (online && !["online", "both"].includes(item.format)) return false;
-    if ((onsite || /\bin[- ]person\b/.test(normalized)) && !["onsite", "both"].includes(item.format)) return false;
-    const tags = item.keywords.flatMap(word => normalize(word).match(/[\p{L}\d]+/gu) ?? []).map(stem);
-    return !clauses.length || clauses.some(clause =>
-      (!clause.free || item.cost === "free") &&
-      clause.terms.every(term => tags.some(tag => tag === term || (term.length >= 4 && tag.startsWith(term)))));
-  }).sort((a, b) => scoutGroups.indexOf(a.group) - scoutGroups.indexOf(b.group) ||
-    Number(b.region === "vilnius") - Number(a.region === "vilnius"));
+export function searchScout(query: string, group: ScoutGroup | "all" = "all", language: ScoutLanguage="en",
+  filter="all", city="Vilnius") {
+  const {required} = parseOpportunityQuery(query);
+  const national = required.includes("lithuania");
+  const scoped = index.filter(({signal})=>
+    (group==="all" || group===signal.group) &&
+    (!required.includes("vilnius") || signal.region==="vilnius") &&
+    (!national || required.includes("vilnius") || signal.region==="lithuania"));
+  const ru=language==="ru";
+  return searchOpportunities(scoped,query,filter,city,language,{confirmedOnly:true}).results.map(row=>{
+    const item=row.signal;
+    const linked=catalog.opportunities.find(entry=>entry.id===item.catalogId);
+    const reviewDue=row.reviewDue || !!freshness(item).reason || !!(linked && freshness(linked).reason);
+    const unconfirmed=item.group!=="act" || reviewDue;
+    const match=unconfirmed && row.match==="exact" ? "clarify" : row.match;
+    const note=reviewDue && !row.reviewDue ? (ru?"Пора перепроверить источник.":"Source review due.") :
+      item.group!=="act" ? (ru?"Набор не подтверждён.":"Intake unconfirmed.") : "";
+    const reason=[row.matchReason,note].filter(Boolean).join(" ") ||
+      (ru?"Условия совпадают с описанием услуги. Уточните наличие мест.":"Service details match. Confirm availability.");
+    return {...item,match,matchReason:reason,reviewDue,intake:item.stage==="closed"?"CLOSED":"UNKNOWN"};
+  }).sort((a,b)=>scoutGroups.indexOf(a.group)-scoutGroups.indexOf(b.group) ||
+    Number(b.region==="vilnius")-Number(a.region==="vilnius"));
 }
 
 export function scoutAction(args: Record<string, unknown>) {
-  const { query = "", group = "all", language = "en" } = args;
+  const { query = "", group = "all", language = "en", interest="all",city="Vilnius",...extra } = args;
   if (typeof query !== "string" || query.length > 300 ||
+      typeof city!=="string" || !city.trim() || city.length>80 || Object.keys(extra).length ||
+      typeof interest!=="string" || !["all","learning","support","volunteering"].includes(interest) ||
       typeof group !== "string" || !["all", ...scoutGroups].includes(group) ||
       (language !== "en" && language !== "ru")) throw new Error("Invalid Scout search options.");
   return {
     liveWebSearch: false, simulated: false,
     notice: language === "ru" ? "Датированные сведения. Набор и право на услугу не гарантированы." :
       "Dated evidence. Intake and individual eligibility are unconfirmed.",
-    results: searchScout(query, group as ScoutGroup | "all").map(item => ({
+    results: searchScout(query, group as ScoutGroup | "all", language, interest,city).map(item => ({
+      providerUrl:item.evidence.filter(source=>source.kind==="provider").at(-1)?.url,
       ...item, title: item.title[language], summary: item.summary[language], next: item.next[language],
       evidence: item.evidence.map(source => ({ ...source, fact: source.fact[language] })),
     })),
@@ -85,11 +108,18 @@ export function scoutAction(args: Record<string, unknown>) {
 export function validateScout(signals: ScoutSignal[] = scoutSignals) {
   const errors: string[] = [];
   const ids = new Set<string>();
+  const projects = new Set<string>();
   const date = /^\d{4}-\d{2}-\d{2}$/;
   for (const signal of signals) {
     const fail = (reason: string) => errors.push(signal.id + ": " + reason);
     if (ids.has(signal.id)) fail("duplicate ID");
     ids.add(signal.id);
+    if (signal.projectId) {
+      if (projects.has(signal.projectId)) fail("duplicate project");
+      projects.add(signal.projectId);
+      if (!signal.executor || !signal.effectiveAt || !signal.endsAt || signal.effectiveAt>signal.endsAt ||
+          !signal.evidence.some(source=>source.kind==="funding")) fail("incomplete project");
+    }
     if (!scoutGroups.includes(signal.group)) fail("unknown group");
     if (!["online", "onsite", "both", "unknown"].includes(signal.format)) fail("unknown format");
     if (!date.test(signal.checkedAt) || !date.test(signal.reviewBy) || signal.reviewBy < signal.checkedAt) fail("invalid review dates");

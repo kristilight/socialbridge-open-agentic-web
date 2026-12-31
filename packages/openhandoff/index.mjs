@@ -15,6 +15,7 @@ export class OperationLedger {
   #storage;
   #clock;
   #ready = false;
+  #revision = 0;
   constructor(storage = memoryStorage(), clock = () => new Date()) { this.#storage = storage; this.#clock = clock; }
   async ready() {
     if (this.#ready) return;
@@ -22,9 +23,32 @@ export class OperationLedger {
     this.#ready = true;
   }
   async refresh() {
-    for (const row of await this.#storage.load()) this.#cache(row);
+    // A concurrent commit must not be overwritten by an older load.
+    for (;;) {
+      const revision = this.#revision;
+      const snapshot = new Map();
+      try {
+        const rows = await this.#storage.load();
+        if (revision !== this.#revision) continue;
+        for (const row of rows) {
+          validateHistory(row);
+          if (snapshot.has(row.id)) throw new HandoffError("INVALID_HISTORY", "Duplicate operation.");
+          snapshot.set(row.id, copy(row));
+        }
+      } catch (error) {
+        this.#items.clear();
+        this.#ready = false;
+        this.#revision++;
+        throw error;
+      }
+      this.#items = snapshot;
+      this.#revision++;
+      return;
+    }
   }
   #cache(row) {
+    validateHistory(row);
+    this.#revision++;
     const current = this.#items.get(row.id);
     if (!current || row.events.length >= current.events.length) this.#items.set(row.id, copy(row));
   }
@@ -65,8 +89,19 @@ export class OperationLedger {
     item.approvedIntent = intentSnapshot(item);
     this.#event(item, "retry_confirmed", "User approved a new attempt after a safe-to-retry check.");
   }); }
-  async begin(opId) {
-    return this.#change(opId, ["awaiting_confirmation", "retryable"], item => {
+  async begin(opId, replacementFor) {
+    const original = copy(replacementFor);
+    return this.#change(opId, ["awaiting_confirmation", "retryable"], (item, source) => {
+      if (original || item.metadata?.replacementFor) {
+        if (!source || !original || item.metadata?.replacementFor !== original.id ||
+            source.id !== original.id || source.state !== "retryable" || source.proof?.kind !== "not_sent" ||
+            source.provider === item.provider || source.idempotencyKey === item.idempotencyKey ||
+            JSON.stringify(source) !== JSON.stringify(original)) {
+          throw new HandoffError("STALE_OPERATION", "Review the original operation before changing providers.");
+        }
+        validateHistory(source);
+        validateRetry(source);
+      }
       const approval = item.state === "retryable" ? "retry_confirmed" : "user_confirmed";
       if (item.events.at(-1)?.type !== approval || item.approvedIntent !== intentSnapshot(item)) {
         throw new HandoffError("CONFIRMATION_REQUIRED", "User confirmation is required before sending.");
@@ -80,7 +115,7 @@ export class OperationLedger {
       item.state = "in_progress";
       item.attempts += 1;
       this.#event(item, "write_started", "Attempt " + item.attempts + " started. Do not retry until its result is known.");
-    });
+    }, original?.id);
   }
   async markUnknown(opId, reason = "Connection ended after submission began.") { return this.#change(opId, ["in_progress"], (item) => { item.state = "outcome_unknown"; this.#event(item, "outcome_unknown", reason); }); }
   async startVerification(opId) { return this.#change(opId, ["outcome_unknown"], (item) => { item.state = "verifying"; this.#event(item, "verification_started", "Checking the provider using the original idempotency key or exact request reference."); }); }
@@ -119,11 +154,11 @@ export class OperationLedger {
     if (item?.state !== "retryable") return false;
     try { validateRetry(item); return true; } catch { return false; }
   }
-  async #change(opId, allowed, mutate) {
+  async #change(opId, allowed, mutate, sourceId) {
     await this.ready();
     // Event count is monotonic even when the clock is frozen or the state cycles.
     const expected = this.#items.get(opId);
-    const updated = await transact(this.#storage, { opId }, (item) => {
+    const updated = await transact(this.#storage, { opId, sourceId }, (item, source) => {
       if (!item) throw new HandoffError("NOT_FOUND", "Operation not found.");
       this.#cache(item);
       if (!allowed.includes(item.state)) throw new HandoffError("INVALID_TRANSITION", `Cannot continue an operation in state '${item.state}'.`);
@@ -132,7 +167,7 @@ export class OperationLedger {
           expected.idempotencyKey !== item.idempotencyKey || JSON.stringify(expected.request) !== JSON.stringify(item.request)) {
         throw new HandoffError("STALE_OPERATION", "Operation changed. Review the latest status.");
       }
-      mutate(item);
+      mutate(item, source);
       item.updatedAt = this.#now();
       return item;
     });
@@ -141,6 +176,41 @@ export class OperationLedger {
   }
   #event(item, type, detail) { const at = this.#now(); item.updatedAt = at; item.events.push({ at, type, detail }); if (type === "user_confirmed") item.state = "awaiting_confirmation"; }
   #now() { return this.#clock().toISOString(); }
+}
+
+// Replay persisted transitions before exposing a state to a user or an agent.
+const transitions = {
+  empty: { prepared:"awaiting_confirmation" },
+  awaiting_confirmation: { user_confirmed:"awaiting_confirmation", failed:"failed", write_started:"in_progress" },
+  in_progress: { provider_receipt:"succeeded", not_sent:"retryable", outcome_unknown:"outcome_unknown", interrupted:"outcome_unknown" },
+  outcome_unknown: { verification_started:"verifying", verified_present:"succeeded" },
+  verifying: { verified_absent:"retryable", verified_present:"succeeded", interrupted:"outcome_unknown", verification_unavailable:"outcome_unknown" },
+  retryable: { retry_confirmed:"retryable", retry_revoked:"outcome_unknown", write_started:"in_progress" },
+  succeeded: {}, failed: {},
+};
+function validateHistory(row) {
+  const invalid = () => { throw new HandoffError("INVALID_HISTORY", "Inconsistent operation history."); };
+  if (!row || !Array.isArray(row.events) || !row.events.length ||
+      ![row.id,row.provider,row.serviceId,row.idempotencyKey].every(x=>typeof x==="string" && x.length) ||
+      !row.request || typeof row.request!=="object" || !Number.isFinite(Date.parse(row.updatedAt)) ||
+      row.createdAt !== row.events[0]?.at) invalid();
+  let state = "empty", attempts = 0, prior;
+  for (const event of row.events) {
+    if (!event || !Number.isFinite(Date.parse(event.at)) ||
+        !Object.hasOwn(transitions[state],event.type)) invalid();
+    if (event.type === "write_started") {
+      if (prior !== (attempts ? "retry_confirmed" : "user_confirmed")) invalid();
+      attempts++;
+    }
+    state = transitions[state][event.type];
+    prior = event.type;
+  }
+  if (state !== row.state || attempts !== row.attempts) invalid();
+  if (state === "succeeded") {
+    const receipt = row.events.at(-1);
+    validateProof(row.proof,"receipt",row,receipt.at,row.events.at(-2).at);
+    if (row.proof.evidence !== receipt.detail || row.idempotencyScope !== row.provider+"\u001f"+row.idempotencyKey) invalid();
+  } else if (state !== "retryable" && row.proof != null) invalid();
 }
 
 // Recheck the persisted evidence on the row read inside the claim transaction.
@@ -194,7 +264,7 @@ function transact(storage, selector, change) {
     const rows = copy(await storage.load());
     const { scope, opId } = selector;
     const existing = rows.find(row => scope ? row.idempotencyScope === scope : row.id === opId);
-    const next = change(existing);
+    const next = change(existing, selector.sourceId ? rows.find(row=>row.id===selector.sourceId) : undefined);
     if (!existing) {
       if (rows.some(row => row.id === opId)) throw new HandoffError("ID_COLLISION", "Operation ID already in use.");
       rows.push(next);
@@ -254,10 +324,11 @@ export function createIndexedDbStorage(name = "socialbridge-openhandoff", storeN
     load: () => run("readonly", store => ({ read: store.getAll(), apply: rows => rows })),
     // Read, validate and update one row under a single store write lock.
     // Never call a provider until the transaction's complete event fires.
-    transact: ({ scope, opId }, change) => run("readwrite", store => ({
-      read: scope ? store.index("idempotencyScope").get(scope) : store.get(opId),
-      apply(existing) {
-        const row = change(existing);
+    transact: ({ scope, opId, sourceId }, change) => run("readwrite", store => ({
+      read: sourceId ? store.getAll() : scope ? store.index("idempotencyScope").get(scope) : store.get(opId),
+      apply(result) {
+        const existing = sourceId ? result.find(row=>row.id===opId) : result;
+        const row = change(existing, sourceId ? result.find(row=>row.id===sourceId) : undefined);
         if (!existing) store.add(row);
         else if (!scope) store.put(row);
         return row;

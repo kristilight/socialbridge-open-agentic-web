@@ -132,7 +132,7 @@
     "group": "typo",
     "query": "Kursuok IMP retraning",
     "targets": {
-      "kursuok-imp": "exact"
+      "kursuok-imp": "clarify"
     }
   },
   {
@@ -140,7 +140,7 @@
     "group": "typo",
     "query": "Kursuok IMP переподгтовка",
     "targets": {
-      "kursuok-imp": "exact"
+      "kursuok-imp": "clarify"
     }
   },
   {

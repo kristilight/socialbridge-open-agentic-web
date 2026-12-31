@@ -1,5 +1,26 @@
 const requestOptions = { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store" };
 
+export async function boundedResponse(response, limit = 1024 * 1024) {
+  if (!response.ok) return response;
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Missing public artifact body.");
+  const chunks = [];
+  let length = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > limit) throw new Error("Public artifact exceeds the size limit.");
+      chunks.push(new Uint8Array(value));
+    }
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
+  } finally { reader.releaseLock(); }
+  return new Response(new Blob(chunks), { status: response.status, statusText: response.statusText, headers: response.headers });
+}
+
 /**
  * Fetch a public agent's manifest, resolved network and synthetic catalogue after the
  * caller has obtained consent. The URL and final network name are checked before use.
@@ -22,7 +43,7 @@ export async function fetchPeerArtifacts({ url, allowlistedOrigins, fetchImpl = 
       signal: scope,
     });
     if (!response.ok) throw new Error(`Peer resource returned HTTP ${response.status}: ${path}`);
-    return response.json();
+    return (await boundedResponse(response)).json();
   };
   const [manifest, network, catalog] = await Promise.all([
     get("/agent-manifest.json"),

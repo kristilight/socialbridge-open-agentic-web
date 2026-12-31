@@ -1,12 +1,35 @@
 # Testing and evidence
 
+## Select checks by change
+
+The browser stress run also compares seven international queries against the same five English-course results in both interface languages (114 checks total). EN9 and RU9 must rank the IMP funding route first with an explicit instruction to confirm the programme and intake. See [international model evaluation](local-model.md#international-evaluation) for separate inference checks.
+
+Start with the narrowest relevant check, then use the full applicable sequence below. Record the test names, expected result, failure case, actual count, skips and command exit code. An empty selection or an import error cannot validate behavior.
+
+| Changed area | Focused check | What to compare |
+| --- | --- | --- |
+| Directory language or ranking | `node scripts/search-benchmark.mjs` prints examples. `node scripts/search-stress.mjs` checks [100 cases](../scripts/search-stress.json) and writes coverage/stress/run.json. | Compare expected IDs, grades, exclusions and zero-result queries. Read the match reasons alongside pass counts. |
+| Search UI and tool parity | After a fresh build, `node scripts/search-stress.mjs --browser` on 5360 and `node scripts/ux-regression.mjs` on 5356 use Vite preview and Chrome. | Compare visible cards and action outputs. Keep coverage/stress and coverage/ux5/regression private. These use dist, unlike the source browser suites. |
+| Scout and maintenance | `npm test` and `node --test scripts/refresh-scout.test.mjs scripts/scout-projects.test.mjs` | Distinguish the published index from the [private observation queue](scout.md#source-review-pilot). A queue run does not approve data. |
+| Publication handler | `node --test scripts/search-api.test.mjs` plus client Vitest cases | Validate fixed topics, malformed inputs, unavailable providers, oversized replies and RSS dates with fixtures. A live probe is separate. |
+| Recovery | `node --test packages/openhandoff/index.test.mjs scripts/demo-receipts.test.mjs` then browser scenarios | Compare the first claim with concurrent and stale attempts, lost responses and verification failures. |
+| Agent protocol and model evidence | `node --test scripts/genuine-trace.test.mjs`, `npm run test:runtime`, then the applicable [model checks](local-model.md) | A trace validator unit test, scripted turn, bounded selection and genuine completion provide different evidence. |
+| Visual and interaction changes | `npm run test:design`, `npm run test:browser`, [manual review](#manual-browser-review) | Compare EN/RU at 390 and 1280 px, keyboard, announcements, focus return, contrast and native zoom. Include 320, 768 and 1440 px for broader review. |
+| Release bindings | `node --test scripts/release-config.test.mjs`, build and [release checks](#release-checks) | Compare source defaults, generated JSON, dist and deployed responses separately. |
+
+For a Markdown-only change, reread affected sections, resolve relative paths and anchors, check commands against [package scripts](../package.json), review new files separately and run `git diff --check`. A build is unnecessary for that scope.
+
 ## Automated checks
 
-Run `npm ci` and `npm run build` with local defaults first. Stop the development servers to free their ports. Run browser commands separately. Both browser suites use playwright-core with installed Chrome in isolated contexts.
+Use an isolated copy of the exact inputs, including any local additions. Record the revision, local differences and environment. Run `npm ci`, `npm test`, `npm run test:node`, then `npm run build` with local defaults. Run browser commands separately on free ports. Stop only your own servers.
+
+**Generated files.** The dev and dev:local launchers, build, model handoff and demo:rehearse scripts run [configure-peers.mjs](../scripts/configure-peers.mjs). Local `conformance` and `conformance:files` also run it when given neither a URL nor `--dist`. Compare `public/agent-manifest.json`, `public/social_helper.network.json` and `public/links.json` before and after. Keep browser captures and traces private. Use a fresh output location or preserve earlier runs first.
+
+Both browser suites use playwright-core with installed Chrome in isolated contexts.
 
 | Command | Evidence |
 |---|---|
-| `npm run test:browser` | EN/RU tool parity, axe checks, keyboard focus, 320–1440 px, 200% CSS zoom, saved links, cancellation, recovery, competing tabs and separate adapter calls and acceptances. Local captures go to coverage/after. |
+| `npm run test:browser` | Ports 5188 and 4174–4176. EN/RU tool parity, axe checks, keyboard focus, 320–1440 px, 200% CSS zoom, saved links, cancellation, recovery, competing tabs and separate adapter calls and acceptances. Local captures go to coverage/after. |
 | `npm run test:runtime` | [Scripted model transport](runtime-check.md) exercises the runtime and peer graph. Model inference remains a separate check. |
 
 CSS zoom is a reflow probe. Repeat with native browser zoom, a screen reader and physical touch devices before making accessibility claims. The files-only checker skips mandatory page checks and can exit 1. Scripted checks skip real-model evaluation.
@@ -14,18 +37,27 @@ CSS zoom is a reflow probe. Repeat with native browser zoom, a screen reader and
 
 | Command | Scope |
 |---|---|
-| `npm run test` | Vitest OpenHandoff state-machine, public-peer boundary, and official-source search unit tests. |
-| `npm run test:node` | Node built-in tests for OpenHandoff, three separate peer HTTP origins, manifest/network/catalogue fetch, and failure cases. |
+| `npm run test` | Vitest files named with .vitest.test.ts, including OpenHandoff, search, Scout, local chat, live API client, peer policy and runtime guard. |
+| `npm run test:node` | Node built-in .test.mjs suites under packages, src, scripts and tests, including ledger, peer HTTP fixtures, release configuration, trace validation and source tooling. |
 | `npm run build` | TypeScript, Vite build and validation of the actual `dist` action protocol, peer bindings and runtime assets. |
 | `npm run conformance` | Organizer's vendored full checker in scripted browser mode. It starts Vite and the three peer fixtures in-process; Chrome/Chromium must be available. |
 | `npm run conformance:files` | Organizer's published-file checks without Chrome. This does not settle browser-only grounded-action checks. |
+| `npm run conformance:dist` | Tests the existing local build on port 5197 and starts local peers if configured. Record any skipped checks separately. |
 | `npm run conformance:dist -- --hosted` | Checks an existing hosted-configured build on loopback port 5197 without rebuilding or rewriting peer links. Requires Chrome/Chromium. |
 
 OpenHandoff tests cover consent gating, duplicate preparation, unknown outcome, inability to retry without evidence, verified receipt, confirmed absence, separate retry approval, proof validation, persistence restoration, and a pre-send failure. Peer tests cover unapproved origins, exact network selection, malformed or unmarked catalogues, HTTP errors, credential omission and the three-site integration path. Opportunity-search tests cover real-source matching, explicit caveats for unconfirmed prices in a “free” query, support discovery, source links and explicit non-simulation labels.
 
+See [design checks](interface.md#verification), [real inference](local-model.md), [peer recovery](peer-handoff.md) and [source review](scout.md#source-review-pilot) for scenario-specific checks.
+
+## Handoff regression checks
+
+Run the [configured graph test](../scripts/release-config.test.mjs) and [answer comparisons](../scripts/genuine-trace.test.mjs) with `node --test scripts/release-config.test.mjs scripts/genuine-trace.test.mjs`. For conformance, include the [reference runtime](../skills/agentify-website/runtime/) in the isolated copy as well as [browser assets](../public/runtime/).
+
+In `npm run test:browser`, look for “upgrade not sent and consent for alternative”, both “Handoff status” cases, H2 and H3. Confirm that dismissing the alternative preserves the original operation, a confirmed replacement uses a new ID and key, and losing absence evidence blocks retry. In `npm run test:model:handoff`, compare both [local cases](peer-handoff.md#reproduce-the-evidence) with the peer cases. Check that the model reports the tool decision for each receipt without converting a general notice into a condition. Scripted conformance does not exercise that model judgment.
+
 ## Reliability measure
 
-The deterministic demo records each operation ID, idempotency key, attempt count, transition event, proof type, provider, timestamp and displayed receipt in the local ledger. Its demo scenarios include one success path; one committed write with a dropped response; one timeout followed by verified absence; one provider without a verifier; one pre-send failure and alternative provider; and a partial peer-network outage.
+For each [simulation](../README.md#reliability-scenarios), compare the original operation, key, attempt count, transition events, proof, provider and receipt. Count successful claims, adapter entries, requests sent and accepted records independently. A ledger row alone cannot establish those counts.
 
 Report actual command output and counts after each run; do not describe these fixtures as production reliability statistics. The test count is determined by the current suite output. A test harness cannot prove the behavior of an unintegrated external provider.
 
@@ -47,4 +79,4 @@ The source directory is a dated snapshot of public information. No live seat ava
 
 Check the existing production-configured `dist` with `npm run conformance:dist -- --hosted` before deployment. An explicit `--hosted` check rejects loopback and other explicit non-public peer origins. The post-build and preview checks complement the organizer checker; they do not prove that a hostname resolves publicly or that the deployed site runs a genuine model.
 
-Check the exact public URL again with `node scripts/conformance.mjs https://your-app.example/`. This is a read-only check of the target and leaves local peer configuration unchanged. The page and all four published manifests must correspond to the tested build. In particular, the host manifest needs numeric `actions.version` set to 1 for the bundled action transport. Confirm P1, P3 and P6 separately and record any skipped checks. A local pass cannot establish the status of a deployment.
+Check the exact public URL again with `node scripts/conformance.mjs https://your-app.example/`. This is a read-only check of the target and leaves local peer configuration unchanged. The page and all four published manifests must correspond to the tested build. In particular, the host manifest needs numeric `actions.version` set to 1 for the bundled action transport. Confirm P1, P3, P5 and P6 separately and record any skipped checks. The wrapper uses scripted transport even with a public URL. Complete the [separate organizer check](competition-research.md) and inspect real model evidence before reporting release readiness.

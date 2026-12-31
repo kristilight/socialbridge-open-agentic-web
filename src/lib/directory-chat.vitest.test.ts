@@ -26,7 +26,61 @@ const request=(messages:unknown[])=>new Request("http://127.0.0.1:18089/v1/chat/
   body:JSON.stringify({model,stream:true,tools:[{function:{name}}],messages})});
 const complete=(message:object)=>Response.json({model,id:"completion",choices:[{message,finish_reason:"stop"}]});
 
+describe("one-shot local Scout answers",()=>{
+  const scout="website_search_scout_signals";
+  const question={role:"user",content:"Search Scout once for language groups. Use no other tools."};
+  const lookup={role:"assistant",tool_calls:[{id:"s1",function:{name:scout,arguments:'{"query":"language groups"}'}}]};
+  const evidence={role:"tool",name:scout,tool_call_id:"s1",content:JSON.stringify({
+    status:"succeeded",result:{liveWebSearch:false,simulated:false,results:[{id:"group",intake:"UNKNOWN",reviewDue:true}]}
+  })};
+  async function transport(messages:unknown[]) {
+    const body={model,stream:true,tool_choice:"auto",messages,tools:[{function:{name}},{function:{name:scout}}]};
+    const req=new Request("http://127.0.0.1:18089/v1/chat/completions",{method:"POST",body:JSON.stringify(body)});
+    const reply=await localDirectoryChat(req,async(input,init)=>Response.json(await new Request(input,init).json()));
+    return {body,wire:await reply.json()};
+  }
+  it("keeps all tools for selection and ends the lookup on its original linked evidence",async()=>{
+    for (const q of [question,{role:"user",content:"Проверь Scout один раз. Не используй другие инструменты."}]) {
+      const {body,wire}=await transport([q,lookup,evidence]);
+      expect(wire.tools).toBeUndefined();
+      expect(wire.tool_choice).toBeUndefined();
+      expect(wire.messages).toEqual(body.messages);
+      expect(wire.stream).toBe(true);
+    }
+  });
+  it("leaves new turns, comparisons, other tools and incomplete receipts with the runtime",async()=>{
+    for(const messages of [[question],[question,lookup,evidence,question],
+      ...["Search Scout once and compare with the directory",
+        "Search Scout once for careers and once for languages. Use no other tools.",
+        "Проверь Scout один раз для карьеры, затем ещё один раз для языка. Не используй другие инструменты.",
+        "Search Scout once for each topic. Use no other tools.",
+        "Search Scout once, then search again with another filter. Use no other tools.",
+        "Проверь Scout один раз по каждому запросу. Не используй другие инструменты."
+      ].map(content=>[{role:"user",content},lookup,evidence]),
+      [question,assistant,evidence],[question,lookup,{...evidence,tool_call_id:"wrong"}],
+      ...["broken",'{"status":"failed"}','{"status":"succeeded","result":{}}'].map(content=>[question,lookup,{...evidence,content}])]){
+      const {body,wire}=await transport(messages);
+      expect(wire).toEqual(body);
+    }
+  });
+  it("keeps an empty lookup empty and scopes completion to the latest linked call",async()=>{
+    const empty={...evidence,content:JSON.stringify({status:"succeeded",result:{liveWebSearch:false,simulated:false,results:[]}})};
+    const followup={...lookup,tool_calls:[{id:"s2",function:{name:scout,arguments:'{"query":"careers"}'}}]};
+    const history=[question,lookup,evidence,{role:"assistant",content:"First result"},question];
+    const next=await transport(history);
+    expect(next.wire).toEqual(next.body);
+    const {wire,body}=await transport([...history,followup,{...empty,tool_call_id:"s2"}]);
+    expect(wire.tools).toBeUndefined();
+    expect(wire.messages).toEqual(body.messages);
+  });
+});
+
 describe("local chat directory transport",()=>{
+  it("rejects a model call that dropped a mandatory exclusion",async()=>{
+    const constrained={...user,content:user.content+" without mandatory UZT registration"};
+    await expect(localDirectoryChat(request([constrained]),async()=>complete({tool_calls:[call]})))
+      .rejects.toThrow("Invalid local directory arguments.");
+  });
   it("preserves the real tool identity in the runtime event stream",async()=>{
     const r=await localDirectoryChat(request([user]),async()=>complete({tool_calls:[call]}));
     const event=JSON.parse((await r.text()).split("\n")[0].slice(6));

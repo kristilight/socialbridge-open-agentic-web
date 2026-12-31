@@ -240,6 +240,8 @@
     "cost": "unknown",
     "keywords": [
       "job",
+      "job-search",
+      "foreigners",
       "career",
       "employment",
       "training",
@@ -473,5 +475,166 @@
     ],
     "checkedAt": "2026-12-23",
     "reviewBy": "2027-01-08"
+  },
+  {
+    "group": "watch",
+    "stage": "funding",
+    "region": "vilnius",
+    "format": "unknown",
+    "cost": "unknown",
+    "checkedAt": "2026-12-29",
+    "reviewBy": "2027-01-12",
+    "id": "vilnius-youth-digital",
+    "projectId": "11-586-K-0006",
+    "executor": "VšĮ 3D Vilnius",
+    "effectiveAt": "2026-12-18",
+    "endsAt": "2028-12-31",
+    "title": {
+      "en": "3D Vilnius · digital skills for young jobseekers",
+      "ru": "3D Vilnius · цифровые навыки для ищущей работу молодёжи"
+    },
+    "summary": {
+      "en": "Hybrid workshops on digital media, AI and entrepreneurship are planned for young people aged 14–29 outside education, employment and training in the target area. No intake confirmed.",
+      "ru": "Для молодёжи 14–29 лет из целевого района, которая не работает и не учится, запланированы смешанные занятия по цифровым медиа, ИИ и предпринимательству. Набор не подтверждён."
+    },
+    "next": {
+      "en": "Check the project area and ask 3D Vilnius about dates, fees, language and UŽT requirements.",
+      "ru": "Сверьте район проекта и уточните у 3D Vilnius даты, стоимость, язык и требования UŽT."
+    },
+    "keywords": [
+      "career",
+      "job",
+      "training",
+      "digital",
+      "skills",
+      "youth",
+      "neet",
+      "workshops",
+      "обучение",
+      "молодежь",
+      "навыки",
+      "jaunimo",
+      "skaitmeniniai"
+    ],
+    "evidence": [
+      {
+        "kind": "funding",
+        "url": "https://esinvesticijos.lt/sutartys/nedirbancio-jaunimo-igalinimas-vilniaus-mieste-nuo-kurybiniu-skaitmeniniu-technologiju-iki-savarankisko-verslo-ir-integracijos-i-darbo-rinka",
+        "fact": {
+          "en": "The agreement took effect on 18 Dec 2026. Project activities run through 31 Dec 2028. These are project dates only.",
+          "ru": "Договор действует с 18.12.2026. Срок мероприятий проекта до 31.12.2028. Это даты проекта, сроки записи неизвестны."
+        }
+      }
+    ]
+  },
+  {
+    "group": "watch",
+    "stage": "funding",
+    "region": "vilnius",
+    "format": "unknown",
+    "cost": "unknown",
+    "checkedAt": "2026-12-29",
+    "reviewBy": "2027-01-12",
+    "id": "naujininkai-youth",
+    "projectId": "11-585-K-0008",
+    "executor": "VšĮ Vilniaus socialinis klubas",
+    "effectiveAt": "2026-12-21",
+    "endsAt": "2028-12-31",
+    "title": {
+      "en": "Naujininkai · youth support group",
+      "ru": "Науйининкай · группа поддержки подростков"
+    },
+    "summary": {
+      "en": "Vilnius Social Club lists a weekly group for ages 14–18 on Thursdays, 16:00–19:00. New places and the next intake are unconfirmed.",
+      "ru": "Вильнюсский социальный клуб описывает группу для подростков 14–18 лет по четвергам с 16:00 до 19:00. Места и ближайший набор не подтверждены."
+    },
+    "next": {
+      "en": "See “Kaip prisijungti?” for self or guardian registration and the introductory interview. Ask about area, language, fees and availability.",
+      "ru": "В разделе «Kaip prisijungti?» описаны обращение подростка или опекуна и вводная беседа. Уточните район, язык, стоимость и наличие мест."
+    },
+    "keywords": [
+      "social",
+      "support",
+      "youth",
+      "teenagers",
+      "naujininkai",
+      "jaunimo",
+      "молодежь",
+      "подростки",
+      "подростков"
+    ],
+    "evidence": [
+      {
+        "kind": "funding",
+        "url": "https://2021.esinvesticijos.lt/sutartys/darbas-su-jaunimu-naujininkuose-socialines-atskirties-mazinimas-vilniaus-mieste",
+        "fact": {
+          "en": "The 21 Dec 2026 agreement names the club and its Youth Programme in Naujininkai. Activities end by 31 Dec 2028.",
+          "ru": "Договор от 21.12.2026 указывает клуб и молодёжную программу в Науйининкае. Мероприятия рассчитаны до 31.12.2028."
+        }
+      },
+      {
+        "kind": "provider",
+        "url": "https://vilniussocialclub.lt/programos/jaunimo-programa/",
+        "fact": {
+          "en": "The club describes an introductory interview and asks participants to commit to at least a year. No project-specific booking is confirmed.",
+          "ru": "Клуб проводит вводную беседу и просит посещать группу не менее года. Запись именно по этому проекту не подтверждена."
+        }
+      }
+    ]
+  },
+  {
+    "group": "act",
+    "stage": "service",
+    "region": "vilnius",
+    "format": "onsite",
+    "cost": "free",
+    "checkedAt": "2026-12-29",
+    "reviewBy": "2027-01-12",
+    "id": "vcb-digital-skills",
+    "catalogId": "vcb-digital-skills",
+    "title": {
+      "en": "Vilnius Central Library · digital skills",
+      "ru": "Центральная библиотека Вильнюса · цифровые навыки"
+    },
+    "summary": {
+      "en": "Free computer classes for beginners and experienced users at participating library branches. Individual consultations are also listed.",
+      "ru": "В библиотеках города проходят бесплатные компьютерные занятия для начинающих и опытных пользователей. Есть также индивидуальные консультации."
+    },
+    "next": {
+      "en": "Choose a branch under “Mokymų vietos ir registracija”. Ask about the next date, teaching language, conditions and places.",
+      "ru": "Выберите филиал в разделе «Mokymų vietos ir registracija». Уточните ближайшую дату, язык занятий, условия и места."
+    },
+    "keywords": [
+      "computer",
+      "digital",
+      "skills",
+      "literacy",
+      "training",
+      "library",
+      "компьютерные",
+      "цифровая",
+      "грамотность",
+      "библиотека",
+      "skaitmeninio",
+      "rastingumo"
+    ],
+    "evidence": [
+      {
+        "kind": "announcement",
+        "url": "https://www.vcb.lt/lt/naujienos/nemokami-skaitmeninio-rastingumo-mokymai-sausis",
+        "fact": {
+          "en": "On 12 Jan 2026 the library advertised EU-funded digital training. This past event does not establish funding or intake for current classes.",
+          "ru": "12.01.2026 библиотека объявила об обучении с финансированием ЕС. Прошлое объявление не подтверждает финансирование или набор нынешних групп."
+        }
+      },
+      {
+        "kind": "provider",
+        "url": "https://www.vcb.lt/lt/informacinio-rastingumo-mokymai",
+        "fact": {
+          "en": "The standing service page confirms free classes and branch registration. Ask the branch for dates.",
+          "ru": "На странице услуги подтверждены бесплатные занятия и запись через филиал. Даты нужно уточнять."
+        }
+      }
+    ]
   }
 ]

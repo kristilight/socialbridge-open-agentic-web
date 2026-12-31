@@ -21,6 +21,10 @@ for(const {id,group,query,targets} of cases){
     else if(i>=3)errors.push("rank "+(i+1)+" "+key);
     else if(results[i].match!==grade)errors.push(key+" "+results[i].match+" vs "+grade);
     else if(grade!=="exact"&&!results[i].matchReason)errors.push("no caveat");
+    if (id==="EN9" || id==="RU9") {
+      const notice = lang==="en" ? "Confirm the specific programme and intake" : "Уточните конкретную программу и набор";
+      if (i!==0 || !results[i]?.matchReason.includes(notice)) errors.push("missing first-place funding caveat");
+    }
   }
   assert.equal(new Set(results.map(r=>r.id)).size,results.length);
   for(const r of results){
@@ -66,7 +70,15 @@ if(process.argv.includes("--browser")){
       await page.locator(".runtime-toggle").click();
       await page.waitForFunction(()=>window.__nsweb?.engine.actions.entries.size>=4);
       const input=page.locator("#search-input");
-      for(const row of rows.filter(r=>r.id.startsWith(language.toUpperCase()))){
+      const baseline=searchOpportunities(offers,"free English courses","all","Vilnius",language);
+      assert.equal(baseline.results.length,5);
+      const international = Object.entries({
+        de:"kostenlose Englischkurse", pl:"bezpłatne kursy angielskiego", fr:"cours gratuits d’anglais",
+        es:"cursos gratuitos de inglés", it:"corsi gratuiti di inglese", ro:"cursuri gratuite de engleză",
+        uk:"Безкоштовні курси англійської мови",
+      }).map(([code,query])=>({id:language+"-"+code,query,summary:baseline.summary,
+        top:baseline.results.slice(0,3).map(r=>[r.id,r.match])}));
+      for(const row of [...rows.filter(r=>r.id.startsWith(language.toUpperCase())),...international]){
         const {id,query}=row;
         await input.fill(query);
         await input.press("Enter");
@@ -78,6 +90,7 @@ if(process.argv.includes("--browser")){
           x.dataset.id,x.dataset.match,x.querySelector("h3").textContent,x.querySelector(".offer-book-button").href
         ]));
         assert.deepEqual(cards,result.results.map(x=>[x.id,x.match,x.title,x.sourceUrl]),id);
+        if(id.includes("-")) assert.deepEqual(cards.map(c=>c.slice(0,2)),baseline.results.map(r=>[r.id,r.match]),id);
         assert.deepEqual(cards.slice(0,3).map(c=>c.slice(0,2)),row.top,id);
         assert.equal(await page.locator(".search-summary").textContent(),row.summary,id);
         assert.equal(result.summary,row.summary,id);
@@ -91,7 +104,7 @@ if(process.argv.includes("--browser")){
       console.log(language,checked.length,"checked so far");
       await page.close();
     }
-    assert.equal(checked.length,100);
+    assert.equal(new Set(checked).size,114);
     assert.deepEqual(failures,[]);
   }finally{
     writeFileSync("coverage/stress/browser.json",JSON.stringify({chrome:browser?.version(),checked,failures},null,2));

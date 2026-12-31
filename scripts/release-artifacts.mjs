@@ -25,13 +25,15 @@ export function parsePeerOrigin(raw, label, hosted) {
   return url.origin;
 }
 
+const requiredSocialActions = ["search_verified_opportunities", "get_handoff_status", "search_scout_signals", "search_live_opportunities"];
+
 export function validateActionProtocol(manifest) {
   if (manifest?.actions?.version !== 1) {
     throw new Error("SocialBridge runtime requires numeric actions.version=1 in agent-manifest.json.");
   }
   const tools = manifest.actions.agentTools;
   if (!Array.isArray(tools) || !tools.every(name => typeof name === "string" && name.length > 0)
-    || !tools.includes("search_verified_opportunities") || !tools.includes("get_handoff_status")) {
+    || new Set(tools).size !== tools.length || !requiredSocialActions.every(action => tools.includes(action))) {
     throw new Error("Manifest is missing the SocialBridge site actions.");
   }
 }
@@ -128,7 +130,7 @@ export async function verifyReleaseArtifacts(directory, { hosted = false } = {})
     }
     const reachable = reachableSiteActions(graph, descriptor.front_man);
     const required = name === "social_helper"
-      ? ["website_search_verified_opportunities", "website_get_handoff_status"]
+      ? requiredSocialActions.map(action => `website_${action}`)
       : ["website_get_handoff_status"];
     if (!required.every(action => reachable.has(action))) {
       throw new Error(`The ${name} front agent has no reachable required site actions.`);

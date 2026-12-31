@@ -1,6 +1,6 @@
-# How a newcomer finds a usable opportunity
+# Market snapshot · 27 December 2026
 
-Reviewed 27 December 2026. The pilot decision concerns Vilnius and Lithuania. The international services below illustrate alternative ways to solve the same problem. We reviewed publisher descriptions and public flows. We did not open accounts, submit forms, test every feature or independently measure coverage. “Unknown” means the cited pages did not establish the fact. Public funding for a course says nothing about a platform's revenue.
+The pilot decision concerns Vilnius and Lithuania. The international services below illustrate alternative ways to solve the same problem. We reviewed publisher descriptions and public flows. We did not open accounts, submit forms, test every feature or independently measure coverage. “Unknown” means the cited pages did not establish the fact. Public funding for a course says nothing about a platform's revenue.
 
 ## Local sources and alternatives
 
@@ -34,6 +34,6 @@ Reviewed 27 December 2026. The pilot decision concerns Vilnius and Lithuania. Th
 
 The strongest alternative for a newcomer may be one call to MiCenter. A multilingual catalogue and bookmarks are easy to reproduce. The hypothesis worth testing is that a person can discover a viable alternative, identify one missing condition and reach the right provider faster by comparing the underlying evidence.
 
-Run a proposed five-person pilot with English and Russian speakers. Alternate the order of ordinary web search and SocialBridge. Ask for a free course without employment-service registration and a future programme that cannot yet accept applications. Record time to the relevant official page, mistaken claims about free access or open registration and the question each person would ask. Collect no application details. Continue only if at least four participants identify the uncertainty correctly and median time improves. Otherwise improve evidence and wording before adding regions.
+For the current tasks, scoring and decision thresholds, use the [pilot protocol](pilot.md).
 
 An institutional subscription is a hypothesis. Test willingness to maintain source records and the staff time per update with potential local partners before pricing. No partner agreement, demand estimate, unit economics or user outcome is established here.

@@ -1,6 +1,81 @@
 import { describe, expect, it } from "vitest";
 import catalog from "../../data/verified-opportunities.json";
-import { matchesOpportunitySearch, matchesOpportunityCategory, matchesExactOpportunity, searchOpportunities } from "./opportunity-search.mjs";
+import { matchesOpportunitySearch, matchesOpportunityCategory, matchesExactOpportunity, parseOpportunityQuery, searchOpportunities } from "./opportunity-search.mjs";
+
+describe("multilingual constraints and alternatives",()=>{
+  const search = (query:string)=>searchOpportunities(catalog.opportunities,query);
+  it.each([
+    "kostenlose Englischkurse", "cours gratuits d’anglais", "bezpłatne kursy angielskiego",
+    "cursos gratuitos de inglés", "corsi gratuiti di inglese", "cursuri gratuite de engleză",
+    "Безкоштовні курси англійської мови",
+  ])("returns the same graded directory rows for %s", query => {
+    const baseline = search("free English courses").results;
+    expect(baseline).toHaveLength(5);
+    expect(search(query).results).toEqual(baseline);
+  });
+  it("preserves extra conditions and unknown locations", () => {
+    expect(parseOpportunityQuery("Ich suche kostenlose Englischkurse nur abends in Vilnius").required)
+      .toEqual(expect.arrayContaining(["free","english","course","exclusive","evening","vilnius"]));
+    expect(search("cours gratuits d’anglais à Berlin").results).toEqual([]);
+    expect(search("kostenlose Englischkurse nicht online").results.some(row=>row.match==="exact")).toBe(false);
+    expect(search("wolontariat w Wilnie").results).toEqual(search("volunteering in Vilnius").results);
+    expect(search("Безкоштовні курси англійської мови у Вільнюсі").results).toEqual(search("free English courses in Vilnius").results);
+  });
+  it("distinguishes mobility, national and municipal listings outside Vilnius", () => {
+    const rows = searchOpportunities(catalog.opportunities,"","all","Berlin").results;
+    const reason = (id:string)=>rows.find(row=>row.id===id)?.matchReason;
+    expect(reason("erasmus-study")).toContain("International mobility");
+    expect(reason("kursuok-imp")).toContain("your city is unconfirmed");
+    expect(reason("adomas-mickevicius-english-club")).toContain("for Vilnius");
+  });
+  it.each([
+    ["Free English courses in Vilnius","Бесплатные курсы английского в Вильнюсе","Nemokami anglų kalbos kursai Vilniuje",5,3],
+    ["Training without mandatory UZT registration","Обучение без обязательной регистрации UZT","Mokymai be registracijos Užimtumo tarnyboje",13,0],
+    ["Free professional retraining","Бесплатная профессиональная переподготовка","Nemokamas profesinis perkvalifikavimas",2,0],
+    ["Help for foreigners in Russian","Помощь иностранцам на русском языке","Pagalba užsieniečiams rusų kalba",7,1],
+    ["Employment programs","Программы для трудоустройства","Įdarbinimo programos",3,0],
+    ["International funded education programs","Международные образовательные программы с покрытием расходов","Tarptautinės švietimo programos su finansavimu",3,0],
+    ["Volunteering in Vilnius","Волонтёрство в Вильнюсе","Savanorystė Vilniuje",4,3],
+    ["Free online evening learning","Бесплатное онлайн-обучение вечером","Nemokamas nuotolinis mokymasis vakare",13,0],
+  ] as const)("preserves ranked evidence across languages for %s",(en,ru,lt,size,exact)=>{
+    const rows = search(en).results;
+    expect(rows).toHaveLength(size);
+    expect(rows.filter(row=>row.match==="exact")).toHaveLength(exact);
+    for (const q of [ru,lt]) expect(search(q).results).toEqual(rows);
+  });
+  it("separates wishes from exclusions and ranks confirmed formats first",()=>{
+    expect(parseOpportunityQuery("Free English preferably online")).toMatchObject({required:["free","english"],preferences:["online"]});
+    for(const q of ["English preferably in person","Английский желательно очно"]){
+      expect(search(q).results[0].id).toBe("adomas-mickevicius-english-club");
+      expect(search(q).results.filter(x=>x.match==="exact")).toHaveLength(5);
+    }
+    expect(search("English preferably online without UŽT registration").results.every(x=>x.status==="UNKNOWN")).toBe(true);
+    expect(search("English only online").results.find(x=>x.facets.kind==="club")?.match).toBe("alternative");
+  });
+  it("keeps funding, open intake, education, jobs and language requirements distinct",()=>{
+    for (const q of ["Job training","Employment training","Free training programs for employment","Курсы для трудоустройства","Mokymai įdarbinimui"])
+      expect(search(q).results.map(x=>[x.id,x.match])).toEqual([["kursuok-imp","clarify"],["kursuok-uzt","clarify"]]);
+    for(const q of ["International courses","Международные курсы","Upcoming courses","Būsimi kursai"])
+      expect(search(q).results.some(x=>x.id==="discovereu-spring-2027")).toBe(false);
+    expect(search("Upcoming courses").summary).toContain("Scout");
+    for(const q of ["Job opportunities","Open enrollment English courses","Переподготовка с работодателем","Employer-linked vocational training"]){
+      const rows=search(q).results;
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.every(x=>x.match!=="exact" && x.matchReason)).toBe(true);
+    }
+    expect(search("Help in English and in Russian").results.find(x=>x.id==="kursuok-career-compass")?.match).toBe("alternative");
+    expect(search("Career consultation").results.some(x=>x.facets.selfService)).toBe(false);
+  });
+  it("distinguishes mixed formats and retains negative evidence in summaries",()=>{
+    const item=catalog.opportunities[1];
+    for (const fields of [{format:undefined},{freePublished:"unknown"}])
+      expect(searchOpportunities([{...item,facets:{...item.facets,...fields}}],"Free online English courses").results[0]?.match).toBe("clarify");
+    expect(search("Free in-person English courses Vilnius").summary).toMatch(/Online options.*4.*in-person clubs.*1.*price/);
+    expect(search("English courses without mandatory UZT registration").summary).toContain("UZT");
+    expect(search("Alternatives if I am not eligible to take courses").summary).toContain("goal");
+    expect(search("Nežinomos galimybės").summary).toContain("Scout");
+  });
+});
 
 describe("verified opportunity search", () => {
   it("keeps unfamiliar terms, service language and negative constraints during spelling repair", () => {
@@ -99,12 +174,12 @@ describe("expanded directory", () => {
     expect(run("Я иностранка, мне нужна помощь на русском языке").results[0]).toMatchObject({id: "iom-micenter-integration", status: "MATCH"});
     expect(run("Я живу в Вильнюсе, хочу бесплатно изучать английский для работы, не зарегистрирована в UZT, могу заниматься вечером или онлайн").results[0]).toMatchObject({status: "UNKNOWN", match: "clarify"});
   });
-  it("separates expired intake from fit, deduplicates IDs and rejects ambiguous dates", () => {
+  it("requires review for expired intake, deduplicates IDs and rejects ambiguous dates", () => {
     const offer = catalog.opportunities[0];
     const closed = {...offer, facets: {...offer.facets, enrollment: "OPEN"}, registrationDeadline:"2001-01-01T10:00:00Z"};
     const results = searchOpportunities([closed, closed], "English").results;
     expect(results).toHaveLength(1);
-    expect(results[0]).toMatchObject({status:"MATCH", enrollment:"CLOSED"});
+    expect(results[0]).toMatchObject({status:"UNKNOWN", match:"clarify", reviewDue:true, enrollment:"CLOSED"});
     expect(searchOpportunities([{...closed, registrationDeadline: "2001-01-01"}], "").results[0].enrollment).toBe("UNKNOWN");
   });
   it("does not invent an upcoming intake, rejection reason or free club", () => {
@@ -339,4 +414,14 @@ describe("related directory matches", () => {
     expect(rows.some(x=>x.id==="europass-profile")).toBe(false);
     expect(find("no dog walking")).toEqual([]);
   });
+});
+
+it("does not claim exact current terms for expired or conflicting evidence",()=>{
+  const row=catalog.opportunities[0];
+  for (const issue of [{nextCheckAt:"2000-01-01"},{reviewRequired:true}]) {
+    const result=searchOpportunities([{...row,...issue}],"British Council").results[0];
+    expect(result).toMatchObject({reviewDue:true,enrollment:"UNKNOWN",status:"UNKNOWN",match:"clarify"});
+    expect(result.matchReason).toContain("review due");
+    expect(result.checkedAt).toBe(row.checkedAt);
+  }
 });

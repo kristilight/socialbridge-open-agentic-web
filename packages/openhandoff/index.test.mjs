@@ -10,6 +10,31 @@ function sharedStore() {
   };
 }
 const request = { provider: "peer", serviceId: "course", request: {}, idempotencyKey: "shared" };
+test("refresh drops disappeared rows and rejects a fabricated success", async () => {
+  const store = sharedStore();
+  const ledger = new OperationLedger(store);
+  const row = await ledger.create(request);
+  await store.save([]);
+  await ledger.refresh();
+  assert.deepEqual(ledger.all(), []);
+  await store.save([{...row, state:"succeeded"}]);
+  await assert.rejects(ledger.refresh(), {code:"INVALID_HISTORY"});
+  assert.deepEqual(ledger.all(), []);
+});
+test("a restored receipt must still match the completed attempt", async () => {
+  const store = sharedStore();
+  const ledger = new OperationLedger(store);
+  const op = await ledger.create(request);
+  await ledger.confirm(op.id);
+  await ledger.begin(op.id);
+  const row = await ledger.markSucceeded(op.id, {...request, kind:"receipt", reference:"R1",
+    checkedAt:new Date().toISOString(), evidence:"Matching record"});
+  await new OperationLedger(store).ready();
+  row.proof.idempotencyKey = "other";
+  await store.save([row]);
+  await assert.rejects(ledger.refresh());
+  assert.deepEqual(ledger.all(), []);
+});
 test("snapshot the request before waiting for storage and reject an empty intent key", async () => {
   const ledger = new OperationLedger();
   const input = { ...request, request: { slot: "11:00" } };

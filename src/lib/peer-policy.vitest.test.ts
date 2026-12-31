@@ -16,6 +16,9 @@ it("rechecks both deny lists, link version and policy before any demo exchange",
       expect(await allowed(s)).toBe(false);
     }
     manifest.peer_policy={mode:"closed"};
+    manifest.allowed_peers.push("not-an-origin");
+    expect(await allowed(s)).toBe(false);
+    manifest.allowed_peers.pop();
     links.version=2;
     expect(await allowed(s)).toBe(false);
     links.version=1;

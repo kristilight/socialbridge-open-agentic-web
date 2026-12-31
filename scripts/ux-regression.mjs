@@ -62,7 +62,7 @@ try{
     const query="funded travel in Europe for students";
     await p.locator(".side-nav button").nth(3).click();
     await p.locator("#scout-query").fill(query);
-    await p.getByRole("button",{name:"Search the main directory for this query"}).click();
+    await p.getByRole("button",{name:"Back to directory results",exact:true}).click();
     assert.equal(await p.locator("#search-input").inputValue(),query);
     const card=p.locator('[data-id="discovereu-spring-2027"]');
     assert.match(await card.innerText(),/closed at the last check/);

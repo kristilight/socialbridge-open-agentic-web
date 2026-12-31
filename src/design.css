@@ -137,7 +137,7 @@ body :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
  .hero-copy .query-examples button{font-size:13px}
  .hero-copy .search-input-row>input#search-input{height:44px}
 }
-/* The status rail always has one reading column beside the catalog. */
+/* Plan and activity keep the operation status next to the journal. */
 .content .insight-rail{display:flex;flex-direction:column;align-items:stretch;gap:18px}
 .content .insight-rail>.rail-card{width:100%;margin:0;min-width:0}
 .masthead .nav-count{position:static}
@@ -171,3 +171,65 @@ body :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .plan-step summary{display:list-item;padding-block:10px}
 .plan-step button{justify-self:start}
 .offer-bottom:has(.open-plan){flex-wrap:wrap}
+
+/* Keep the directory, its filters and its sources together above the demo. */
+[data-tab=discover] .content .work-grid { display:block }
+.directory-layout { scroll-margin-block-start:24px }
+.directory-controls, .directory-layout .opportunity-list { min-width:0 }
+.directory-controls .section-heading { align-items:center; gap:8px }
+.directory-controls .search-summary:not(:empty) {
+  border-inline-start:3px solid #b3773e;
+  padding:4px 12px;
+  margin:16px 0;
+  font-size:15px;
+}
+.directory-controls .scout-jump {
+  white-space:normal;
+  background:#e2efe6;
+  color:#104e42;
+  padding:10px 14px;
+  margin-bottom:12px;
+}
+.directory-controls .query-context { font-size:14px; color:var(--muted) }
+.directory-layout .offer-book-button { background:var(--primary); color:white; padding:9px 16px; margin-top:10px; border-radius:8px }
+.directory-layout .offer-book-button:hover { background:#0b453b }
+.directory-layout .quality-badge { font-size:14px; line-height:1.4; font-weight:700 }
+.directory-layout .opportunity-card[data-match=partial] .quality-badge { color:#864217 }
+.directory-layout .opportunity-card .offer-facts>span { font-size:14px }
+.directory-layout .offer-bottom { justify-content:flex-start; border-top:1px solid var(--line); padding-top:8px }
+.directory-layout .source-confidence { flex:0 1 auto }
+.directory-layout .opportunity-card .intake { display:flex; flex-wrap:wrap; gap:6px 16px }
+.intake [data-intake=UNKNOWN], .intake [data-intake=UPCOMING], .intake [data-intake=CLOSED] { color:#82400e; font-weight:600 }
+[data-tab=discover] .insight-rail { margin:32px 0; border-top:1px solid var(--line); padding-top:24px }
+@container shell (min-width:960px) {
+  .directory-layout { display:grid; grid-template-columns: minmax(288px,27%) minmax(0,1fr); gap:36px; align-items:start }
+  .directory-controls .filter-tabs button { flex:1 1 43%; padding-inline:8px }
+  .directory-controls .section-heading { display:grid }
+  .directory-controls .section-heading button { justify-self:start }
+  .directory-controls .query-context { display:grid; gap:12px }
+  [data-tab=discover] .insight-rail { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start }
+  .directory-layout .offer-content { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:16px }
+  .directory-layout .offer-content > * { grid-column:1 / -1 }
+  .directory-layout .offer-content :is(h3,.provider-line) { grid-column:1 }
+  .directory-layout .offer-book-button { grid-column:2; grid-row:2 / 4; align-self:center; max-width:185px; white-space:normal; margin:0 }
+}
+@container shell (max-width:959px) {
+  .directory-controls { margin-bottom:16px }
+  .directory-controls .section-kicker { display:none }
+  .directory-controls .section-heading { flex-direction:row; justify-content:space-between }
+  .directory-controls .query-context { gap:4px }
+  .directory-controls .search-summary:not(:empty) { margin:10px 0 }
+}
+
+.match-index { display:flex; flex-wrap:wrap; gap:4px 14px; margin-bottom:12px }
+.match-index a { display:inline-flex; align-items:center; min-height:32px; font-size:14px; color:var(--primary); text-underline-offset:4px }
+.directory-layout .opportunity-card { scroll-margin-block:20px }
+.directory-layout .opportunity-list { align-content:start }
+.directory-layout .quality-badge i { background:currentColor }
+.directory-controls #results { font-size:clamp(26px,2.4vw,32px) }
+.directory-layout .offer-content .offer-bottom { margin-top:12px }
+
+.resume-demo { display:block; border:0; border-radius:8px; padding:12px 16px; margin-bottom:16px; text-align:left; color:#78390d; background:#fff0d4; font-weight:600 }
+.operation-card .rail-heading { scroll-margin-block:28px }
+
+.primary-work :is(.live-search-panel,.scout-entry) { min-height:0; gap:12px; padding:20px }

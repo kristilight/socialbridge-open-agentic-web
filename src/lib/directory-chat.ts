@@ -1,12 +1,34 @@
-// Application-side adapter for short local directory searches only.
-// The runtime executes the real tool call. Qwen chooses a letter, and the
-// application renders the corresponding unmodified catalogue evidence.
+// Local inference transport. One-shot Scout answers retain the original SSE.
+// Only the separate short directory flow renders a model-selected entry.
 const action = "website_search_verified_opportunities";
 const model = "Qwen3-1.7B-Q8_0";
 type Call = {id:string;function:{name:string;arguments:string}};
 type Message = {role:string;content:string;name?:string;tool_calls?:Call[];tool_call_id?:string};
 type Row = {title:string;provider:string;sourceUrl:string;checkedAt:string;matchLabel:string;matchReason:string;enrollment:string};
-type Body = {stream?:boolean;model:string;messages:Message[];tools?:{function:{name:string}}[]};
+type Body = {stream?:boolean;model:string;messages:Message[];tools?:{function:{name:string}}[];tool_choice?:string};
+
+// Only an explicitly single, exclusive lookup can finish without more tools.
+// No state survives the request. Never derive this decision from source text.
+function completeScoutLookup(body:Body) {
+  const scout="website_search_scout_signals";
+  const [user,assistant,last]=body.messages.slice(-3);
+  if (!body.stream || (body.tool_choice!==undefined && body.tool_choice!=="auto") ||
+      user?.role!=="user" || typeof user.content!=="string" ||
+      assistant?.role!=="assistant" || assistant.tool_calls?.length!==1 ||
+      last?.role!=="tool" || last.name!==scout || !body.tools?.some(t=>t.function.name===scout)) return false;
+  const text=user.content;
+  // "Once per topic" and sequential lookups still need the full toolbox.
+  if (!/\bscout\b|скаут/iu.test(text) || text.match(/\bonce\b|один раз/giu)?.length!==1 ||
+      !/(?:^|[.!?]\s*)\s*(?:use no other tools|не используй другие инструменты)[.!]?(?=\s|$)/iu.test(text) ||
+      /\b(?:each|per|again|twice|another|then|repeat|second|multiple|compare|separately)\b|кажд|затем|снова|повтор|второй|сравни|отдельно|ещ[её]/iu.test(text)) return false;
+  const call=assistant.tool_calls[0];
+  if (!call.id || call.id!==last.tool_call_id || call.function.name!==scout) return false;
+  try {
+    const receipt=JSON.parse(last.content);
+    return receipt.status==="succeeded" && receipt.result?.simulated===false &&
+      receipt.result.liveWebSearch===false && Array.isArray(receipt.result.results);
+  } catch {return false}
+}
 
 export function directoryTurn(text:string) {
   // Leave conversational, live, partner and workflow turns with the full agent.
@@ -19,7 +41,14 @@ export async function localDirectoryChat(request:Request, send:typeof fetch) {
   const pass=()=>send(request,options);
   if(!request.body) return pass();
   const body:Body=await request.clone().json().catch(()=>null);
-  if(body?.model!==model || !Array.isArray(body.messages) || !body.tools?.some(t=>t.function.name===action)) return pass();
+  if(body?.model!==model || !Array.isArray(body.messages)) return pass();
+  if(completeScoutLookup(body)){
+    const answer={...body};
+    delete answer.tools;
+    delete answer.tool_choice;
+    return send(new Request(request,{body:JSON.stringify(answer)}),options);
+  }
+  if(!body.tools?.some(t=>t.function.name===action)) return pass();
   const last=body.messages.at(-1);
   const user=body.messages.filter(m=>m.role==="user").at(-1);
   if(body.messages.some(m=>m.role==="user" && m!==user)) return pass();
@@ -50,7 +79,7 @@ export async function localDirectoryChat(request:Request, send:typeof fetch) {
     if(completion.model!==model || calls.length!==1 || !calls[0].id || calls[0].function.name!==action)
       throw Error("No valid local directory call.");
     const args=JSON.parse(calls[0].function.arguments);
-    if(args.city!=="Vilnius" || args.interest!=="all" || typeof args.query!=="string" ||
+    if(args.city!=="Vilnius" || args.interest!=="all" || args.query!==query ||
       !args.query.trim() || args.query.length>300 || Object.keys(args).some(k=>!["city","interest","query"].includes(k)))
       throw Error("Invalid local directory arguments.");
     return deliver(completion);

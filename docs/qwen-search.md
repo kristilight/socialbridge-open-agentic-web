@@ -1,6 +1,6 @@
 # Real-model directory stress test
 
-Use the local Qwen setup described in the README. Run npm run dev:local in one terminal. With no other model jobs active, run these commands in order in another terminal.
+Use the [local Qwen setup](local-model.md). Run `npm run dev:local` in one terminal. With no other model jobs active, run these commands in order in another terminal.
 
 ```sh
 node scripts/qwen-search.mjs after
@@ -20,6 +20,8 @@ The test client exposes only a read-only query parameter to Qwen. It supplies Vi
 Before uses an unconstrained final response. After requests one digit and retries a missing call once with required tool choice. Recover reframes only requests for which neither attempt emitted a call. Review uses the same local model for a separate topic relevance decision from each saved shortlist. It does not execute the tool again. The verifier checks the fixture hash, call identities, receipt contents and selected IDs independently of the runner's stored score. It exits 1 if any reviewed or ranked selection is incorrect.
 
 ## Ordinary local chat regression
+
+This route exercises constrained selection and application formatting. Use the [model evidence checks](local-model.md#evidence) to evaluate a raw assistant answer.
 
 Start the local app with `npm run dev:local`. Wait for the model checksum check to succeed. Use a separate terminal for the browser checks. The browser test requires Chrome. Use a fresh output name per run to keep evidence from different runs separate.
 

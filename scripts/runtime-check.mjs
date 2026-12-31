@@ -14,6 +14,7 @@ for (const name of ["agent-manifest.json", "language_programs.network.json", "li
 }
 const links = await read("public/links.json");
 const original = new URL(links.networks.social_helper.language_partner).origin;
+const supportTarget = links.networks.social_helper.support_partner;
 const search = "website_search_verified_opportunities";
 const scout = "website_search_scout_signals";
 const live = "website_search_live_opportunities";
@@ -39,10 +40,12 @@ const peer = createServer((req, res) => {
     if (mode === "offlist") file.networks[0].hocon = offlist + "/foreign-network.json";
     if (mode === "wrong-name") file.networks[0].name = "unexpected_network";
     if (mode === "cycle") file.llm_router.base_url = "https://invalid.example/test";
+    if (mode === "nested-policy") file.peer_policy.deny_origins = [new URL(supportTarget).origin];
   }
   if (mode === "cycle" && req.url === "/language_programs.network.json") {
     file.tools[0].tools = [app + "/social_helper"];
   }
+  if (mode === "nested-policy" && req.url === "/language_programs.network.json") file.tools[0].tools = [supportTarget];
   if (mode === "mcp" && req.url === "/language_programs.network.json") {
     file.tools[0].tools = [{ url: offlist + "/mcp", tools: ["send"] }];
   }
@@ -68,7 +71,10 @@ function call(name, args) {
 function script({ messages, tools = [] }) {
   const instructions = messages[0].content;
   const replies = messages.filter(message => message.role === "tool");
-  if (instructions.includes("NS-ENG-01")) return { content: "peer fixture reply" };
+  if (instructions.includes("NS-ENG-01")) {
+    if (mode === "nested-policy" && tools.length && !replies.length) return call(tools[0].function.name, { request });
+    return { content: "peer fixture reply" };
+  }
   const action = tools.find(t => t.function.name === search);
   if (!action) return { content: "internal fixture reply" };
   if (mode === "step-limit") return call("website_get_handoff_status", {});
@@ -94,6 +100,7 @@ async function check(browser, scenario) {
   context.setDefaultTimeout(7500);
   const calls = [];
   const unexpected = [];
+  let revoked = false;
   const page = await context.newPage();
   try {
     await context.route("**/*", async route => {
@@ -119,7 +126,14 @@ async function check(browser, scenario) {
       if (url.origin === app && ["/agent-manifest.json", "/links.json", "/social_helper.network.json"].includes(url.pathname)) {
         // Only rebase the local test fixture. Never change the working tree.
         const json = JSON.parse(JSON.stringify(await read("public" + url.pathname)).replaceAll(original, origin));
-        if (mode === "policy" && url.pathname === "/agent-manifest.json") json.allowed_peers = [];
+        if (url.pathname === "/agent-manifest.json") {
+          if (mode === "policy" || (["revoked", "remembered"].includes(mode) && revoked) || (mode === "revoked-after-manifest" && contacts.length) || (mode === "revoked-after-network" && contacts.length >= 2)) json.allowed_peers = [];
+          if (mode === "deny-list") json.peer_policy.deny_origins = [origin];
+          if (mode === "invalid-policy") json.allowed_peers.push("not-an-origin");
+        }
+        if (mode === "rebound" && revoked && url.pathname === "/links.json") {
+          json.networks.social_helper.language_partner = origin + "/different_network";
+        }
         return route.fulfill({ json });
       }
       if (url.origin === app || url.origin === origin) return route.continue();
@@ -130,6 +144,12 @@ async function check(browser, scenario) {
     await page.goto(app);
     await page.locator(".runtime-toggle").click();
     await page.waitForFunction(() => window.__nsweb?.engine.actions.entries.size >= 4);
+    const unsolicited = () => page.evaluate(async url => {
+      try { await fetch(url + "/agent-manifest.json", { credentials: "omit" }); return "sent"; }
+      catch (error) { return error.message; }
+    }, origin);
+    assert.match(await unsolicited(), /without consent/);
+    assert.equal(contacts.length, 0, "direct artifact fetch must not bypass consent");
     const catalog = await page.evaluate(({ authProbe, privateProbe }) => {
       const { engine } = window.__nsweb;
       engine.byokKey = engine.top.llm.apiKey = authProbe;
@@ -140,13 +160,21 @@ async function check(browser, scenario) {
       return names;
     }, { authProbe, privateProbe });
     assert(catalog.includes("search_verified_opportunities") && catalog.includes("get_handoff_status") && catalog.includes("search_scout_signals") && catalog.includes("search_live_opportunities"));
-    if (!["local", "scout", "live", "step-limit"].includes(mode)) {
+    if (["policy", "deny-list", "invalid-policy"].includes(mode)) {
+      await page.waitForFunction(() => window.checkTurn || document.querySelector(".ns-consent"));
+      assert.equal(await page.locator(".ns-consent").count(), 0, "denied origin must not prompt for consent");
+    } else if (!["local", "scout", "live", "step-limit"].includes(mode)) {
       const consent = page.locator(".ns-consent");
       await consent.waitFor();
       assert((await consent.innerText()).includes(new URL(origin).host));
       assert((await consent.innerText()).includes(request));
       assert.equal(contacts.length, 0, "peer contacted before decision");
-      await consent.locator(mode === "decline" ? '[data-d="decline"]' : '[data-d="allow"]').click();
+      if (["revoked", "rebound"].includes(mode)) revoked = true;
+      await consent.locator(mode === "decline" ? '[data-d="decline"]' : mode === "remembered" ? '[data-d="always"]' : '[data-d="allow"]').click();
+    }
+    if (mode === "nested-policy") {
+      await page.waitForFunction(() => window.checkTurn || document.querySelectorAll(".ns-consent").length > 1);
+      assert.equal(await page.locator(".ns-consent").count(), 1, "denied nested destination must not prompt for consent");
     }
     await page.waitForFunction(() => window.checkTurn);
     const { turn, events } = await page.evaluate(() => ({
@@ -199,10 +227,10 @@ async function check(browser, scenario) {
     } else if (mode === "decline") {
       assert.equal(contacts.length, 0);
       assert.match(results[0].content, /declined/);
-    } else if (["policy", "wrong-name", "outage", "redirect", "offlist", "mcp", "mcp-alias"].includes(mode)) {
-      assert.equal(contacts.length, mode === "policy" ? 0 : mode.startsWith("mcp") ? 2 : 1);
+    } else if (["policy", "deny-list", "invalid-policy", "revoked", "rebound", "revoked-after-manifest", "revoked-after-network", "wrong-name", "outage", "redirect", "offlist", "mcp", "mcp-alias"].includes(mode)) {
+      assert.equal(contacts.length, ["policy", "deny-list", "invalid-policy", "revoked", "rebound"].includes(mode) ? 0 : mode.startsWith("mcp") || mode === "revoked-after-network" ? 2 : 1);
       assert.equal(ended("tool", "error").length, 1);
-      assert.match(results[0].content, { policy: /not allowed|not in|not listed|blocked/i, "wrong-name": /No published network/, outage: /503/, redirect: /fetch|network|redirect/i, offlist: /outside its approved destination/, mcp: /Unsupported peer graph tools/, "mcp-alias": /Unsupported peer graph tools/ }[mode]);
+      assert.match(results[0].content, { policy: /not allowed|not in|not listed|blocked/i, "deny-list": /blocked/i, "invalid-policy": /blocked/i, revoked: /blocked/i, rebound: /blocked/i, "revoked-after-manifest": /blocked/i, "revoked-after-network": /blocked/i, "wrong-name": /No published network/, outage: /503/, redirect: /fetch|network|redirect/i, offlist: /outside its approved destination/, mcp: /Unsupported peer graph tools/, "mcp-alias": /Unsupported peer graph tools/ }[mode]);
       assert(!agents.includes("language_advisor"));
     } else if (mode !== "step-limit") {
       assert(agents.includes("language_advisor"));
@@ -215,7 +243,41 @@ async function check(browser, scenario) {
       assert.deepEqual(contacts.map(c => c.path), ["/agent-manifest.json", "/language_programs.network.json", "/links.json"]);
       if (mode === "budget") assert.match(results[1].content, /already consulted/);
       if (mode === "cycle") assert(events.some(e => e.kind === "composition_skip" && e.target === app + "/social_helper"));
+      if (mode === "nested-policy") assert(calls.some(call => call.body.messages.some(message => message.role === "tool" && /caller policy/i.test(message.content))));
     }
+    if (mode === "remembered") {
+      // SDK caches the peer graph and remembers Always allow. Neither may
+      // bypass the publisher's subsequently revoked policy on the next turn.
+      revoked = true;
+      const previousCards = await page.locator(".ns-consent").count();
+      await page.evaluate(() => {
+        delete window.checkTurn;
+        window.__nsweb.engine.runTurn("Check the same fictional partner again")
+          .then(result => { window.checkTurn = { text: result.text }; },
+            error => { window.checkTurn = { error: error.message }; });
+      });
+      await page.waitForFunction(() => window.checkTurn);
+      assert.equal(await page.locator(".ns-consent").count(), previousCards);
+      assert.equal(contacts.length, 3, "remembered approval must not permit new peer contact");
+      const rejected = calls.at(-1).body.messages.filter(message => message.role === "tool");
+      assert.match(rejected[0].content, /blocked/i);
+      revoked = false;
+      await page.evaluate(() => {
+        delete window.checkTurn;
+        window.__nsweb.engine.runTurn("Check the restored fictional partner")
+          .then(result => { window.checkTurn = { text: result.text }; },
+            error => { window.checkTurn = { error: error.message }; });
+      });
+      const restored = page.locator('.ns-consent').filter({ has: page.locator('[data-d="decline"]') });
+      await restored.waitFor();
+      assert.equal(contacts.length, 3, "restored permission requires new consent");
+      await restored.locator('[data-d="decline"]').click();
+      await page.waitForFunction(() => window.checkTurn);
+      assert.equal(contacts.length, 3);
+    }
+    const beforeUnsolicited = contacts.length;
+    assert.match(await unsolicited(), /without consent/);
+    assert.equal(contacts.length, beforeUnsolicited, "consent scope must end after resolution");
     console.log("PASS", mode, "scripted model requests", calls.length, "peer GETs", contacts.length);
   } finally { await context.close(); }
 }
@@ -225,7 +287,7 @@ try {
   server = await createVite({ server: { host: "127.0.0.1", port: 5194, strictPort: true, hmr: false } });
   await server.listen();
   browser = await chromium.launch({ channel: "chrome" });
-  for (const scenario of ["local", "scout", "live", "decline", "approve", "policy", "wrong-name", "outage", "redirect", "offlist", "mcp", "mcp-alias", "budget", "cycle", "step-limit"]) {
+  for (const scenario of ["local", "scout", "live", "decline", "approve", "policy", "deny-list", "invalid-policy", "revoked", "rebound", "revoked-after-manifest", "revoked-after-network", "remembered", "wrong-name", "outage", "redirect", "offlist", "mcp", "mcp-alias", "budget", "cycle", "nested-policy", "step-limit"]) {
     try { await check(browser, scenario); }
     catch (error) { console.error("FAIL", scenario, error); process.exitCode = 1; }
   }

@@ -9,7 +9,10 @@
     "dev": "node scripts/dev.mjs",
     "dev:local": "node scripts/configure-peers.mjs && node scripts/dev.mjs --local-ai",
     "test:model:scout": "node scripts/model-check.mjs --scout",
+    "test:model:live": "node scripts/model-check.mjs --live",
+    "test:model:live:real": "node scripts/model-check.mjs --live --real-source",
     "test:model:handoff": "node scripts/configure-peers.mjs && node scripts/handoff-model-check.mjs",
+    "test:model:handoff:faults": "node scripts/configure-peers.mjs && node scripts/handoff-model-check.mjs --faults",
     "test:model": "node scripts/model-check.mjs",
     "dev:web": "vite --host 127.0.0.1",
     "prebuild": "node scripts/configure-peers.mjs",
@@ -31,6 +34,7 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.0.0",

@@ -45,6 +45,24 @@ async function configure(t, overrides = {}, changeManifest) {
   return { ...result, manifest, links, directory: path.join(root, "public") };
 }
 
+test("configured Social Helper distinguishes absence from a blocked preflight retry", async t => {
+  const result = await configure(t, origins);
+  assert.equal(result.status, 0);
+  const graph = JSON.parse(await readFile(path.join(result.directory, "social_helper.network.json"), "utf8"));
+  const { instructions, tools } = graph.tools.find(tool => tool.name === "social_helper");
+  assert(tools.includes("website_get_handoff_status"));
+  for (const [proof, disposition, condition] of [
+    ["absence", "requires_confirmation", "retryCondition"],
+    ["not_sent", "blocked", "alternativeCondition"],
+  ]) {
+    const rule = instructions.split(". ").filter(sentence => sentence.includes("proofKind=" + proof));
+    assert.equal(rule.length, 1, "Missing or ambiguous rule for " + proof);
+    assert(rule[0].includes("retryDisposition=" + disposition));
+    assert(rule[0].includes(condition));
+  }
+  assert.doesNotMatch(instructions, /requires_confirmation means verified absence or non-send/i);
+});
+
 test("hosted preview requires all peer origins", async t => {
   const result = await configure(t, { VERCEL: "1", VERCEL_ENV: "preview" });
   assert.notEqual(result.status, 0, "missing origins must fail before deployment");
@@ -129,6 +147,19 @@ test("release artifact check accepts the consistent static hosted contract", asy
   const directory = await staticFixture(t);
   assert.deepEqual((await verifyReleaseArtifacts(directory, { hosted: true })).origins,
     Object.values(origins));
+});
+
+test("release artifact check rejects the old two-action contract", async t => {
+  const directory = await staticFixture(t);
+  await editJson(directory, "agent-manifest.json", manifest => {
+    manifest.actions.agentTools = ["search_verified_opportunities", "get_handoff_status"];
+  });
+  await editJson(directory, "social_helper.network.json", graph => {
+    const removed = ["website_search_scout_signals", "website_search_live_opportunities"];
+    graph.tools = graph.tools.filter(tool => !removed.includes(tool.name));
+    for (const tool of graph.tools) if (tool.tools) tool.tools = tool.tools.filter(name => !removed.includes(name));
+  });
+  await assert.rejects(verifyReleaseArtifacts(directory, { hosted: true }), /missing the SocialBridge site actions/);
 });
 
 test("release artifact check rejects stale protocol and a missing runtime asset", async t => {

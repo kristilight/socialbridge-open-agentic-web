@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import {freshness} from "./lib/freshness.mjs";
 import { permitsPeer } from "./lib/peer-policy";
 import { allowed, exchange, intent, isPeerOperation, proposal, sessionFor, type DemoSession } from "./lib/peer-handoff";
 import { AgentActivity } from "./AgentActivity";
@@ -10,12 +11,13 @@ import { fetchPeerArtifacts } from "./lib/peer-network.mjs";
 import { searchOpportunities, type SearchMatch } from "./lib/opportunity-search.mjs";
 import { localizeOffer } from "./lib/localize";
 import ScoutPanel from "./ScoutPanel";
-import { scoutAction } from "./lib/scout";
-import { installRuntimeGuard } from "./lib/runtime-guard";
+import { scoutAction, searchScout } from "./lib/scout";
+import { createRuntimeGuard, installRuntimeGuard, type RuntimeEngine } from "./lib/runtime-guard";
 import LiveSearchPanel from "./LiveSearchPanel";
 import { liveSearchAction, liveTopics } from "./lib/live-search";
 
 const localAI = import.meta.env.DEV && import.meta.env.MODE === "local-ai";
+const directoryTransport = globalThis.fetch.bind(globalThis);
 type Language = "en" | "ru";
 type Scenario = "normal" | "lost-after-commit" | "lost-before-commit" | "no-verifier" | "provider-offline" | "agent-offline";
 type Offer = (typeof catalogData.opportunities)[number];
@@ -27,10 +29,10 @@ type BrowserActionRegistry = { register: (definition: { name: string; descriptio
 
 const messages = {
   en: {
-    saveOffer:"Save to plan", removeOffer:"Remove from plan", navDiscover: "Discover", navPlan: "My plan", navActivity: "Activity", search: "What are you looking for?", searchHint: "Try “free English classes in Vilnius”", searchGo: "Find options", greeting: "I found verified resources from official provider and Vilnius public-service pages. Confirm current availability and eligibility with each source.", profile: "Your preferences", profileSummary: "Vilnius · English · Adults 18+", edit: "Edit", matched: "Real opportunities and services", matchedHint: "Check the provider’s page for current openings and eligibility.", all: "All options", course: "Learning", support: "Support", volunteer: "Volunteer", source: "Source and eligibility", details: "View details", book: "Open official page", bookingBlocked: "View booking status", continueBooking: "Continue approved booking", simulation: "SIMULATED", verified: "OFFICIAL SOURCES", openSource: "Open source page", currentStatus: "Availability", testHandoff: "Run simulated handoff", updated: "Checked", quality: "Evidence quality", synthetic: "Official source", agentNetwork: "Simulated agent protocol", agentNetworkDesc: "These three independent demo sites show Open Agentic Web discovery. They are fictional and separate from the real-source directory.", agents: "agents connected", local: "Demo site not checked", verifyTitle: "OpenHandoff · operation safety", verifyHint: "A timeout is not proof of failure. Check the provider before any retry.", noOperations: "No booking operations yet.", secure: "Private by default", secureText: "No name, email or immigration details are needed. Your preferences stay in this browser.", walkthrough: "Demo scenario", walkthroughHint: "Choose a test path. Each run uses local synthetic records.", scenarioNormal: "Normal confirmation", scenarioCommitted: "Provider accepted · response lost", scenarioAbsent: "Timeout · provider confirms absence", scenarioNoVerify: "Timeout · provider cannot verify", scenarioOffline: "Provider unreachable before send", scenarioAgentOffline: "One partner agent unavailable", connect: "Test demo agent sites", connectHint: "Read-only public files · no personal data", consentTitle: "Contact three simulated agent sites?", consentText: "Check the destinations below before allowing this read-only lookup of fictional partners. It does not search for real opportunities; those are listed separately in the official-source directory.", consentAllow: "Run demo lookup", cancel: "Cancel", connected: "Demo sites checked", partial: "Some demo sites are unreachable. This does not affect the official-source directory.", bookingTitle: "Review this simulated booking", bookingText: "Only the synthetic opportunity ID, preferred session and an idempotency key would be sent to this simulated provider. A name and contact details are not requested.", bookingConfirm: "Confirm demo booking", bookingCancel: "Keep browsing", pending: "Preparing secure handoff…", unknown: "Result unknown · check before retry", verification: "Check provider record", safeRetry: "Retry same request safely", retryConsent: "Confirm safe retry", alt: "Find another provider", confirmed: "Verified booking", failed: "Could not reach provider", wait: "Provider unavailable", noVerification: "Verification unavailable. The outcome remains unknown. Do not retry.", absence: "Provider confirms no matching booking. A retry is now safe with the same idempotency key.", verifiedExisting: "Provider record matched the original idempotency key. No duplicate was created.", retrying: "Sending the approved same-key retry…", operationHistory: "Operation history", openHandoff: "OpenHandoff state machine", howItWorks: "A reusable browser-side reliability module that records consent, idempotency, provider evidence and recovery steps in IndexedDB.", runtime: "Open Agentic Web runtime", runtimeHint: "Official Neuro SAN browser runtime · bring your own provider key", runtimeConsent: "When you use the live chat, your chosen model provider receives the text you send. Check peer permissions before chatting. Persistent approvals can skip later prompts.", preferences: "Edit preferences", city: "City", age: "Age range", language: "Preferred language", goal: "Looking for", save: "Save preferences", adults: "18+", russian: "Russian", english: "English", sourceLine: "Official source", criteria: "Published criteria", confidence: "Source notes", sourceNotice: "Checked against the linked official page. Current schedules, intake and eligibility may change.", matches: "City and age appear to match; other requirements are unchecked", mayNotMatch: "Some basic profile checks do not match; review all criteria with the provider", ready: "Ready", sourceUnavailable: "Source unavailable", peerNetwork: "Public agent network", retryNeeded: "Verified no record", notSent: "Request not sent", openPanel: "Open", close: "Close", noNetwork: "Peer manifest or catalog did not pass validation.", newUpdate: "Directory snapshot", date: "18 Dec 2026", languageCourse: "Free English learning", socialHelp: "Local support and volunteering", planEmpty: "Save an opportunity to build a simple next-steps plan.", planOne: "Your next steps", planCopy: "A short plan, with each offer linked to its own source.", noPii: "Do not enter personal identifiers in agent requests.", simulationNotice: "The network below is simulated. Opportunity cards use official sources and do not submit applications.", chatLead: "Ask the open agent network", chatExpand: "Open agent chat", chatDesc: "The official browser runtime can call the published demo networks after your approval. Those peers are simulated. Opportunity cards use official sources. A model provider key is needed for live language-model turns.", noChatKey: "Add your own provider in model settings to start a real model conversation. The verified source directory works without a key.", demoSources: "Demo sources", role: "Agent role", connection: "Contact permission", eventLog: "Activity log", safeFallback: "Only offer an alternative after the first provider confirms no record, or proves the request was never sent.", copyId: "Copy operation ID", copied: "Copied", introPill: "VILNIUS · LITHUANIA", heroTitle: "Discover opportunities you didn't know existed.", heroSub: "Describe your goal. Compare learning, support and volunteering options against published conditions.", noPay: "Free resources listed", reviewed: "Dated source notes", network: "Official sources", handoff: "Handoff safety", sourcesCount: "official sources", selected: "Selected", dismiss: "Dismiss", empty: "No official-source records matched. Try a broader search or another category.", footer: "Opportunity cards link to public provider pages. The agent network and handoff records are clearly simulated.", queue: "Personal plan", started: "Prepared", awaiting: "Needs your confirmation", unknownState: "Result unknown", succeededState: "Verified complete", retryState: "Safe to continue", loading: "Checking independent sites…", profileNote: "These preferences stay in this browser and are not sent to providers.", checked: "Checked", facts: "Current status", sourceLink: "Open agent definition"
+    saveOffer:"Save to plan", removeOffer:"Remove from plan", navDiscover: "Discover", navPlan: "My plan", navActivity: "Activity", search: "What are you looking for?", searchHint: "Try “free English classes in Vilnius”", searchGo: "Find options", greeting: "I found verified resources from official provider and Vilnius public-service pages. Confirm current availability and eligibility with each source.", profile: "Your preferences", profileSummary: "Vilnius · English · Adults 18+", edit: "Edit", matched: "Real opportunities and services", matchedHint: "Check the provider’s page for current openings and eligibility.", all: "All options", course: "Learning", support: "Support", volunteer: "Volunteer", source: "Source and eligibility", details: "View details", book: "Open official page", bookingBlocked: "View booking status", continueBooking: "Continue approved booking", simulation: "SIMULATED", verified: "OFFICIAL SOURCES", openSource: "Open source page", currentStatus: "Availability", testHandoff: "Run simulated handoff", updated: "Checked", quality: "Evidence quality", synthetic: "Official source", agentNetwork: "Simulated agent protocol", agentNetworkDesc: "These three independent demo sites show Open Agentic Web discovery. They are fictional and separate from the real-source directory.", agents: "agents connected", local: "Demo site not checked", verifyTitle: "OpenHandoff · operation safety", verifyHint: "A timeout is not proof of failure. Check the provider before any retry.", noOperations: "No booking operations yet.", secure: "Private by default", secureText: "No name, email or immigration details are needed. Your preferences stay in this browser.", walkthrough: "Demo scenario", walkthroughHint: "Choose a test path. Each run uses local synthetic records.", scenarioNormal: "Normal confirmation", scenarioCommitted: "Provider accepted · response lost", scenarioAbsent: "Timeout · provider confirms absence", scenarioNoVerify: "Timeout · provider cannot verify", scenarioOffline: "Provider unreachable before send", scenarioAgentOffline: "One partner agent unavailable", connect: "Test demo agent sites", connectHint: "Read-only public files · no personal data", consentTitle: "Contact three simulated agent sites?", consentText: "Check the destinations below before allowing this read-only lookup of fictional partners. It does not search for real opportunities; those are listed separately in the official-source directory.", consentAllow: "Run demo lookup", cancel: "Cancel", connected: "Demo sites checked", partial: "Some demo sites are unreachable. This does not affect the official-source directory.", bookingTitle: "Review this simulated booking", bookingText: "Only the synthetic opportunity ID, preferred session and an idempotency key would be sent to this simulated provider. A name and contact details are not requested.", bookingConfirm: "Confirm demo booking", bookingCancel: "Keep browsing", pending: "Preparing secure handoff…", unknown: "Result unknown · check before retry", verification: "Check provider record", safeRetry: "Retry same request safely", retryConsent: "Confirm safe retry", alt: "Find another provider", confirmed: "Verified booking", failed: "Could not reach provider", wait: "Provider unavailable", noVerification: "Verification unavailable. The outcome remains unknown. Do not retry.", absence: "Provider confirms no matching booking. A retry is now safe with the same idempotency key.", verifiedExisting: "Provider record matched the original idempotency key. No duplicate was created.", retrying: "Sending the approved same-key retry…", operationHistory: "Operation history", openHandoff: "OpenHandoff state machine", howItWorks: "A reusable browser-side reliability module that records consent, idempotency, provider evidence and recovery steps in IndexedDB.", runtime: "Open Agentic Web runtime", runtimeHint: "Official Neuro SAN browser runtime · bring your own provider key", runtimeConsent: "When you use the live chat, your chosen model provider receives the text you send. Check peer permissions before chatting. Persistent approvals can skip later prompts.", preferences: "Edit preferences", city: "City", age: "Age range", language: "Preferred language", goal: "Looking for", save: "Save preferences", adults: "18+", russian: "Russian", english: "English", sourceLine: "Official source", criteria: "Published criteria", confidence: "Source notes", sourceNotice: "Checked against the linked official page. Current schedules, intake and eligibility may change.", matches: "City and age appear to match; other requirements are unchecked", mayNotMatch: "Some basic profile checks do not match; review all criteria with the provider", ready: "Ready", sourceUnavailable: "Source unavailable", peerNetwork: "Public agent network", retryNeeded: "Verified no record", notSent: "Request not sent", openPanel: "Open", close: "Close", noNetwork: "Peer manifest or catalog did not pass validation.", newUpdate: "Directory snapshot", date: "18 Dec 2026", languageCourse: "Free English learning", socialHelp: "Local support and volunteering", planEmpty: "Save an opportunity to build a simple next-steps plan.", planOne: "Your next steps", planCopy: "A short plan, with each offer linked to its own source.", noPii: "Do not enter personal identifiers in agent requests.", simulationNotice: "The network below is simulated. Opportunity cards use official sources and do not submit applications.", chatLead: "Ask the open agent network", chatExpand: "Open agent chat", chatDesc: "The official browser runtime can call the published demo networks after your approval. Those peers are simulated. Opportunity cards use official sources. A model provider key is needed for live language-model turns.", noChatKey: "Add your own provider in model settings to start a real model conversation. The verified source directory works without a key.", demoSources: "Demo sources", role: "Agent role", connection: "Contact permission", eventLog: "Activity log", safeFallback: "Only offer an alternative after the first provider confirms no record, or proves the request was never sent.", copyId: "Copy operation ID", copied: "Copied", introPill: "LOCAL DIRECTORY · LITHUANIA", heroTitle: "Discover opportunities you didn't know existed.", heroSub: "Describe your goal. Compare learning, support and volunteering options against published conditions.", noPay: "Free resources listed", reviewed: "Dated source notes", network: "Official sources", handoff: "Handoff safety", sourcesCount: "official sources", selected: "Selected", dismiss: "Dismiss", empty: "No official-source records matched. Try a broader search or another category.", footer: "Opportunity cards link to public provider pages. The agent network and handoff records are clearly simulated.", queue: "Personal plan", started: "Prepared", awaiting: "Needs your confirmation", unknownState: "Result unknown", succeededState: "Verified complete", retryState: "Safe to continue", loading: "Checking independent sites…", profileNote: "These preferences stay in this browser and are not sent to providers.", checked: "Checked", facts: "Current status", sourceLink: "Open agent definition"
   },
   ru: {
-    saveOffer:"В план", removeOffer:"Убрать из плана", navDiscover: "Возможности", navPlan: "Мой план", navActivity: "Действия", search: "Что вы ищете?", searchHint: "Например: бесплатные курсы английского в Вильнюсе", searchGo: "Найти варианты", greeting: "Нашлись реальные ресурсы на официальных сайтах организаций и служб Вильнюса. Проверьте у источника актуальность набора и условия участия.", profile: "Ваши предпочтения", profileSummary: "Вильнюс · английский · 18+", edit: "Изменить", matched: "Реальные возможности и услуги", matchedHint: "Уточните набор и условия участия на сайте организации.", all: "Все варианты", course: "Обучение", support: "Поддержка", volunteer: "Волонтёрство", source: "Источник и условия", details: "Подробнее", book: "Открыть сайт организации", bookingBlocked: "Статус записи", continueBooking: "Продолжить запись", simulation: "СИМУЛЯЦИЯ", verified: "ОФИЦИАЛЬНЫЕ ИСТОЧНИКИ", openSource: "Открыть источник", currentStatus: "Актуальность", testHandoff: "Запустить симуляцию OpenHandoff", updated: "Проверено", quality: "Надёжность данных", synthetic: "Официальный источник", agentNetwork: "Симуляция протокола агентов", agentNetworkDesc: "Эти три независимых демо-сайта показывают обнаружение агентов Open Agentic Web. Это вымышленные сайты, отдельно от реального каталога.", agents: "агента подключены", local: "Демо-сайт не проверен", verifyTitle: "OpenHandoff · защита операций", verifyHint: "Тайм-аут не доказывает, что действие не выполнено. Перед повтором проверьте статус у поставщика.", noOperations: "Операций записи пока нет.", secure: "Данные остаются у вас", secureText: "Имя, почта и данные об иммиграционном статусе не нужны. Предпочтения остаются в этом браузере.", walkthrough: "Сценарий демо", walkthroughHint: "Выберите тестовый путь. Все записи локальные и синтетические.", scenarioNormal: "Обычное подтверждение", scenarioCommitted: "Поставщик принял · ответ потерян", scenarioAbsent: "Тайм-аут · отсутствие записи подтверждено", scenarioNoVerify: "Тайм-аут · поставщик не может проверить", scenarioOffline: "Поставщик недоступен до отправки", scenarioAgentOffline: "Один агент недоступен", connect: "Проверить демо-агентов", connectHint: "Только чтение публичных файлов · без личных данных", consentTitle: "Подключиться к трём симулированным агентам?", consentText: "Это техническое демо только для чтения на вымышленных сайтах-партнёрах. Оно не ищет реальные возможности: они отдельно перечислены в каталоге официальных источников.", consentAllow: "Запустить демо-поиск", cancel: "Отмена", connected: "Демо-сайты проверены", partial: "Некоторые демо-сайты недоступны. На каталог официальных источников это не влияет.", bookingTitle: "Проверьте запись в демо", bookingText: "Симулированному поставщику передаются только ID предложения, желаемое время и код защиты от повторной записи. Имя и контакты не запрашиваются.", bookingConfirm: "Подтвердить запись в демо", bookingCancel: "Отменить и вернуться к вариантам", pending: "Готовим безопасную передачу…", unknown: "Результат неизвестен · сначала проверка", verification: "Проверить запись у поставщика", safeRetry: "Безопасно повторить тот же запрос", retryConsent: "Подтвердить безопасный повтор", alt: "Другой поставщик", confirmed: "Запись подтверждена проверкой", failed: "Не удалось связаться с поставщиком", wait: "Поставщик недоступен", noVerification: "Проверка недоступна. Результат неизвестен. Не повторяйте запрос.", absence: "Поставщик подтвердил отсутствие записи. Теперь безопасно повторить запрос с тем же ключом идемпотентности.", verifiedExisting: "Запись найдена по исходному ключу идемпотентности. Дубликат не создан.", retrying: "Отправляем разрешённый повтор с тем же ключом…", operationHistory: "История операций", openHandoff: "Автомат состояний OpenHandoff", howItWorks: "Переиспользуемый браузерный модуль надёжности: хранит согласие, ключи идемпотентности, подтверждения поставщика и шаги восстановления в IndexedDB.", runtime: "Runtime Open Agentic Web", runtimeHint: "Официальный браузерный runtime Neuro SAN · используйте свой ключ модели", runtimeConsent: "При использовании live-чата выбранный вами поставщик модели получит отправленный текст. Проверьте разрешения партнёров. При постоянном разрешении повторного запроса может не быть.", preferences: "Настройки", city: "Город", age: "Возраст", language: "Язык общения", goal: "Что ищете", save: "Сохранить", adults: "18+", russian: "Русский", english: "Английский", sourceLine: "Официальный источник", criteria: "Опубликованные условия", confidence: "Примечание к источнику", sourceNotice: "Проверено по указанной официальной странице. Расписание, набор и условия могут измениться.", matches: "Город и возраст предварительно подходят; прочие условия не проверены", mayNotMatch: "Некоторые базовые условия не совпадают; проверьте все требования у поставщика", ready: "Доступен", sourceUnavailable: "Источник недоступен", peerNetwork: "Публичная сеть агента", retryNeeded: "Отсутствие записи проверено", notSent: "Запрос не отправлен", openPanel: "Открыть", close: "Закрыть", noNetwork: "Манифест агента или каталог не прошёл проверку.", newUpdate: "Снимок каталога", date: "18 дек. 2026", languageCourse: "Бесплатное обучение английскому", socialHelp: "Местная поддержка и волонтёрство", planEmpty: "Сохраните вариант, чтобы собрать план следующих шагов.", planOne: "Ваши следующие шаги", planCopy: "Краткий план с прямыми ссылками на источники предложений.", noPii: "Не вводите личные данные в запросы агентам.", simulationNotice: "Сеть ниже симулирована. Карточки возможностей ведут на официальные источники и не отправляют заявки.", chatLead: "Открытый агентный интернет", chatExpand: "Открыть чат с агентом", chatDesc: "Официальный браузерный runtime может обращаться к опубликованным демо-сетям после вашего согласия. Эти агенты симулированы. Карточки возможностей основаны на официальных источниках. Для live-ответов языковой модели нужен собственный ключ.", noChatKey: "Чтобы начать разговор с языковой моделью, добавьте собственный ключ в настройках. Каталог проверенных источников работает без ключа.", demoSources: "Источники демо", role: "Роль агента", connection: "Разрешение на подключение", eventLog: "Журнал действий", safeFallback: "Предлагайте альтернативу только после того, как первый поставщик подтвердил отсутствие записи или доказано, что запрос не отправлялся.", copyId: "Скопировать ID операции", copied: "Скопировано", introPill: "ВИЛЬНЮС · ЛИТВА", heroTitle: "Откройте возможности, о которых вы не знали.", heroSub: "Опишите цель. Сравните условия обучения, получения помощи и волонтёрства по данным организаций.", noPay: "Есть бесплатные ресурсы", reviewed: "Дата проверки указана", network: "Официальные источники", handoff: "Защита передачи", sourcesCount: "официальных источников", selected: "Выбрано", dismiss: "Закрыть", empty: "В официальном каталоге нет совпадений. Попробуйте более общий запрос или другую категорию.", footer: "Карточки ведут на публичные страницы организаций. Сеть агентов и записи операций явно симулируются.", queue: "Мой план", started: "Старт", awaiting: "Ждёт вашего согласия", unknownState: "Результат неизвестен", succeededState: "Успешно проверено", retryState: "Можно безопасно продолжить", loading: "Проверяем независимые сайты…", profileNote: "Предпочтения хранятся в браузере и не отправляются поставщикам.", checked: "Проверено", facts: "Актуальность", sourceLink: "Открыть определение агента"
+    saveOffer:"В план", removeOffer:"Убрать из плана", navDiscover: "Возможности", navPlan: "Мой план", navActivity: "Действия", search: "Что вы ищете?", searchHint: "Например: бесплатные курсы английского в Вильнюсе", searchGo: "Найти варианты", greeting: "Нашлись реальные ресурсы на официальных сайтах организаций и служб Вильнюса. Проверьте у источника актуальность набора и условия участия.", profile: "Ваши предпочтения", profileSummary: "Вильнюс · английский · 18+", edit: "Изменить", matched: "Реальные возможности и услуги", matchedHint: "Уточните набор и условия участия на сайте организации.", all: "Все варианты", course: "Обучение", support: "Поддержка", volunteer: "Волонтёрство", source: "Источник и условия", details: "Подробнее", book: "Открыть сайт организации", bookingBlocked: "Статус записи", continueBooking: "Продолжить запись", simulation: "СИМУЛЯЦИЯ", verified: "ОФИЦИАЛЬНЫЕ ИСТОЧНИКИ", openSource: "Открыть источник", currentStatus: "Актуальность", testHandoff: "Запустить симуляцию OpenHandoff", updated: "Проверено", quality: "Надёжность данных", synthetic: "Официальный источник", agentNetwork: "Симуляция протокола агентов", agentNetworkDesc: "Эти три независимых демо-сайта показывают обнаружение агентов Open Agentic Web. Это вымышленные сайты, отдельно от реального каталога.", agents: "агента подключены", local: "Демо-сайт не проверен", verifyTitle: "OpenHandoff · защита операций", verifyHint: "Тайм-аут не доказывает, что действие не выполнено. Перед повтором проверьте статус у поставщика.", noOperations: "Операций записи пока нет.", secure: "Данные остаются у вас", secureText: "Имя, почта и данные об иммиграционном статусе не нужны. Предпочтения остаются в этом браузере.", walkthrough: "Сценарий демо", walkthroughHint: "Выберите тестовый путь. Все записи локальные и синтетические.", scenarioNormal: "Обычное подтверждение", scenarioCommitted: "Поставщик принял · ответ потерян", scenarioAbsent: "Тайм-аут · отсутствие записи подтверждено", scenarioNoVerify: "Тайм-аут · поставщик не может проверить", scenarioOffline: "Поставщик недоступен до отправки", scenarioAgentOffline: "Один агент недоступен", connect: "Проверить демо-агентов", connectHint: "Только чтение публичных файлов · без личных данных", consentTitle: "Подключиться к трём симулированным агентам?", consentText: "Это техническое демо только для чтения на вымышленных сайтах-партнёрах. Оно не ищет реальные возможности: они отдельно перечислены в каталоге официальных источников.", consentAllow: "Запустить демо-поиск", cancel: "Отмена", connected: "Демо-сайты проверены", partial: "Некоторые демо-сайты недоступны. На каталог официальных источников это не влияет.", bookingTitle: "Проверьте запись в демо", bookingText: "Симулированному поставщику передаются только ID предложения, желаемое время и код защиты от повторной записи. Имя и контакты не запрашиваются.", bookingConfirm: "Подтвердить запись в демо", bookingCancel: "Отменить и вернуться к вариантам", pending: "Готовим безопасную передачу…", unknown: "Результат неизвестен · сначала проверка", verification: "Проверить запись у поставщика", safeRetry: "Безопасно повторить тот же запрос", retryConsent: "Подтвердить безопасный повтор", alt: "Другой поставщик", confirmed: "Запись подтверждена проверкой", failed: "Не удалось связаться с поставщиком", wait: "Поставщик недоступен", noVerification: "Проверка недоступна. Результат неизвестен. Не повторяйте запрос.", absence: "Поставщик подтвердил отсутствие записи. Теперь безопасно повторить запрос с тем же ключом идемпотентности.", verifiedExisting: "Запись найдена по исходному ключу идемпотентности. Дубликат не создан.", retrying: "Отправляем разрешённый повтор с тем же ключом…", operationHistory: "История операций", openHandoff: "Автомат состояний OpenHandoff", howItWorks: "Переиспользуемый браузерный модуль надёжности: хранит согласие, ключи идемпотентности, подтверждения поставщика и шаги восстановления в IndexedDB.", runtime: "Runtime Open Agentic Web", runtimeHint: "Официальный браузерный runtime Neuro SAN · используйте свой ключ модели", runtimeConsent: "При использовании live-чата выбранный вами поставщик модели получит отправленный текст. Проверьте разрешения партнёров. При постоянном разрешении повторного запроса может не быть.", preferences: "Настройки", city: "Город", age: "Возраст", language: "Язык общения", goal: "Что ищете", save: "Сохранить", adults: "18+", russian: "Русский", english: "Английский", sourceLine: "Официальный источник", criteria: "Опубликованные условия", confidence: "Примечание к источнику", sourceNotice: "Проверено по указанной официальной странице. Расписание, набор и условия могут измениться.", matches: "Город и возраст предварительно подходят; прочие условия не проверены", mayNotMatch: "Некоторые базовые условия не совпадают; проверьте все требования у поставщика", ready: "Доступен", sourceUnavailable: "Источник недоступен", peerNetwork: "Публичная сеть агента", retryNeeded: "Отсутствие записи проверено", notSent: "Запрос не отправлен", openPanel: "Открыть", close: "Закрыть", noNetwork: "Манифест агента или каталог не прошёл проверку.", newUpdate: "Снимок каталога", date: "18 дек. 2026", languageCourse: "Бесплатное обучение английскому", socialHelp: "Местная поддержка и волонтёрство", planEmpty: "Сохраните вариант, чтобы собрать план следующих шагов.", planOne: "Ваши следующие шаги", planCopy: "Краткий план с прямыми ссылками на источники предложений.", noPii: "Не вводите личные данные в запросы агентам.", simulationNotice: "Сеть ниже симулирована. Карточки возможностей ведут на официальные источники и не отправляют заявки.", chatLead: "Открытый агентный интернет", chatExpand: "Открыть чат с агентом", chatDesc: "Официальный браузерный runtime может обращаться к опубликованным демо-сетям после вашего согласия. Эти агенты симулированы. Карточки возможностей основаны на официальных источниках. Для live-ответов языковой модели нужен собственный ключ.", noChatKey: "Чтобы начать разговор с языковой моделью, добавьте собственный ключ в настройках. Каталог проверенных источников работает без ключа.", demoSources: "Источники демо", role: "Роль агента", connection: "Разрешение на подключение", eventLog: "Журнал действий", safeFallback: "Предлагайте альтернативу только после того, как первый поставщик подтвердил отсутствие записи или доказано, что запрос не отправлялся.", copyId: "Скопировать ID операции", copied: "Скопировано", introPill: "МЕСТНЫЙ КАТАЛОГ · ЛИТВА", heroTitle: "Откройте возможности, о которых вы не знали.", heroSub: "Опишите цель. Сравните условия обучения, получения помощи и волонтёрства по данным организаций.", noPay: "Есть бесплатные ресурсы", reviewed: "Дата проверки указана", network: "Официальные источники", handoff: "Защита передачи", sourcesCount: "официальных источников", selected: "Выбрано", dismiss: "Закрыть", empty: "В официальном каталоге нет совпадений. Попробуйте более общий запрос или другую категорию.", footer: "Карточки ведут на публичные страницы организаций. Сеть агентов и записи операций явно симулируются.", queue: "Мой план", started: "Старт", awaiting: "Ждёт вашего согласия", unknownState: "Результат неизвестен", succeededState: "Успешно проверено", retryState: "Можно безопасно продолжить", loading: "Проверяем независимые сайты…", profileNote: "Предпочтения хранятся в браузере и не отправляются поставщикам.", checked: "Проверено", facts: "Актуальность", sourceLink: "Открыть определение агента"
   },
 } as const;
 
@@ -69,10 +71,13 @@ function registerAgentActions(actions: BrowserActionRegistry, report: (receipt: 
   });
   actions.register({
     name: "search_scout_signals",
-    description: "Search the dated evidence trail for real published services and future leads. Distinguish act, watch, and clarify. Never infer free access or open registration from funding or procurement.",
+    description: "Search dated Scout evidence once per query. Answer directly from the first receipt. Never repeat the same lookup. Use projectId, intake, checkedAt and evidence URLs when present. Distinguish act, watch and clarify. Never infer free access or open intake from funding.",
     inputSchema: { type: "object", properties: {
       query: {type:"string",maxLength:300},
       group: {type:"string",enum:["all","act","watch","clarify"]},
+      interest: {type:"string",enum:["all","learning","support","volunteering"],default:"all",
+        description:"Use all unless the user explicitly requests a category. Never infer a category from a name or location."},
+      city: {type:"string",minLength:1,maxLength:80},
       language: {type:"string",enum:["en","ru"]},
     }, additionalProperties: false },
     effect: "read", availability: "local-only",
@@ -83,7 +88,7 @@ function registerAgentActions(actions: BrowserActionRegistry, report: (receipt: 
         title:row.title, url:row.evidence.at(-1)!.url, checkedAt:row.checkedAt, reviewBy:row.reviewBy
       }))});
       // Keep maintenance dates out of the model's answer about past checks.
-      return {...result, results:result.results.map(({reviewBy: _reviewBy, ...row})=>row)};
+      return {...result, results:result.results.map(({reviewBy: _reviewBy, keywords: _keywords, ...row})=>row)};
     },
   });
   actions.register({
@@ -91,7 +96,7 @@ function registerAgentActions(actions: BrowserActionRegistry, report: (receipt: 
     description: "Search the dated local directory. Include the request in query to compare price, subject, level and format. Keep alternatives and unknown conditions separate. No live vacancy or eligibility information.",
     inputSchema: { type: "object", properties: {
       city: {type:"string", minLength:1, maxLength:80},
-      query: {type:"string",maxLength:300,description:"Non-identifying request in English or Russian"},
+      query: {type:"string",maxLength:300,description:"Non-identifying English, Russian or Lithuanian search terms. Preserve exclusions and preferences."},
       language: {type:"string",enum:["en","ru"]},
       interest: {type:"string",enum:["all","learning","support","volunteering"]},
     }, required: ["city","interest"], additionalProperties: false },
@@ -106,20 +111,16 @@ function registerAgentActions(actions: BrowserActionRegistry, report: (receipt: 
         title:row.title,url:row.sourceUrl,checkedAt:row.checkedAt
       }))});
       return {liveWebSearch:false, simulated:false, notice:catalogData.notice, updatedAt:catalogData.updatedAt,
-        summary, results:results.map(({id,title,provider,place,schedule,cost,language,criteria,confidence,source,sourceUrl,checkedAt,availability,status,enrollment,match,matchLabel,matchReason})=>
-          ({id,title,provider,place,schedule,cost,language,criteria,confidence,source,sourceUrl,checkedAt,availability,status,enrollment,match,matchLabel,matchReason}))};
+        summary, results:results.map(({id,title,provider,place,schedule,cost,language,criteria,confidence,source,sourceUrl,checkedAt,availability,status,enrollment,match,matchLabel,matchReason,reviewDue})=>
+          ({id,title,provider,place,schedule,cost,language,criteria,confidence,source,sourceUrl,checkedAt,availability,status,enrollment,match,matchLabel,matchReason,...(reviewDue ? {reviewDue:true} : {})}))};
     },
   });
   actions.register({
     name: "get_handoff_status",
-    description: "Reads the user's locally stored SocialBridge demo handoff states and evidence. It does not change, retry or verify an operation.",
+    description: "Reads current locally stored SocialBridge demo handoff states and evidence. Copy each operation's state, attempts and retryDisposition fields. Its id is an identifier, not an idempotency key or status. Missing or unavailable records never prove an earlier submission was not sent. It does not change, retry or verify an operation.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     effect: "read", availability: "local-only",
-    execute: () => {
-      const dataset = (window as WindowWithBridge).socialBridgeDataset;
-      if (!dataset) throw new Error("The local operation ledger is not ready.");
-      return { simulated: true, operations: dataset.operations.map((operation) => ({ id: operation.id, provider: operation.provider, serviceId: operation.serviceId, state: operation.state, attempts: operation.attempts, updatedAt: operation.updatedAt, evidence: operation.proof?.evidence })) };
-    },
+    execute: (_args, context) => readHandoffStatus(context?.signal),
   });
 }
 
@@ -132,6 +133,35 @@ function checkLegacyJournal() {
   const rows = JSON.parse(raw);
   if (!Array.isArray(rows) || rows.length) throw Error("Legacy journal needs reconciliation");
 }
+async function readHandoffStatus(signal?: AbortSignal) {
+  try {
+    return await navigator.locks.request(demoLock, { mode: "shared", signal }, async () => {
+      checkLegacyJournal();
+      // Use a fresh ledger instance: a previous cache may survive storage loss or another tab's changes.
+      const snapshot = new OperationLedger(createIndexedDbStorage());
+      await snapshot.ready();
+      signal?.throwIfAborted();
+      const operations = snapshot.all();
+      if (operations.some(op => op.state === "retryable" && (!snapshot.safeToRetry(op.id) ||
+          (op.proof?.kind !== "not_sent" && evidence(op).kind !== "absence")))) {
+        throw new Error("Recorded retry evidence is no longer available.");
+      }
+      return {
+        simulated: true,
+        notice: "Local records only. Missing records do not establish non-submission. Unknown outcomes block retry or recipient changes. Report only fields present on each operation. Omit missing fields. Never guess or display the idempotency key. This read does not authorize or verify a submission.",
+        operations: operations.map(({ id, provider, serviceId, state, attempts, updatedAt, proof }) => ({
+          state, attempts, retryDisposition: state === "retryable" && proof?.kind === "absence" ? "requires_confirmation" : "blocked",
+          ...(state === "retryable" && proof?.kind === "absence" ? { retryCondition: "Fresh human consent and the same original idempotency key, after UI revalidation." } : {}),
+          ...(state === "retryable" && proof?.kind === "not_sent" ? { alternativeCondition: "A separately confirmed new operation and key for an alternate recipient, after UI revalidation." } : {}),
+          id, provider, serviceId, updatedAt,
+          ...(proof ? { proofKind: proof.kind, evidence: proof.evidence } : {}),
+        })),
+      };
+    });
+  } catch {
+    throw new Error("Local handoff status unavailable. The outcome is unknown; do not retry or change the recipient until the original operation is verified.");
+  }
+}
 function safePreference(key: string, fallback: string) { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } }
 function shortId(value: string) { return value ? value.slice(0, 8).toUpperCase() : "—"; }
 function stateLabel(state: Operation["state"], t: (key: keyof (typeof messages)["en"]) => string) { return ({ awaiting_confirmation: t("awaiting"), in_progress: t("pending"), outcome_unknown: t("unknownState"), verifying: t("verification"), retryable: t("retryState"), succeeded: t("succeededState"), failed: t("failed") } as Record<string, string>)[state] || state; }
@@ -141,7 +171,7 @@ export default function App() {
   const t = (key: keyof (typeof messages)["en"]) => language === "en" ? messages.en[key] : (messages.ru[key as keyof typeof messages.ru] ?? messages.en[key]);
   const [scenario, setScenario] = useState<Scenario>("normal");
   const [activeTab, setActiveTab] = useState<"discover" | "plan" | "activity" | "scout">("discover");
-  const scoutLabel = language === "ru" ? "Разведка" : "Scout";
+  const scoutLabel = "Scout";
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [city, setCity] = useState(() => safePreference("socialbridge:city", "Vilnius"));
@@ -192,6 +222,16 @@ export default function App() {
     );
   }
   const selectedOperation = reviewed;
+  const unresolved = operations.find(op=>op.state==="outcome_unknown");
+  function showOperation(id:string) {
+    setActiveOperationId(id);
+    setHandoffOpen(true);
+    requestAnimationFrame(()=>{
+      const heading=document.querySelector<HTMLButtonElement>(".operation-card .rail-heading");
+      heading?.focus({preventScroll:true});
+      heading?.scrollIntoView({block:"start"});
+    });
+  }
   const pendingDemo = findDemoOperation(simulationOffer)?.state === "outcome_unknown";
   const suggestedOperation=suggestion && operations.find(op=>op.serviceId===suggestion.serviceId || op.provider===suggestion.provider);
 
@@ -237,12 +277,13 @@ export default function App() {
     let cancelled = false;
     void (async () => {
       try {
-        await installRuntimeGuard(localAI);
+        const protectEngine = await installRuntimeGuard(localAI);
         const runtimeUrl = `${window.location.origin}/runtime/index.js`;
-        const { boot } = await import(/* @vite-ignore */ runtimeUrl) as { boot: (root: string, options: Record<string, unknown>) => Promise<{ engine: unknown; trace:EventTarget; actions: BrowserActionRegistry }> };
+        const { boot } = await import(/* @vite-ignore */ runtimeUrl) as { boot: (root: string, options: Record<string, unknown>) => Promise<{ engine: RuntimeEngine; trace:EventTarget; actions: BrowserActionRegistry }> };
         if (cancelled) return;
         const localOptions = localAI ? {router:"http://127.0.0.1:18089/v1", model:"Qwen3-1.7B-Q8_0", byokKey:"local-only"} : {};
         const session = await boot("#agent-runtime-chat", { ...localOptions, originUrl: `${window.location.origin}/`, sandboxWorkerUrl: `${window.location.origin}/runtime/sandbox-worker.js` });
+        protectEngine(session.engine);
         registerAgentActions(session.actions,setSourceReceipt);
         if(localAI) session.trace.addEventListener("event",event=>{
           const e=(event as CustomEvent).detail;
@@ -262,8 +303,37 @@ export default function App() {
   }, [runtimeOpen, chatStarted, language]);
 
   const {results:filteredOffers,summary} = discover(offers,query,filter,city,language);
-  const exactCount = filteredOffers.filter(item=>item.match==="exact" && item.enrollment!=="CLOSED").length;
+  const scoutCount = activeTab==="discover" && query.trim() ? searchScout(query,"all",language,filter,city).length : 0;
   const [submitted,setSubmitted]=useState(false);
+  const planOrigin = useRef<HTMLButtonElement | null>(null);
+  function returnToDirectory() {
+    setActiveTab("discover");
+    const origin = planOrigin.current;
+    planOrigin.current = null;
+    requestAnimationFrame(() => {
+      const target = origin?.isConnected ? origin : document.getElementById(query.trim() || submitted ? "results" : "search-input");
+      target?.focus({preventScroll:true});
+      target?.scrollIntoView({block:origin?.isConnected ? "center" : "start"});
+    });
+  }
+  function showScout() {
+    planOrigin.current = null;
+    setActiveTab("scout");
+    requestAnimationFrame(()=>document.getElementById("scout-title")?.focus());
+  }
+  const matchGroups = new Map<string, {label:string; count:number; id:string}>();
+  if (query.trim()) for (const item of filteredOffers) {
+    const separateIntake = item.enrollment==="UPCOMING" || item.enrollment==="CLOSED";
+    const key = separateIntake ? item.enrollment : item.match;
+    const group = matchGroups.get(key);
+    if (group) group.count++;
+    else matchGroups.set(key, {
+      label: item.enrollment==="UPCOMING" ? (language==="ru"?"Скоро":"Upcoming")
+        : item.enrollment==="CLOSED" ? (language==="ru"?"Набор закрыт":"Closed") : item.matchLabel,
+      count:1, id:item.id
+    });
+  }
+  const exactCount = filteredOffers.filter(item=>item.match==="exact" && item.enrollment!=="CLOSED").length;
   useEffect(()=>{ document.documentElement.lang=language; },[language]);
   const researchDate = new Intl.DateTimeFormat(language === "ru" ? "ru-RU" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(catalogData.updatedAt));
 
@@ -303,12 +373,20 @@ export default function App() {
         setShowConsent(true);
         return;
       }
+      const readPeer = createRuntimeGuard(directoryTransport, location.origin, peerEntries.map(([,value]) => {
+        const url = new URL(value);
+        return { origin: url.origin, name: url.pathname.slice(1) };
+      }), false, async peer => {
+        const current = await readDestinations(signal);
+        if (!current.some(([,value]) => value === `${peer.origin}/${peer.name}`)) throw Error("Unapproved destination");
+        signal.throwIfAborted();
+      });
       const outcomes = await Promise.all(peerEntries.map(async ([key, networkUrl],index) => {
         const url = new URL(networkUrl);
         const networkName = url.pathname.split("/").filter(Boolean).at(-1) || "";
         try {
           if (scenario === "agent-offline" && key === "support_partner") throw new Error("Simulated partner outage");
-          const peer = await fetchPeerArtifacts({ url: networkUrl, signal, allowlistedOrigins: [new URL(preview[index]).origin] });
+          const peer = await fetchPeerArtifacts({ url: networkUrl, signal, allowlistedOrigins: [new URL(preview[index]).origin], fetchImpl: readPeer });
           addActivity(`Read fictional demo manifest and synthetic catalog from ${peer.origin}; credentials omitted. Results are excluded from the official-source directory.`);
           return { peer: { key, organization: peer.organization, origin: peer.origin, networkName: peer.networkName, state: "connected" as const } };
         } catch (error) {
@@ -334,17 +412,21 @@ export default function App() {
   function runCatalogSearch() {
     addActivity(language==="ru" ? "Выполнен поиск по каталогу." : "Searched the public directory locally.");
     setSubmitted(true);
-    document.querySelector<HTMLElement>("#results")?.focus();
+    requestAnimationFrame(() => {
+      const heading = document.getElementById("results");
+      heading?.focus({preventScroll:true});
+      heading?.closest(".directory-layout")?.scrollIntoView({block:"start"});
+    });
   }
   function startLookup() {
     lookup.current?.abort();
     const controller = new AbortController();
     lookup.current = controller;
     setPreview([]);
-    setShowConsent(true);
+    setShowConsent(false);
     const signal = AbortSignal.any([controller.signal,AbortSignal.timeout(6000)]);
     void readDestinations(signal).then(entries=>{
-      if(!signal.aborted) setPreview(entries.map(([,url])=>url));
+      if(!signal.aborted) { setPreview(entries.map(([,url])=>url)); setShowConsent(true); }
     }).catch(()=>{
       if(!controller.signal.aborted){ setShowConsent(false); setMessage(t("noNetwork")); }
     });
@@ -363,7 +445,7 @@ export default function App() {
     const existing = findDemoOperation(offer);
     setSelectedOffer(offer);
     if (existing && (existing.proof?.kind==="not_sent" || !["awaiting_confirmation", "retryable"].includes(existing.state))) {
-      setActiveOperationId(existing.id); setHandoffOpen(true); document.querySelector(".operation-card")?.scrollIntoView(); return;
+      showOperation(existing.id); return;
     }
     setReviewed(existing); setActiveOperationId(existing?.id || ""); setShowBooking(true);
   }
@@ -548,26 +630,29 @@ export default function App() {
     <div className="app-shell">
       <a className="skip-link" href="#main">{language==="ru"?"К содержанию":"Skip to content"}</a>
       <header className="masthead">
-        <a className="brand" href="#main" onClick={()=>setActiveTab("discover")}><img src="/bridge-mark.svg" width="38" height="38" alt=""/>SocialBridge</a>
+        <a className="brand" href="#main" onClick={()=>{planOrigin.current=null;setActiveTab("discover")}}><img src="/bridge-mark.svg" width="38" height="38" alt=""/>SocialBridge</a>
         <nav className="side-nav" aria-label={language==="ru"?"Разделы":"Sections"}>
-          <button className={activeTab === "discover" ? "active" : ""} aria-current={activeTab==="discover"?"page":undefined} onClick={() => setActiveTab("discover")}><span className="nav-icon"><Icon name="sparkle"/></span>{t("navDiscover")}</button>
+          <button className={activeTab === "discover" ? "active" : ""} aria-current={activeTab==="discover"?"page":undefined} onClick={returnToDirectory}><span className="nav-icon"><Icon name="sparkle"/></span>{t("navDiscover")}</button>
           <button className={activeTab === "plan" ? "active" : ""} aria-current={activeTab==="plan"?"page":undefined} onClick={() => setActiveTab("plan")}><span className="nav-icon"><Icon name="book"/></span>{t("navPlan")}<span className="nav-count">{saved.length}</span></button>
           <button className={activeTab === "activity" ? "active" : ""} aria-current={activeTab==="activity"?"page":undefined} onClick={() => setActiveTab("activity")}><span className="nav-icon"><Icon name="clock"/></span>{t("navActivity")}</button>
-          <button className={activeTab === "scout" ? "active" : ""} aria-current={activeTab === "scout" ? "page" : undefined} onClick={() => setActiveTab("scout")}><span className="nav-icon"><Icon name="globe"/></span>{scoutLabel}</button>
+          <button className={activeTab === "scout" ? "active" : ""} aria-current={activeTab === "scout" ? "page" : undefined} onClick={showScout}><span className="nav-icon"><Icon name="globe"/></span>{scoutLabel}</button>
         </nav>
         <div className="topbar-actions"><button className="language-switch" onClick={() => setLanguage(language === "en" ? "ru" : "en")} title={language==="en"?"Switch language":"Сменить язык"}>{language === "en" ? "EN · RU" : "RU · EN"}</button><button className="profile-button" title={t("profile")} onClick={editProfile}><span className="avatar small" aria-hidden="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span className="profile-label">{t("profile")}</span></button></div>
       </header>
       <div className="main-column" data-tab={activeTab}>
         <main id="main" className="content">
           {activeTab==="discover" ? <>
+            {unresolved && <button className="resume-demo" onClick={()=>showOperation(unresolved.id)}>
+              {language==="ru"?"Исход симуляции неизвестен · Открыть операцию":"Simulation outcome unknown · Review operation"} {shortId(unresolved.id)} →
+            </button>}
             <section className="hero-row">
               <div className="hero-copy">
                 <span className="eyebrow"><Icon name="pin" size={16}/> {t("introPill")}</span>
-                <h1>{language==="ru"?<>Откройте для себя<br/><em>новые возможности</em></>:<>Discover opportunities<br/><em>you didn’t know existed.</em></>}</h1>
-                <p>{language==="ru"?"Курсы, поддержка и волонтёрство в Вильнюсе. Сравните условия по первоисточникам.":"Find courses, support and volunteering in Vilnius. Compare the details directly with official sources."}</p>
-                <section className="search-card" aria-label={t("search")}><div className="search-avatar"><Icon name="sparkle" size={18}/></div><div className="search-main"><label htmlFor="search-input">{t("search")}</label><div className="search-input-row"><svg className="magnify" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search-input" maxLength={300} value={query} onChange={(event) => {setSubmitted(false);setQuery(event.target.value)}} onKeyDown={(event) => { if (event.key === "Enter") runCatalogSearch(); }} placeholder={language==="ru"?"Что вы ищете?":"Search options"} /><button className="search-submit" onClick={runCatalogSearch}><span>{language==="ru"?"Найти":"Search"}</span><Icon name="arrow" size={16}/></button></div><div className="query-examples"><strong>{language==="ru"?"Например":"Try"}</strong>
-                  {(language==="ru" ? ["Бесплатный английский","Помощь на русском","Волонтёрство"] : ["Free English courses","Support in Russian","Volunteering"]).map(example =>
-                    <button key={example} onClick={()=>{setFilter("all");setQuery(example);runCatalogSearch();}}>{example}</button>)}
+                <h1>{language==="ru"?<>Учёба и поддержка<br/><em>в Вильнюсе</em></>:<>Learning and support<br/><em>in Vilnius</em></>}</h1>
+                <p>{language==="ru"?"Опишите, что вам нужно. Сравните курсы, помощь и волонтёрство по данным организаций.":"Tell us what you need. Compare courses, local services and volunteering using official sources."}</p>
+                <section className="search-card" aria-label={t("search")}><div className="search-avatar"><Icon name="sparkle" size={18}/></div><div className="search-main"><label htmlFor="search-input">{t("search")}</label><div className="search-input-row"><svg className="magnify" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search-input" maxLength={300} value={query} onChange={(event) => {setSubmitted(false);setQuery(event.target.value)}} onKeyDown={(event) => { if (event.key === "Enter") runCatalogSearch(); }} placeholder={language==="ru"?"Что вы ищете?":"What do you need?"} /><button className="search-submit" onClick={runCatalogSearch}><span>{language==="ru"?"Найти":"Search"}</span><Icon name="arrow" size={16}/></button></div><div className="query-examples"><strong>{language==="ru"?"Например":"Try"}</strong>
+                  {(language==="ru" ? ["Бесплатный английский","Компьютерные курсы","Волонтёрство"] : ["Free English courses","Digital skills","Volunteering"]).map(example =>
+                    <button key={example} onClick={()=>{setQuery(example);runCatalogSearch();}}>{example}</button>)}
                 </div></div></section>
               </div>
               <div className="city-art" aria-hidden="true"/>
@@ -579,7 +664,7 @@ export default function App() {
               <p>{language==="ru"?"Поиск по каталогу работает на устройстве. Статус совпадения отражает опубликованные условия, а не решение о приёме. Проверьте набор по ссылке. В разделе «Мой план» можно сохранить снимок каталога для сравнения.":"Search runs locally against a dated directory. Match labels describe published conditions. Check intake with the provider. In My plan, save a directory snapshot to compare future updates."}</p>
             </details>
             <a href="#assistant" onClick={()=>setRuntimeOpen(true)}>{language==="ru"?"Чат с агентом":"Agent chat"} ↘</a>
-            <a href="#demo">{language==="ru"?"Тестовая запись":"Simulated handoff"} ↘</a>
+            <a href="#demo">{language==="ru"?"Симуляция записи":"Simulated handoff"} ↘</a>
             <a href="#live-search-title">{language==="ru"?"Свежие публикации":"Live publications"} ↘</a>
           </div>
             </div>
@@ -587,16 +672,44 @@ export default function App() {
           <div className="work-grid">
             <section className="primary-work">
               <div hidden={activeTab !== "discover"}>
-                <div className="section-heading"><div><div className="section-kicker">{t("newUpdate")} · {researchDate}</div><h2 id="results" tabIndex={-1}>{language==="ru"?"Возможности":"Explore opportunities"} {!query.trim() && <span className="result-total">{filteredOffers.length}</span>}</h2><p>{t("matchedHint")}</p></div>
-                  {(!!query || filter!=="all") && <button className="outline-button" onClick={()=>{setFilter("all");setQuery("");setSubmitted(false);document.getElementById("search-input")?.focus();}}>{language==="ru"?"Сбросить":"Reset"}</button>}</div>
-                {message && <div className={`inline-message ${discoveryState === "partial" ? "warning" : ""}`} role="status">{message}</div>}
-                <div className="filter-tabs" role="group" aria-label={language==="ru"?"Категории":"Filter opportunities"}>{[["all", t("all")], ["course", t("course")], ["support", t("support")], ["volunteer", t("volunteer")]].map(([key, label]) => <button key={key} aria-pressed={filter===key} className={filter === key ? "selected" : ""} onClick={() => setFilter(key)}>{label}</button>)}</div>
-                <div role="status" className="search-summary">{(query || filter!=="all" || submitted) && summary}</div>
-                {query.trim() && <div className="query-context"><a href="#search-input">{language==="ru"?"Изменить запрос":"Edit search"} · “{query}”</a><span>{language==="ru"?"Другие варианты":"Other options"} · {filteredOffers.length-exactCount}</span></div>}
-                <div className="opportunity-list">{filteredOffers.map((offer, index) => <OpportunityCard key={offer.id} language={language} hasQuery={!!query.trim()} offer={offer} index={index} saved={saved.includes(offer.id)} toggle={()=>toggleSaved(offer.id)} openPlan={()=>{setActiveTab("plan");requestAnimationFrame(()=>document.querySelector<HTMLElement>(".page-title")?.focus())}} t={t} />)}</div>
-                <a className="return-search" href="#search-input">{language==="ru"?"↑ Изменить запрос":"↑ Edit search"}</a>
+                <div className="directory-layout">
+                  <div className="directory-controls">
+                    <div className="section-heading"><div><div className="section-kicker">{t("newUpdate")} · {researchDate}</div><h2 id="results" tabIndex={-1}>{language==="ru"?"Возможности":"Explore opportunities"} {!query.trim() && <span className="result-total">{filteredOffers.length}</span>}</h2>{!query.trim() && <p>{t("matchedHint")}</p>}</div>
+                      {(!!query || filter!=="all") && <button className="outline-button" onClick={()=>{setFilter("all");setQuery("");setSubmitted(false);document.getElementById("search-input")?.focus();}}>{language==="ru"?"Сбросить":"Reset"}</button>}</div>
+                    {message && <div className={`inline-message ${discoveryState === "partial" ? "warning" : ""}`} role="status">{message}</div>}
+                    <div className="filter-tabs" role="group" aria-label={language==="ru"?"Категории":"Filter opportunities"}>{[["all", t("all")], ["course", t("course")], ["support", t("support")], ["volunteer", t("volunteer")]].map(([key, label]) => <button key={key} aria-pressed={filter===key} className={filter === key ? "selected" : ""} onClick={() => setFilter(key)}>{label}</button>)}</div>
+                    <div role="status" className="search-summary">{(query || filter!=="all" || submitted) && summary}</div>
+                    {matchGroups.size>1 && <nav className="match-index" aria-label={language==="ru"?"Перейти к вариантам":"Jump to results"}>
+                      {Array.from(matchGroups.values(), group=>
+                        <a key={group.id} href={"#offer-"+group.id}>{group.label} · {group.count}</a>)}
+                    </nav>}
+                    {scoutCount>0 && <button className="outline-button scout-jump" onClick={showScout}>
+                      {language==="ru"?"Scout · От проекта к услуге":"Scout · From project to service"} ({scoutCount}) →
+                    </button>}
+                    {query.trim() && <div className="query-context"><a href="#search-input">{language==="ru"?"Изменить запрос":"Edit search"} · “{query}”</a><span>{language==="ru"?"Другие варианты":"Other options"} · {filteredOffers.length-exactCount}</span></div>}
+                  </div>
+                  <div className="opportunity-list">
+                    {!filteredOffers.length && <div className="empty-card">
+                      <h3>{language==="ru"?"Попробуйте другой запрос":"Try another search"}</h3>
+                      <p>{language==="ru"?"Оставьте тему и самое важное условие. Проверьте город и категорию.":"Keep the topic and your most important requirement. Check the city and category."}</p>
+                      <button className="outline-button" onClick={()=>document.getElementById("search-input")?.focus()}>
+                        {language==="ru"?"Уточнить запрос":"Refine search"}
+                      </button>
+                    </div>}
+                    {filteredOffers.map((offer,index)=>
+                      <OpportunityCard key={offer.id} language={language} hasQuery={!!query.trim()}
+                        offer={offer} index={index} saved={saved.includes(offer.id)} t={t}
+                        toggle={()=>toggleSaved(offer.id)} openPlan={origin=>{
+                          planOrigin.current=origin;
+                          setActiveTab("plan");
+                          requestAnimationFrame(()=>document.querySelector<HTMLElement>(".page-title")?.focus());
+                        }}/>
+                    )}
+                  </div>
+                </div>
+                {filteredOffers.length>2 && <a className="return-search" href="#search-input">{language==="ru"?"↑ Изменить запрос":"↑ Edit search"}</a>}
                 <LiveSearchPanel language={language} query={query}/>
-                <section className="scout-entry page-card"><h2>SocialBridge Scout</h2><p>{language === "ru" ? "Будущие программы, закупки и услуги с проверенными источниками." : "Explore upcoming programmes, procurement and published service evidence."}</p><button className="outline-button" onClick={() => setActiveTab("scout")}>{language === "ru" ? "Открыть разведку" : "Explore Scout"} →</button></section>
+                <section className="scout-entry page-card"><h2>SocialBridge Scout</h2><p>{language === "ru" ? "Будущие программы, закупки и услуги с проверенными источниками." : "Explore upcoming programmes, procurement and published service evidence."}</p><button className="outline-button" onClick={showScout}>{language === "ru" ? "Открыть разведку" : "Explore Scout"} →</button></section>
 
 
                 <section id="assistant" tabIndex={-1} className="agent-runtime-card"><div className="runtime-intro"><span className="runtime-mark"><Icon name="globe" size={19}/></span><div><span className="section-kicker">{t("chatLead")}</span><h2>{t("runtime")}</h2><p>{localAI ? (language==="ru" ? "Qwen3 1.7B работает на вашем компьютере. Спросите о программах и проверьте ответ по ссылке." : "Qwen3 1.7B runs on this computer. Ask about a programme and verify the answer at its source.") : t("chatDesc")}</p></div><button className="runtime-toggle" aria-expanded={runtimeOpen} onClick={() => setRuntimeOpen(!runtimeOpen)}>{runtimeOpen ? t("close") : t("chatExpand")} <span>{runtimeOpen ? "−" : "+"}</span></button></div><div hidden={!runtimeOpen}><div className="runtime-panel"><div className="runtime-privacy"><Icon name="shield" size={16}/><span>{localAI ? (language==="ru" ? "Локальный режим. Ключ не нужен. Не вводите личные данные. Поиск публикаций передаёт только тему." : "Local mode. No key needed. Omit personal data. Publication searches send only the topic.") : t("runtimeConsent")}</span></div>{localAI && chatStarted && <div className="model-sources">
@@ -615,30 +728,36 @@ export default function App() {
                 </section>}{localAI && suggestion && <section className="model-sources peer-proposal">
                   <strong>{t("simulation")} · {suggestion.provider} · {suggestion.serviceId} · {suggestion.session}</strong>
                   {suggestedOperation && suggestedOperation.state!=="awaiting_confirmation"
-                    ? <button className="outline-button" onClick={()=>{setActiveOperationId(suggestedOperation.id);setHandoffOpen(true);document.querySelector(".operation-card")?.scrollIntoView();}}>{t("bookingBlocked")}</button>
+                    ? <button className="outline-button" onClick={()=>showOperation(suggestedOperation.id)}>{t("bookingBlocked")}</button>
                     : <button className="outline-button" disabled={loading||unavailable} onClick={()=>setPeerReview({target:suggestion})}>{language==="ru"?"Рассмотреть тестовую запись":"Review partner handoff"}</button>}
                 </section>}{!localAI && !chatStarted && <div className="runtime-key-note"><Icon name="key" size={16}/>{t("noChatKey")}</div>}</div></div></section>
               </div>
 
-              {activeTab === "scout" && <ScoutPanel language={language} initialQuery={query} onDirectory={text=>{
+              {activeTab === "scout" && <ScoutPanel language={language} query={query} filter={filter} city={city}
+                directoryIds={filteredOffers.map(item=>item.id)}
+                onQuery={text=>{setQuery(text);setSubmitted(false)}} onReset={()=>setFilter("all")}
+                onDirectory={id=>{
                 setActiveTab("discover");
-                setQuery(text);
-                setFilter("all");
                 runCatalogSearch();
-                requestAnimationFrame(()=>document.getElementById("results")?.focus());
+                requestAnimationFrame(()=>{
+                  const target=id && Array.from(document.querySelectorAll<HTMLElement>(".opportunity-card")).find(el=>el.dataset.id===id);
+                  if (target) {target.tabIndex=-1;target.focus();target.scrollIntoView({block:"center"});}
+                  else document.getElementById("results")?.focus();
+                });
               }}/>}
-              {activeTab === "plan" && <section className="page-card"><div className="section-heading"><div><div className="section-kicker">SOCIALBRIDGE</div><h2>{t("planOne")}</h2><p>{t("planCopy")}</p></div><Icon name="book" size={22}/></div>{!saved.length && <div className="empty-card"><p>{t("planEmpty")}</p><button className="outline-button" onClick={()=>setActiveTab("discover")}>{t("navDiscover")}</button></div>}
+              {activeTab === "plan" && <section className="page-card"><div className="section-heading"><div><div className="section-kicker">SOCIALBRIDGE</div><h2>{t("planOne")}</h2><p>{t("planCopy")}</p></div><Icon name="book" size={22}/></div>{!saved.length && <div className="empty-card"><p>{t("planEmpty")}</p><button className="outline-button" onClick={returnToDirectory}>{t("navDiscover")}</button></div>}
               {offers.filter(x=>saved.includes(x.id)).map(x=>localizeOffer(x,language)).map(x=>
                 <div className="plan-step" key={x.id}><div><a href={x.sourceUrl} target="_blank" rel="noreferrer">{x.title}<Icon name="external" size={14}/></a>
-                <small>{x.provider} · {t("checked")} {x.checkedAt}</small>
+                <small>{x.provider} · {t("checked")} {x.checkedAt}{freshness(x).reason && (language==="ru"?" · Пора перепроверить":" · Review due")}</small>
                 <p>{x.cost}</p><p>{x.availability}</p>
                 {x.facets.registrationRoute==="provider-account" && x.facets.uztStatus==="unknown" && <p>{language==="ru"?"Требования к регистрации в службе занятости (UŽT) не указаны. Уточните их у организатора.":"Employment service (UŽT) registration requirements are unspecified. Check with the provider."}</p>}
                 <details><summary>{t("criteria")}</summary><ul>{x.criteria.map(item=><li key={item}>{item}</li>)}</ul></details><button className="text-button" onClick={()=>toggleSaved(x.id)}>{t("removeOffer")}</button></div></div>)}
+              {saved.length>0 && <button className="outline-button back-directory" onClick={returnToDirectory}>{language==="ru"?"Вернуться к поиску":"Back to search"}</button>}
               <Radar offers={offers} language={language}/>
               {operations.length>0 && <h3>{t("operationHistory")} · {t("simulation")}</h3>}
-              {operations.map(op=><button key={op.id} className="outline-button" onClick={()=>{setActiveOperationId(op.id);setHandoffOpen(true);document.querySelector(".operation-card")?.scrollIntoView()}}>{shortId(op.id)} · {stateLabel(op.state,t)}</button>)}</section>}
+              {operations.map(op=><button key={op.id} className="outline-button" onClick={()=>showOperation(op.id)}>{shortId(op.id)} · {stateLabel(op.state,t)}</button>)}</section>}
 
-              {activeTab === "activity" && <section className="page-card"><div className="section-heading"><div><div className="section-kicker">AUDIT TRAIL</div><h2>{t("eventLog")}</h2><p>Consent and operation events are stored locally in this browser.</p></div><Icon name="clock" size={22}/></div><div className="activity-list">{activity.map((item, index) => <div className="activity-item" key={`${item.at}-${index}`}><span className="activity-dot"/><div>{item.text}<small>{new Date(item.at).toLocaleString(language === "ru" ? "ru-RU" : "en-GB")}</small></div></div>)}{operations.flatMap((operation) => operation.events.map((event) => <div className="activity-item" key={`${operation.id}-${event.at}-${event.type}`}><span className="activity-dot"/><div><strong>{event.type.replaceAll("_", " ")}</strong> · {event.detail}<small>{event.at} · {shortId(operation.id)}</small></div></div>))}{!activity.length && !operations.length && <div className="empty-card"><p>{t("noOperations")}</p></div>}</div></section>}
+              {activeTab === "activity" && <section className="page-card"><div className="section-heading"><div><div className="section-kicker">{language==="ru"?"Журнал":"Audit trail"}</div><h2>{t("eventLog")}</h2><p>{language==="ru"?"Согласия и события операций хранятся в этом браузере.":"Consent and operation events are stored locally in this browser."}</p></div><Icon name="clock" size={22}/></div><div className="activity-list">{activity.map((item, index) => <div className="activity-item" key={`${item.at}-${index}`}><span className="activity-dot"/><div>{item.text}<small>{new Date(item.at).toLocaleString(language === "ru" ? "ru-RU" : "en-GB")}</small></div></div>)}{operations.flatMap((operation) => operation.events.map((event) => <div className="activity-item" key={`${operation.id}-${event.at}-${event.type}`}><span className="activity-dot"/><div><strong>{event.type.replaceAll("_", " ")}</strong> · {event.detail}<small>{event.at} · {shortId(operation.id)}</small></div></div>))}{!activity.length && !operations.length && <div className="empty-card"><p>{t("noOperations")}</p></div>}</div></section>}
             </section>
 
             <aside className="insight-rail" aria-label={language==="ru"?"Агенты и статус операции":"Agent and operation status"}>
@@ -676,35 +795,51 @@ export default function App() {
 const ruFit = {MATCH:"Совпадает", POSSIBLE:"Возможно", UNKNOWN:"Мало данных", NOT_ELIGIBLE:"Есть ограничение"};
 const ruIntake = {OPEN:"Открыт", UPCOMING:"Ожидается", WAITLIST:"Лист ожидания", CLOSED:"Закрыт", UNKNOWN:"Не подтверждён", ONGOING:"Постоянно"};
 
-function OpportunityCard({ offer, index, t, saved, toggle, language, hasQuery, openPlan }: { openPlan:()=>void; hasQuery:boolean; language: Language; saved:boolean; toggle:()=>void; offer: Offer & SearchMatch; index: number; t: (key: keyof (typeof messages)["en"]) => string }) {
+function OpportunityCard({ offer, index, t, saved, toggle, language, hasQuery, openPlan }: { openPlan:(origin:HTMLButtonElement)=>void; hasQuery:boolean; language: Language; saved:boolean; toggle:()=>void; offer: Offer & SearchMatch; index: number; t: (key: keyof (typeof messages)["en"]) => string }) {
   const [expanded, setExpanded] = useState(false);
+  const ru = language==="ru";
+  const format = ({
+    onsite:ru?"Очно":"In person",
+    online:ru?"Онлайн":"Online",
+    both:ru?"Очно и онлайн":"In person and online"
+  } as Record<string,string>)[offer.facets.format] ?? (ru?"Формат не подтверждён":"Format unconfirmed");
+  const placeIncludesFormat = offer.place.split(" · ").some(part=>part.toLowerCase()===format.toLowerCase());
+  const unknownLanguage = offer.facets.deliveryScope==="unknown" || !offer.facets.deliveryLanguages.length;
   const isClub = offer.facets.kind==="club";
   const isLearning = offer.facets.topic==="course";
   const isVolunteer = offer.facets.topic==="volunteer";
   const relatedUrl = "relatedUrl" in offer ? offer.relatedUrl : undefined;
-  return <article className="opportunity-card" data-id={offer.id} data-match={offer.match} style={{ animationDelay: `${Math.min(index,4) * 25}ms` }}>
+  return <article id={"offer-"+offer.id} tabIndex={-1} className="opportunity-card" data-id={offer.id} data-match={offer.match} style={{ animationDelay: `${Math.min(index,4) * 25}ms` }}>
     <div className={`offer-icon ${isLearning ? "learning" : isVolunteer ? "volunteer" : "support"}`}><Icon name={isLearning ? "book" : "heart"} size={19}/></div>
     <div className="offer-content">
-      <div className="offer-topline"><span className={`category-label ${isLearning ? "learning-text" : isVolunteer ? "volunteer-text" : "support-text"}`}>{offer.category}</span><span className="updated-label">{t("checked")} {offer.checkedAt}</span></div>
+      <div className="offer-topline">{hasQuery ? <span className="quality-badge"><i/>{offer.matchLabel}</span> : <span className={`category-label ${isLearning ? "learning-text" : isVolunteer ? "volunteer-text" : "support-text"}`}>{offer.category}</span>}<span className="updated-label">{t("checked")} {offer.checkedAt}</span></div>
       <h3>{offer.title}</h3>
       <div className="provider-line">{offer.provider} <span className={offer.isSimulation ? "simulation-mini" : "verified-mini"}>{offer.isSimulation ? t("simulation") : t("synthetic")}</span></div>
-      <div className="offer-facts"><span><Icon name="pin" size={14}/>{offer.place}</span>{!isClub && <span><Icon name="clock" size={14}/>{offer.schedule}</span>}<span className={offer.facets.freePublished?"free-pill":"cost-note"}>{offer.cost}</span></div>
+      <div className="offer-facts">
+        <span data-format={placeIncludesFormat ? offer.facets.format : undefined}><Icon name="pin" size={14}/>{offer.place}</span>
+        {!placeIncludesFormat && <span data-format={offer.facets.format}>{format}</span>}
+        {!isClub && <span><Icon name="clock" size={14}/>{offer.schedule}</span>}
+        <span className={offer.facets.freePublished?"free-pill":"cost-note"}>{offer.cost}</span>
+        <span data-language-scope={offer.facets.deliveryScope}><Icon name="globe" size={14}/>
+          {ru?"Язык услуги":"Service language"} · {unknownLanguage ? (ru?"Уточните":"Unconfirmed") : offer.language}
+        </span>
+      </div>
       <div className="intake">
 
         {hasQuery && offer.match!=="exact" && <span>{language==="ru"?"Совпадение":"Fit"} · {language==="ru" ? ruFit[offer.status] : ({MATCH:"Match",UNKNOWN:"Unclear",POSSIBLE:"Possible",NOT_ELIGIBLE:"Restriction"})[offer.status]}</span>}
         <span data-intake={offer.enrollment}>{language==="ru"?"Набор":"Intake"} · {language==="ru" ? ruIntake[offer.enrollment] : ({OPEN:"Open",ONGOING:"Ongoing",CLOSED:"Closed",UPCOMING:"Upcoming",UNKNOWN:"Unconfirmed",WAITLIST:"Waitlist"})[offer.enrollment]}</span>
       </div>
+      <a className="offer-book-button" aria-label={t("openSource")+" · "+offer.title} href={offer.sourceUrl} target="_blank" rel="noopener noreferrer">{t("openSource")}<Icon name="external" size={14}/></a>
       <p className="availability">{offer.availability}</p>
-      {offer.matchReason && !isClub && <p className="match-reason">{offer.matchReason}</p>}
+      {offer.matchReason && (hasQuery || !isClub || offer.reviewDue) && <p className="match-reason">{offer.matchReason}</p>}
       <div className="offer-bottom">
-        <div className="source-confidence"><span className="quality-badge"><i/>{offer.matchLabel}</span><button className="source-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{t("source")} <span>{expanded ? "−" : "+"}</span></button></div>
+        <div className="source-confidence"><button className="source-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{t("source")} <span>{expanded ? "−" : "+"}</span></button></div>
         <button className="text-button save-offer" aria-pressed={saved} onClick={toggle}><Icon name="book" size={15}/>{saved?t("removeOffer"):t("saveOffer")}</button>
-        {saved && <button className="text-button open-plan" onClick={openPlan}>{language==="ru"?"Открыть план":"Open my plan"}</button>}
-        <a className="offer-book-button" href={offer.sourceUrl} target="_blank" rel="noopener noreferrer">{t("openSource")}<Icon name="external" size={14}/></a>
+        {saved && <button className="text-button open-plan" onClick={event=>openPlan(event.currentTarget)}>{language==="ru"?"Открыть план":"Open my plan"}</button>}
       </div>
       {expanded && <div className="offer-details">
         <div><strong>{t("sourceLine")}</strong><a href={offer.sourceUrl} target="_blank" rel="noopener noreferrer">{offer.source}</a></div>
-        <div><strong>{language==="ru"?"Язык":"Language"}</strong><span>{offer.language}</span></div>
+        {unknownLanguage && <div><strong>{ru?"Примечание":"Notes"}</strong><span>{offer.language}</span></div>}
         {isClub && <div><strong>{language==="ru"?"Встречи":"Meetings"}</strong><span>{offer.schedule} {offer.matchReason}</span></div>}
         <div><strong>{t("criteria")}</strong><ul>{offer.criteria.map((criterion) => <li key={criterion}>{criterion}</li>)}</ul></div>
 

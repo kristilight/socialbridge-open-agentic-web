@@ -1,6 +1,6 @@
 {
   "notice": "Dated directory of official public information. Individual records carry their own research date. Availability and eligibility can change; confirm with the provider before applying.",
-  "updatedAt": "2026-12-27T13:25:01.332Z",
+  "updatedAt": "2026-12-30T23:25:43.587Z",
   "opportunities": [
     {
       "id": "british-council-free-english",
@@ -124,7 +124,7 @@
       "confidence": "The library confirms the club and its format. The current schedule and price are not stated on the club overview page.",
       "source": "Adomas Mickevičius County Public Library · club directory",
       "sourceUrl": "https://www.amb.lt/lt/veiklos/kvieciame/klubai-bibliotekoje/1375",
-      "checkedAt": "2026-12-18",
+      "checkedAt": "2026-12-30",
       "availability": "Club is listed; next meeting is not confirmed on the source page.",
       "isSimulation": false,
       "capacity": 0,
@@ -149,7 +149,7 @@
       "category": "Social support",
       "title": "Check social benefit eligibility and application routes",
       "place": "Vilnius · online and municipal service desk",
-      "schedule": "Contact the Social Benefits Division for current consultation hours",
+      "schedule": "Book in advance for an in-person visit to the Social Benefits Division. Each benefit application needs a separate appointment.",
       "duration": "Depends on the benefit and assessment",
       "cost": "Municipal benefits information and application route",
       "language": "English information available",
@@ -163,8 +163,8 @@
       "source": "Vilnius City Municipality · social welfare guidance for foreign residents",
       "sourceUrl": "https://foreigners.vilnius.lt/en/social-welfare/",
       "relatedUrl": "https://sis.vilnius.lt/",
-      "checkedAt": "2026-12-18",
-      "availability": "Guidance and application channels are published; individual eligibility requires municipal assessment.",
+      "checkedAt": "2026-12-30",
+      "availability": "Check the application channels for your specific benefit. The municipality assesses eligibility individually.",
       "isSimulation": false,
       "capacity": 0,
       "agent": "vilnius_municipality"
@@ -201,7 +201,7 @@
       "confidence": "The official programme page lists the service types and groups served. It does not publish appointment availability or a current seat count.",
       "source": "Lithuanian Red Cross official Integration Programme",
       "sourceUrl": "https://redcross.lt/veiklos/integracijos-programa/",
-      "checkedAt": "2026-12-18",
+      "checkedAt": "2026-12-30",
       "availability": "Programme is published; contact the provider to confirm a suitable current service.",
       "isSimulation": false,
       "capacity": 0,
@@ -232,14 +232,14 @@
       "language": "Includes Lithuanian speaking practice and integration activities",
       "criteria": [
         "The programme lists volunteering for adults and minors; confirm role-specific requirements",
-        "Activities include supporting language practice, events and homework help",
+        "Adults and minors can help with Lithuanian practice and homework. Occasional activities at migrant and integration centres are for adult volunteers.",
         "Regular volunteering lasts at least one year; occasional volunteering is 1–2 times monthly",
         "Contact the Red Cross before applying"
       ],
       "confidence": "The official Red Cross page describes these volunteer roles and gives a Vilnius address. Specific openings and selection requirements are not stated.",
       "source": "Lithuanian Red Cross official volunteer page",
       "sourceUrl": "https://redcross.lt/veiklos/prieglobscio-ir-migracijos-programa/savanoryste/",
-      "checkedAt": "2026-12-18",
+      "checkedAt": "2026-12-30",
       "availability": "Volunteer roles are described; confirm current openings and role requirements with the provider.",
       "isSimulation": false,
       "capacity": 0,
@@ -1150,6 +1150,44 @@
       "confidence": "Provider information only. Check availability and personal requirements before applying.",
       "source": "Erasmus+ · DiscoverEU",
       "availability": "Applications were closed at the last check. Recheck the portal in spring 2027 for dates."
+    },
+    {
+      "id": "vcb-digital-skills",
+      "provider": "Vilnius Central Library",
+      "agent": "vilnius_central_library",
+      "sourceUrl": "https://www.vcb.lt/lt/informacinio-rastingumo-mokymai",
+      "checkedAt": "2026-12-29",
+      "nextCheckAt": "2027-01-12",
+      "isSimulation": false,
+      "capacity": 0,
+      "facets": {
+        "topic": "course",
+        "kind": "course",
+        "subject": "",
+        "theme": "digitalSkills",
+        "format": "onsite",
+        "deliveryLanguages": [],
+        "deliveryScope": "unknown",
+        "freePublished": true,
+        "beginnerPublished": true,
+        "foreignResidentTarget": false,
+        "registrationRoute": "unknown",
+        "uztStatus": "unknown",
+        "enrollment": "UNKNOWN"
+      },
+      "title": "Computer classes and digital literacy",
+      "category": "Digital skills",
+      "place": "Vilnius · participating libraries",
+      "schedule": "Ask your branch",
+      "duration": "Confirm with the library",
+      "cost": "Free classes",
+      "language": "Unconfirmed",
+      "criteria": [
+        "Beginner and advanced groups. Ask about enrolment conditions and UŽT."
+      ],
+      "confidence": "Free classes and registration route published. Dates and places unconfirmed.",
+      "source": "Vilnius Central Library",
+      "availability": "Choose a branch under “Mokymų vietos ir registracija” to ask about dates and enrolment."
     }
   ]
 }

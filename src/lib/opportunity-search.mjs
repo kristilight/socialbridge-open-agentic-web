@@ -1,23 +1,32 @@
+import {freshness, deadlineMs} from "./freshness.mjs";
 // Match only published facets. A page mentioning English as an instruction
 // language, or "no fee stated", is not evidence of free English tuition.
 const patterns = {
+  employmentProgram: /^employmentprogram$/,
+  employer: /^employerlinked$/,
+  education: /^education$/,
+  intakeOpen: /^openintake$/,
+  discovery: /^discovery$/,
   intakeQuestion: /^intakequestion$/,
   europeTravel: /^europetravel$/,
   adult: /^(adults?$|взросл)/,
-  english: /^(engl(?:ish|sh|ihs)$|англ)/,
+  english: /^(engl(?:ish|sh|ihs)$|англ|anglu$)/,
   lithuanian: /^(lithuanian$|литов|lietuviu$)/,
   legal: /^(legal$|юридич|правов)/,
   budgeting: /^(budgeting$|бюджет|moneycourse$)/,
   digitalSafety: /^digitalsafety$/,
+  digitalSkills: /^digitalskills$/,
+  languageStudy: /^(language(s)?$|язык)/,
+  jobTraining: /^jobtraining$/,
   studentFunding: /^studentfunding$/,
-  mobility: /^(mobility|international|abroad|международ|мобильност)/,
-  retraining: /^(reskill|retrain|переподготов|переквалиф)/,
+  mobility: /^(mobility|international|abroad|международ|мобильност|tarptautin)/,
+  retraining: /^(reskill|retrain|переподготов|переквалиф|perkvalifikav)/,
   psychology: /^(psycholog|психолог)/,
   funded: /^(funded|финансируем|субсидир)/,
-  evening: /^(evening|вечер)/,
+  evening: /^(evening|вечер|vakare$)/,
   flexible: /^flexible$/,
-  upcoming: /^(upcoming|soon|скоро|откроют|предстоящ)/,
-  alternative: /^(alternative|альтернатив|отказал|rejected)/,
+  upcoming: /^(upcoming|future$|soon|скоро|откроют|предстоящ|будущ|busim)/,
+  alternative: /^(alternative|альтернатив|отказал|rejected|alternatyv)/,
   excludeOnline: /^excludeonline$/,
   excludeOnsite: /^excludeonsite$/,
   exclusive: /^(only$|только$)/,
@@ -29,15 +38,16 @@ const patterns = {
   support: /^(help$|support|welfare|aid$|assistance|consult|социал|помощ|поддерж|консульта)/,
   benefits: /^(benefit|пособ|выплат)/,
   integration: /^(integrat|интеграц)/,
-  career: /^(career|job|employment|карьер|работ)/,
+  career: /^(career|job|employment|карьер|работ|трудоустрой|karjer|idarbinim)/,
   family: /^(family|parent|семь|семей|родител)/,
-  volunteer: /^(volunteer|волонтер|доброволь)/,
+  volunteer: /^(volunteer|волонтер|доброволь|savanor)/,
   free: /^(free$|бесплат|безвозмезд|nemokam)/,
-  online: /^(online$|remote|онлайн|удален|дистанц)/,
+  online: /^(online$|remote|онлайн|удален|дистанц|nuotolin)/,
   onsite: /^(onsite$|offline$|local$|очн|офф?лайн|лично$)/,
   self: /^(self$|самостоят)/,
   vilnius: /^(vilnius$|vilniuje$|вильнюс)/,
-  foreigners: /^(foreigners?$|migrants?$|иностран|мигрант)/,
+  lithuania: /^(lithuania|lietuva|lietuvoje|литв[аеыу])$/,
+  foreigners: /^(foreigners?$|migrants?$|иностран|мигрант|uzsieniec)/,
   deliveryenglish: /^deliveryenglish$/,
   deliveryrussian: /^deliveryrussian$/,
   deliverylithuanian: /^deliverylithuanian$/,
@@ -67,33 +77,97 @@ for (const word of vocabulary) {
     const forms=word.length>=7 || ["онлайн","офлайн"].includes(word) ? [prefix+word.slice(i+1)] : [];
     if(i+1<word.length) forms.push(prefix+word[i+1]+word[i]+word.slice(i+2));
     for (const form of forms) {
-      if (form.length<4 || vocabulary.has(form)) continue;
+      if (form.length<4 || vocabulary.has(form) || patterns.lithuania.test(form)) continue;
       repairs.set(form, repairs.has(form) && repairs.get(form)!==word ? null : word);
     }
   }
 }
 
+// A preference applies only to the immediately following condition.
+// In particular it cannot weaken a registration exclusion or a later "only".
+const preferenceTags = new Set(["online","onsite","free","evening","deliveryenglish","deliveryrussian","deliverylithuanian"]);
+const preferenceMarker = /^(prefer|preferably|ideally|желательно|предпочтительно|pageidautina)$/;
 function parseClause(clause) {
   const tokens = clause.match(/[\p{L}\d]+/gu) || [];
   const wants = new Set();
   const keywords = [];
-  for (const word of tokens) {
+  const preferred = new Set();
+  for (const [index, word] of tokens.entries()) {
+    if (preferenceMarker.test(word)) continue;
     if (ignored.test(word) || /^(kalbos|какие|новые|программ[ыеу]|пройти|профессиональн\p{L}*|vocational|program(?:me)?s?|new)$/u.test(word)) continue;
     const tag = Object.keys(patterns).find(key => patterns[key].test(word));
-    if (tag) wants.add(tag);
+    if (preferenceTags.has(tag) && preferenceMarker.test(tokens[index-1])
+        && !patterns.exclusive.test(tokens[index+1])) preferred.add(tag);
+    else if (tag) wants.add(tag);
     else keywords.push(word === "redcross" ? "red cross" : word === "ihvprovider" ? "international house" : word);
   }
   const has = (...tags) => tags.some(tag => wants.has(tag));
   const subjects = ["english", "lithuanian"].filter(key => wants.has(key));
   const topics = [];
-  if (subjects.length || has("practice", "course", "learning", "beginner", "self", "retraining", "budgeting", "digitalSafety")) topics.push("course");
-  if (has("social", "support", "integration", "benefits", "career", "family", "psychology", "legal")) topics.push("support");
+  if (subjects.length || has("practice", "course", "learning", "languageStudy", "education", "beginner", "self", "retraining", "budgeting", "digitalSafety", "digitalSkills")) topics.push("course");
+  if (has("social", "support", "integration", "benefits", "career", "employmentProgram", "family", "psychology", "legal")) topics.push("support");
   if (has("volunteer")) topics.push("volunteer");
-  return { has, subjects, topics, keywords };
+  return { has, subjects, topics, keywords, required:[...wants], preferences:[...preferred].filter(tag=>!wants.has(tag)) };
+}
+
+// Translate only known search terms. Unknown conditions stay in the query.
+const aliases = new Map();
+for (const [replacement, terms] of Object.entries({
+  free: "kostenlos kostenlose kostenlosen kostenloser gratis gratuit gratuits gratuite gratuites gratuito gratuitos gratuita gratuitas bezpłatne darmowe безкоштовні безкоштовно безоплатні gratuiti gratuite",
+  "english courses": "englischkurs englischkurse englischkursen",
+  courses: "kurs kurse kursen cours kursy cursos corso corsi курси курсів cursuri",
+  english: "englisch anglais ingles angielski angielskiego inglese англійської англійська engleza",
+  lithuanian: "litauisch lituanien lituano litewskiego литовської",
+  "lithuanian courses": "litauischkurs litauischkurse",
+  evening: "abends soir sera wieczorem ввечері",
+  onsite: "präsenzunterricht stacjonarne очні presenciales",
+  volunteer: "ehrenamt freiwilligenarbeit bénévolat wolontariat voluntariado volontariato волонтерство voluntariat",
+  retraining: "umschulung reconversion przekwalifikowanie перекваліфікація riqualificazione",
+  funded: "gefördert geförderte financée financé finanziata dofinansowane фінансована",
+  support: "hilfe aide pomoc ayuda assistenza допомога ajutor",
+  family: "familie famille rodziny familia famiglia",
+  only: "nur uniquement solo tylko лише doar",
+  vilnius: "wilno wilnie вільнюс вільнюсі",
+})) {
+  for (const word of terms.split(" ")) aliases.set(normalize(word), replacement);
+}
+
+function internationalTerms(query) {
+  return normalize(query)
+    .replace(/\b(?:ich suche|je cherche|szukam|busco|cerco|caut)\s+/g,"")
+    .replace(/(?<!\p{L})шукаю\s+/gu,"")
+    .replace(/\b(?:d['’ ]|de |di )(?=anglais\b|ingles\b|inglese\b|engleza\b|lituanien\b|lituano\b)/g,"")
+    .replace(/\b(?:en ligne|en linea)\b/g,"online")
+    .replace(/\b(?:w wilnie|a vilnius|en vilnius)\b/g,"vilnius")
+    .replace(/(?<!\p{L})(?:у|в) вільнюсі(?!\p{L})/gu,"vilnius")
+    .replace(/(?<!\p{L})(англійськоі|литовськоі) мови(?!\p{L})/gu,"$1")
+    .replace(/[\p{L}\d]+/gu, word => aliases.get(word) ?? word);
 }
 
 function parse(query) {
-  const text = normalize(query)
+  const text = internationalTerms(query)
+    .replace(/\s+/g," ")
+    .replace(/\bdigital (?:skills|literacy)\b|\bcomputer (?=classes|courses|training)|цифров\p{L}* (?:навык|грамотност)\p{L}*|компьютерн\p{L}* (?=курс|заняти)|\b(?:skaitmeninio|informacinio) rastingumo\b/gu,"digitalskills ")
+    .replace(/\b(?:job(?:[ -]search)?|employment) training\b|\b(?:training|courses?)(?: program(?:me)?s?)? for employment\b|(?:обучени|курс)\p{L}* для трудоустройства|обучение поиску работы|\bmokymai idarbinimui\b/gu,"retraining jobtraining")
+    .replace(/\buzimtumo tarnyb(?:a|oje|os)\b/g,"uzt")
+    .replace(/\bbe (?:privalomos )?registracijos uzt\b|\bbe (?:privalomos )?uzt registracijos\b/g,"nouzt")
+    .replace(/\b(without|no) (?:mandatory|required|compulsory) /g,"$1 ")
+    .replace(/без обязательн\p{L}* /gu,"без ")
+    .replace(/\bemployer[- ]linked\b|\bwith (?:an )?employer\b|с работодателем|\bsu darbdaviu\b/g,"employerlinked")
+    .replace(/\b(?:vocational|professional) training\b|профессиональн\p{L}* обучени\p{L}*|\bprofesinis mokymas\b/gu,"retraining")
+    .replace(/\b(?:professional|vocational|profesinis) (?=retraining|perkvalifikav)/g,"")
+    .replace(/\b(?:employment|job) (?:program(?:me)?s?|schemes?|opportunities)\b|(?:программ\p{L}*|возможности) (?:для |по )?трудоустройств\p{L}*|\bidarbinimo programos\b/gu,"employmentprogram")
+    .replace(/с покрытием расходов|\bsu finansavimu\b/g,"funded")
+    .replace(/образовательн\p{L}*|\bsvietimo\b/gu,"education")
+    .replace(/\bprogramos\b/g,"programs")
+    .replace(/\bmokymai\b|\bmokymasis\b/g,"learning")
+    .replace(/\bpagalba\b/g,"help")
+    .replace(/\bpokalbiu klubas\b/g,"club")
+    .replace(/\b(rusu|anglu|lietuviu) kalba\b/g,(_,lang)=>({rusu:"deliveryrussian",anglu:"deliveryenglish",lietuviu:"deliverylithuanian"})[lang])
+    .replace(/\b(?:open (?:enrollment|intake|registration)|accepting applications|enrollment open)\b|открыт\p{L}* набор\p{L}*|идет набор/gu,"openintake")
+    .replace(/\b(upcoming|future) intakes?\b|(предстоящ\p{L}*|будущ\p{L}*) набор\p{L}*/gu,"upcoming")
+    .replace(/\bhidden opportunities(?: i never knew about)?\b|возможности о которых я не знал[а]?|\bnezinomos galimybes\b/g,"discovery")
+    .replace(/\bif i am not eligible to take\b|при несоответствии условиям|\bjei neatitinku reikalavimu kursams\b/g,"")
     .replace(/[\p{L}\d]+/gu, word => repairs.get(word) ?? word)
     .replace(/\b(?:personal (?:budgeting|finance)|budgeting)\b|(?:личн\p{L}* )?бюджет\p{L}*/gu,"moneycourse")
     .replace(/безопасност\p{L}* в интернет\p{L}*/gu,"digitalsafety")
@@ -146,7 +220,7 @@ function parse(query) {
     .replace(/(?<!\p{L})на\s+литовском(?:\s+языке)?(?!\p{L})/gu, "deliverylithuanian")
     .replace(/\bforeign\s+(?:nationals?|residents?)\b/g, "foreigners")
     .replace(/\b(?:without|no)\s+(?:(?:registration|registering)\s+(?:with|at|in)\s+)?(?:uzt|employment service)(?:\s+registration)?\b/g, "nouzt")
-    .replace(/(?<!\p{L})без\s+(?:регистраци\p{L}*\s+(?:в|на)\s+)?(?:uzt|служб\p{L}*\s+занятости)(?:\s+регистраци\p{L}*)?/gu, "nouzt")
+    .replace(/(?<!\p{L})без\s+(?:регистраци\p{L}*\s+(?:(?:в|на)\s+)?)?(?:uzt|служб\p{L}*\s+занятости)(?:\s+регистраци\p{L}*)?/gu, "nouzt")
     .replace(/\b(?:without|no)\s+(?:(?:an?)\s+)?(?:registration|registering|account)\b/g, "noregistration")
     .replace(/(?<!\p{L})без\s+(?:регистраци\p{L}*|аккаунт\p{L}*)(?!\p{L})/gu, "noregistration")
     .replace(/\b(lithuanian\s+)?red\s+cross\b|(?<!\p{L})(литовск\p{L}*\s+)?красн\p{L}*\s+крест\p{L}*/gu, "redcross");
@@ -176,7 +250,23 @@ function parse(query) {
     const related = clauses.filter(c => !c.topics.length || c.topics.includes(topic));
     return related.length ? (...tags) => related.some(c => c.has(...tags)) : intent.has;
   }
-  return { ...intent, forOffer, keywordsFor };
+  function preferencesFor(topic) {
+    if (intent.topics.length < 2) return intent.preferences;
+    return [...new Set(clauses.filter(c=>!c.topics.length || c.topics.includes(topic)).flatMap(c=>c.preferences))];
+  }
+  return { ...intent, forOffer, keywordsFor, preferencesFor };
+}
+
+export function parseOpportunityQuery(query) {
+  const {required, preferences, subjects, topics, keywords} = parse(query);
+  return {required, preferences, subjects, topics, keywords};
+}
+
+function preferenceMet(f, tag) {
+  if (tag === "free") return f.freePublished === true;
+  if (tag === "evening") return f.eveningPublished === true;
+  if (tag.startsWith("delivery")) return f.deliveryScope === "confirmed" && f.deliveryLanguages?.includes(tag.slice(8));
+  return f.format === "both" || f.format === tag;
 }
 
 export function matchesOpportunityCategory(offer, filter) {
@@ -213,7 +303,6 @@ function relatedQuery(query) {
     .replace(/помогите/g, "help")
     .replace(/\bgrants?\b|финансировани\p{L}*/gu, "funding")
     .replace(/конкурсн\p{L}*/gu, "competitive")
-    .replace(/\bemployer linked\b|с работодателем/g, "")
     .replace(/каритас/g, "caritas")
     .replace(/\brenting a flat\b|снять квартиру/g, "housing")
     .replace(/\bresume\b/g, "cv")
@@ -258,33 +347,35 @@ function relatedQuery(query) {
   return text;
 }
 
-export function searchOpportunities(offers, query, filter = "all", city = "Vilnius", language = "en") {
+export function searchOpportunities(offers, query, filter = "all", city = "Vilnius", language = "en", options = {}) {
   const original = normalize(query);
-  // The directory cannot verify an employer partnership. Avoid a false exact hit.
-  const employer = /\bemployer linked\b|с работодателем/.test(original);
-  const direct = searchDirectory(offers, query, filter, city, language, "");
-  if ((direct.results.length && !employer) || !query) return direct;
+  const direct = searchDirectory(offers, query, filter, city, language, "", options);
+  if (direct.results.length || !query) return direct;
   const related = relatedQuery(query);
   if (!related.trim() || related === original) return direct;
   const intent = parse(related);
   if (!intent.topics.length && !intent.keywords.length) return direct;
-  const fallback = searchDirectory(offers, related, filter, city, language, original);
-  return fallback.results.length || employer ? fallback : direct;
+  const fallback = searchDirectory(offers, related, filter, city, language, original, options);
+  return fallback.results.length ? fallback : direct;
 }
 
-function searchDirectory(offers, query, filter, city, language, reformulated) {
-  const { has: requested, subjects, topics, forOffer, keywordsFor } = parse(query);
+function searchDirectory(offers, query, filter, city, language, reformulated, {confirmedOnly}) {
+  const { has: requested, subjects, topics, forOffer, keywordsFor, preferencesFor } = parse(query);
   const ru = language === "ru";
   if ((requested("exclusive") && requested("online") && requested("onsite")) ||
       (requested("excludeOnline") && requested("online")) ||
       (requested("excludeOnsite") && requested("onsite"))) {
     return {results: [], summary: ru ? "Условия формата противоречат друг другу. Выберите один формат." : "Conflicting format requirements. Choose one format."};
   }
-  if (requested("alternative") && !topics.length) return {results: [], summary: ru
+  if (requested("discovery") && !topics.length) return {results: [], summary: ru
+    ? "Что вам интересно — обучение, карьера или волонтёрство? В Scout можно посмотреть анонсы."
+    : "Which topic interests you — learning, careers or volunteering? Explore announcements in Scout."};
+  if (requested("alternative") && (!topics.length || /not eligible|несоответствии|neatitinku/.test(normalize(query)))) return {results: [], summary: ru
     ? "Что вы искали и какое условие помешало? Укажите цель и ограничения без личных данных."
     : "What was your goal and which condition ruled you out? Omit personal details."};
   const local = !normalize(city) || patterns.vilnius.test(normalize(city)) || requested("vilnius");
   const results = [];
+  const scores = new Map();
   const seen = new Set();
   for (const offer of offers) {
     const f = offer.facets;
@@ -293,27 +384,36 @@ function searchDirectory(offers, query, filter, city, language, reformulated) {
       if (/not a cv builder|не конструктор/.test(reformulated) && f.selfService) continue;
       if (/no formal courses|без формальных курсов/.test(reformulated) && f.kind !== "club") continue;
       if (/no dog walking|без выгула собак/.test(reformulated) && /dog walking/i.test(offer.title)) continue;
-      if (/\bemployer linked\b|с работодателем/.test(reformulated) && f.kind !== "retraining") continue;
     }
     if (topics.length && !topics.includes(f.topic)) continue;
     const has = forOffer(f);
     if(!has) continue;
     const keywords=keywordsFor(f.topic);
+    // Scout retains its stricter price and format filters, scoped to this need.
+    if (confirmedOnly && ["free","online","onsite"].some(tag=>has(tag) && !preferenceMet(f,tag))) continue;
     if (has("excludeOnline") && !["both", "onsite"].includes(f.format)) continue;
     if (has("excludeOnsite") && !["both", "online"].includes(f.format)) continue;
-    if (["legal","budgeting","digitalSafety"].some(theme=>has(theme) && f.theme!==theme)) continue;
+    if (["legal","budgeting","digitalSafety","digitalSkills"].some(theme=>has(theme) && f.theme!==theme)) continue;
     if (has("studentFunding") && !f.studentFunding) continue;
-    if (has("retraining") && f.kind !== "retraining") continue;
+    if (has("retraining","employer") && f.kind !== "retraining" &&
+        !(has("jobTraining") && !has("employer") && f.kind==="jobTraining")) continue;
+    if (has("languageStudy") && !["english","lithuanian"].includes(f.subject)) continue;
+    if (has("employmentProgram") && f.kind !== "career") continue;
+    if (has("education") && f.kind !== "course" && !f.studentFunding) continue;
     if (has("europeTravel") && f.kind !== "mobility") continue;
     if (has("funded") && !f.fundedPublished && f.kind !== "retraining" && !has("europeTravel")) continue;
     if (has("adult") && !/\badults?\b/i.test([offer.title, ...(offer.criteria ?? [])].join(" "))) continue;
-    const enrollment = enrollmentStatus(offer);
+    const reviewDue = !!freshness(offer).reason;
+    const published = enrollmentStatus(offer);
+    const enrollment = reviewDue && published!=="CLOSED" ? "UNKNOWN" : published;
     if (has("intakeQuestion") && !topics.length && !keywords.length && enrollment !== "UPCOMING") continue;
     if (has("upcoming") && enrollment !== "UPCOMING") continue;
+    if (has("upcoming","intakeOpen") && has("course","learning") && !["course","retraining"].includes(f.kind)) continue;
     if (f.topic === "course" && subjects.length && !subjects.includes(f.subject)) continue;
     if (f.topic === "support" && has("benefits", "integration", "career", "family", "psychology") && !has(f.kind)) continue;
-    if (has("social","support") && f.selfService && !has("career")) continue;
+    if (has("social","support") && f.selfService) continue;
     if (has("mobility") && !f.international) continue;
+    if (f.kind === "mobility" && has("learning","course","education") && !has("europeTravel") && !f.studentFunding) continue;
     if (f.kind === "mobility" && has("learning","course","funded") && !has("mobility","upcoming") && !keywords.length) continue;
     if (has("foreigners") && !f.foreignResidentTarget) continue;
     const text = normalize([offer.provider, offer.title, offer.category, offer.place].join(" "));
@@ -328,8 +428,20 @@ function searchDirectory(offers, query, filter, city, language, reformulated) {
       if (priority[status] > priority[match]) match = status;
       reasons.push(ru ? translation : en);
     }
-    if (reformulated && /\bemployer linked\b|с работодателем/.test(reformulated))
+    if (has("employer"))
       mark("clarify", "Employer involvement is unconfirmed.", "Участие работодателя не подтверждено.");
+    if (has("retraining","course","learning","employer") && f.kind === "retraining" && f.fundedPublished)
+      mark("clarify", "Funding route. Confirm the specific programme and intake.", "Вариант финансирования. Уточните конкретную программу и набор.");
+    if (has("course","learning","education") && !has("europeTravel") && f.kind === "mobility")
+      mark("clarify", "Confirm the course and intake with the host institution.", "Уточните курс и набор в принимающей организации.");
+    if (has("employmentProgram")) mark("alternative",
+      f.selfService ? "CV tool, not a placement programme." : "Career advice. Job placement is unconfirmed.",
+      f.selfService ? "Конструктор резюме. Программа трудоустройства не указана." : "Карьерная консультация. Трудоустройство не подтверждено.");
+    if (has("funded") && f.international) mark("clarify",
+      "Check the funding amount, uncovered expenses and application dates.",
+      "Уточните размер финансирования, непокрытые расходы и сроки подачи.");
+    if (has("intakeOpen") && enrollment !== "OPEN") mark(enrollment === "CLOSED" ? "alternative" : "clarify",
+      "Open enrollment is unconfirmed.", "Открытый набор не подтверждён.");
     if (reformulated) mark("clarify",
       "Related result. Confirm all requested conditions with the provider.",
       "Похожий результат. Уточните все условия у организатора.");
@@ -342,17 +454,21 @@ function searchDirectory(offers, query, filter, city, language, reformulated) {
     if ((has("evening") || (has("flexible") && !["both","online"].includes(f.format))) && !f.eveningPublished)
       mark("clarify", "Confirm evening access.", "Уточните возможность заниматься вечером.");
     if (has("vilnius") && f.international) mark("alternative","International programme. No Vilnius placement confirmed.","Международная программа. Место в Вильнюсе не подтверждено.");
-    if (!local && f.format !== "online") mark("alternative", "This listing is for Vilnius.", "Предложение для Вильнюса.");
+    if (!local && f.format !== "online") {
+      if (f.international) mark("alternative", "International mobility. Check eligible destinations.", "Международная мобильность. Уточните доступные направления.");
+      else if (/^Vilnius\b/i.test(offer.place)) mark("alternative", "This listing is for Vilnius.", "Предложение для Вильнюса.");
+      else mark("alternative", "Availability in your city is unconfirmed.", "Доступность в вашем городе не подтверждена.");
+    }
     if (has("onsite") && f.format === "online") mark("alternative", "Online only.", "Только онлайн.");
     if (has("online") && f.format === "onsite") mark("alternative", "In person only.", "Только очно.");
-    if (has("online", "onsite") && f.format === "unknown") mark("clarify", "Ask about the format.", "Уточните формат.");
-    if (has("free") && !f.freePublished) mark("clarify", "Check the price first.", "Сначала уточните стоимость.");
+    if (has("online", "onsite") && !["online","onsite","both"].includes(f.format)) mark("clarify", "Ask about the format.", "Уточните формат.");
+    if (has("free") && f.freePublished !== true) mark("clarify", "Check the price first.", "Сначала уточните стоимость.");
     const delivery = ["english", "russian", "lithuanian"].filter(value => has("delivery" + value));
     if (delivery.length) {
       const languages = f.deliveryLanguages || [];
       if (!languages.length) mark("clarify", "Ask about the service's language.", "Уточните язык оказания услуги.");
-      else if (!delivery.some(value => languages.includes(value))) mark("alternative", "The requested service language is not listed.", "Запрошенный язык услуги не указан.");
-      else if (f.deliveryScope === "limited") mark("clarify", "This language is listed for certain groups only.", "Этот язык указан только для отдельных групп.");
+      else if (!delivery.every(value => languages.includes(value))) mark("alternative", "Not all requested service languages are listed.", "Указаны не все запрошенные языки услуги.");
+      else if (f.deliveryScope !== "confirmed") mark("clarify", "Confirm language availability for your group.", "Уточните доступность языка для вашей группы.");
     }
     if (has("noUzt") && f.uztStatus === "required") {
       mark("alternative", "The published requirements include UZT registration.", "В опубликованных требованиях указана регистрация в UZT.");
@@ -378,44 +494,64 @@ function searchDirectory(offers, query, filter, city, language, reformulated) {
       if (f.kind === "club") reasons.push(ru ? "Уточните дату встречи у организатора." : "Ask the organiser for the next date.");
       if (f.format === "both") reasons.push(ru ? "Уточните набор и формат группы." : "Check enrollment and group format.");
     }
+    const preferences = preferencesFor(f.topic);
+    const score = preferences.filter(tag=>preferenceMet(f,tag)).length;
+    if (score < preferences.length) reasons.push(ru ? "Не все пожелания подтверждены." : "Some preferences are unconfirmed.");
+    scores.set(offer.id, score);
+    if (reviewDue) mark("clarify","Source review due. Reconfirm published terms.", "Пора перепроверить источник. Уточните опубликованные условия.");
     const status = has("noUzt") && f.uztStatus === "required" ? "NOT_ELIGIBLE"
-      : has("noUzt") && f.uztStatus !== "not-required" ? "UNKNOWN"
+      : reviewDue || (has("noUzt") && f.uztStatus !== "not-required") ? "UNKNOWN"
       : match === "exact" ? "MATCH" : match === "alternative" ? "UNKNOWN" : "POSSIBLE";
     if (enrollment === "CLOSED") reasons.push(ru ? "Набор закрыт." : "Registration has closed.");
-    results.push({ ...offer, match, status, enrollment, matchLabel: labels[match][Number(ru)], matchReason: reasons.join(" ") });
+    results.push({ ...offer, reviewDue, match, status, enrollment, matchLabel: labels[match][Number(ru)], matchReason: reasons.join(" ") });
   }
   // A grant for training and a retraining programme share a facet.
   // Prefer the title that explicitly describes the requested service.
-  const employerTraining = reformulated && /\bemployer linked\b|с работодателем/.test(reformulated) && requested("retraining");
+  const employerTraining = requested("employer");
   const titleScore = row => Number(!!employerTraining && /\bretraining\b/i.test(row.title));
   results.sort((a, b) => Number(a.enrollment === "CLOSED") - Number(b.enrollment === "CLOSED")
-    || priority[a.match] - priority[b.match] || titleScore(b) - titleScore(a));
+    || priority[a.match] - priority[b.match] || scores.get(b.id) - scores.get(a.id) || titleScore(b) - titleScore(a));
   const count = results.filter(x => x.match === "exact" && x.enrollment !== "CLOSED").length;
   if (!results.length && requested("upcoming")) return {results, summary: ru
     ? "Нет подтверждённых будущих наборов. Проверьте анонсы в Scout."
     : "No upcoming intake confirmed. Check announcements in Scout."};
   const summary = !results.length
-    ? (ru ? "В каталоге нет совпадений. Попробуйте другую категорию или более короткий запрос." : "No directory matches. Try another category or fewer keywords.")
+    ? (ru ? "Нет совпадений. Уточните тему, город или обязательные условия. Для цены можно указать «бесплатно»." : "No directory matches. Check the topic, city or required conditions. For price, try “free”.")
     : count
       ? (ru ? "Совпадений по описанию: " + count + ". Проверьте набор и условия у организации." : "Matching descriptions: " + count + ". Check intake and eligibility with the provider.")
-      : (ru ? "Нет точных совпадений. " : "No exact matches. ") + results[0].matchReason;
+      : (ru ? "Нет точных совпадений. " : "No exact matches. ") + summarizeReasons(results, ru, requested);
   return { results, summary };
+}
+
+function summarizeReasons(results, ru, requested) {
+  const groups = new Map();
+  for (const {matchReason} of results) groups.set(matchReason, (groups.get(matchReason) ?? 0) + 1);
+  if (groups.size === 1) return results[0].matchReason;
+  const online = results.filter(row=>row.facets.format === "online");
+  const clubs = results.filter(row=>row.facets.format === "onsite" && row.facets.kind === "club");
+  if (requested("onsite","practice") && requested("free") &&
+      !requested("noUzt","noRegistration","deliveryenglish","deliverylithuanian","deliveryrussian","intakeOpen","intakeQuestion","evening") &&
+      online.length && clubs.length && online.length + clubs.length === results.length) {
+    return ru ? "Онлайн — " + online.length + ", очные клубы — " + clubs.length + ". Уточните цену и дату встречи у организатора."
+      : "Online options — " + online.length + ", in-person clubs — " + clubs.length + ". Check the meeting date and price with the organiser.";
+  }
+  const examples = [...groups].slice(0,2).map(([reason,n])=>n + " — " + reason).join(" ");
+  return examples + (groups.size > 2 ? (ru ? " Остальные причины указаны в карточках." : " See cards for other conditions.") : "");
 }
 
 const priority = { exact: 0, clarify: 1, partial: 2, alternative: 3 };
 
 function enrollmentStatus(offer) {
   const deadline = offer.registrationDeadline;
-  if (deadline && (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(deadline)
-    || !Number.isFinite(Date.parse(deadline))
-    || new Date(deadline.slice(0,10)).toISOString().slice(0,10) !== deadline.slice(0,10))) return "UNKNOWN";
+  if (deadline != null && !Number.isFinite(deadlineMs(deadline))) return "UNKNOWN";
   if (deadline && Date.parse(deadline) <= Date.now()) return "CLOSED";
   const state = offer.facets.enrollment;
   return ["OPEN", "UPCOMING", "WAITLIST", "CLOSED", "ONGOING"].includes(state) ? state : "UNKNOWN";
 }
 
 export function matchesExactOpportunity(offer, query) {
-  return searchOpportunities([offer], query).results[0]?.match === "exact";
+  const row = searchOpportunities([offer], query).results[0];
+  return row?.match === "exact" && row.enrollment !== "CLOSED";
 }
 
 // Legacy directory inclusion also permits partial matches such as materials.

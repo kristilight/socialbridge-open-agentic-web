@@ -5,7 +5,7 @@ const origin = "https://northstar.example";
 const manifest = { brand: "Northstar (simulation)", networks: [{ name: "language_programs" }] };
 const network = { tools: [{ function: { description: "Synthetic demo advisor" }, instructions: "Facts are fixtures." }] };
 const catalog = { notice: "SIMULATED demo data", updatedAt: "2026-12-18", opportunities: [{ id: "course", provider: "Northstar simulation", category: "English course", title: "Beginner English", place: "Vilnius", schedule: "Tuesdays", duration: "six weeks", cost: "free only in the demo", language: "English", criteria: ["Adults 18+"], confidence: "Synthetic fixture", source: "fixture N-1", updated: "2026-12-18", capacity: 4, agent: "language_programs" }] };
-const response = (data: unknown) => ({ ok: true, status: 200, json: async () => data }) as Response;
+const response = (data: unknown) => Response.json(data);
 
 describe("public peer network boundary", () => {
   it("loads exact network artifacts without sending credentials", async () => {
