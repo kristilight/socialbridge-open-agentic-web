@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { freshness } from "./lib/freshness.mjs";
+import { enrollmentStatus } from "./lib/opportunity-search.mjs";
 import type catalog from "../data/verified-opportunities.json";
 
 type Offer = (typeof catalog.opportunities)[number];
@@ -15,11 +17,15 @@ const labels = {
     error: "Снимок на этом устройстве недоступен.", same: "Отслеживаемые условия не менялись.", previous: "Прежние условия",
   },
 };
-function snapshot(offers: Offer[]) {
+export function snapshot(offers: Offer[]) {
   return {
     at: new Date().toISOString(),
-    entries: offers.map(({id,title,cost,schedule,availability,criteria,language,place}) =>
-      ({id,title,terms:[cost,schedule,availability,...criteria,language,place].join(" · ")})),
+    entries: offers.map(offer => {
+      const {id,title,cost,schedule,availability,criteria,language,place} = offer;
+      const review = freshness(offer);
+      return {id,title,terms:[cost,schedule,availability,...criteria,language,place].join(" · "),
+        intake:enrollmentStatus(offer), due:review.dueAt, review:review.reason};
+    }),
   };
 }
 type Snapshot = ReturnType<typeof snapshot>;
@@ -29,7 +35,8 @@ function load(): Snapshot | null | false {
     if (!raw) return null;
     const value: Snapshot = JSON.parse(raw);
     if (typeof value.at === "string" && Number.isFinite(Date.parse(value.at)) && Array.isArray(value.entries)
-      && value.entries.every(row => [row.id,row.title,row.terms].every(field => typeof field === "string"))) return value;
+      && value.entries.every(row => [row.id,row.title,row.terms].every(field => typeof field === "string")
+        && [row.intake,row.due,row.review].every(field => field == null || typeof field === "string"))) return value;
   } catch { /* Offer a way to delete malformed snapshots. */ }
   return false;
 }
@@ -49,7 +56,8 @@ export default function Radar({offers, language}: {offers: Offer[]; language: ke
   const now = snapshot(offers);
   const changes = previous ? now.entries.flatMap(row => {
     const old = previous.entries.find(item => item.id === row.id);
-    return old?.terms === row.terms ? [] : [{...row,label:old?t.changed:t.added,prior:old?.terms}];
+    return old?.terms === row.terms && old.intake === row.intake && old.due === row.due && old.review === row.review
+      ? [] : [{...row,label:old?t.changed:t.added,prior:old}];
   }) : [];
   const removed = previous ? previous.entries.filter(old => !now.entries.some(row => row.id === old.id)) : [];
   return <section className="radar">
@@ -59,11 +67,20 @@ export default function Radar({offers, language}: {offers: Offer[]; language: ke
       <strong>{t.since} {new Date(previous.at).toLocaleString(language)}</strong>
       {!changes.length && !removed.length && <p>{t.same}</p>}
       {changes.map(row => <details key={row.id}><summary>{row.label} · {row.title}</summary>
-        {row.prior && <p>{t.previous} · {row.prior}</p>}<p>{row.terms}</p>
+        {row.prior && <p>{t.previous} · {row.prior.terms} · {describe(row.prior,language)}</p>}
+        <p>{row.terms} · {describe(row,language)}</p>
         <a href={offers.find(x=>x.id===row.id)?.sourceUrl} target="_blank" rel="noreferrer">{row.title} ↗</a></details>)}
       {removed.map(row => <p key={row.id}>{t.removed} · {row.title}</p>)}
     </div>}
     {previous === null ? <button className="outline-button" onClick={()=>update(now)}>{t.save}</button>
       : <button className="outline-button" onClick={()=>update(null)}>{t.clear}</button>}
   </section>;
+}
+
+function describe(row: Snapshot["entries"][number], language: "en"|"ru") {
+  const ru=language==="ru";
+  if (!row.intake) return ru?"Старый снимок без данных о наборе":"Intake missing in older snapshot";
+  const states: Record<string,string> = {OPEN:"Открыт",CLOSED:"Закрыт",UPCOMING:"Скоро",ONGOING:"Постоянно",WAITLIST:"Лист ожидания",UNKNOWN:"Неизвестно"};
+  return [ru?"Набор":"Intake", ru?states[row.intake]:row.intake,
+    ru?"Перепроверка":"Review",row.due??"—", row.review?(ru?"Уточните условия":"Recheck terms"):""].join(" ");
 }

@@ -557,7 +557,7 @@ function summarizeReasons(results, ru, requested) {
 
 const priority = { exact: 0, clarify: 1, partial: 2, alternative: 3 };
 
-function enrollmentStatus(offer) {
+export function enrollmentStatus(offer) {
   const deadline = offer.registrationDeadline;
   if (deadline != null && !Number.isFinite(deadlineMs(deadline))) return "UNKNOWN";
   if (deadline && Date.parse(deadline) <= Date.now()) return "CLOSED";

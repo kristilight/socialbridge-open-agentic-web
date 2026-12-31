@@ -2,6 +2,20 @@ import { describe, expect, it } from "vitest";
 import catalog from "../../data/verified-opportunities.json";
 import { matchesOpportunitySearch, matchesOpportunityCategory, matchesExactOpportunity, parseOpportunityQuery, searchOpportunities } from "./opportunity-search.mjs";
 
+import { snapshot } from "../Radar";
+
+it("Radar records enrollment and review changes even with identical prose",()=>{
+  const offer=catalog.opportunities[0];
+  const entry=snapshot([offer]).entries[0];
+  const updated=structuredClone(offer);
+  updated.nextCheckAt="2027-01-03";
+  updated.facets.enrollment="CLOSED";
+  const changed=snapshot([updated]).entries[0];
+  expect(changed.terms).toBe(entry.terms);
+  expect(changed.intake).toBe("CLOSED");
+  expect(changed.due).not.toBe(entry.due);
+});
+
 it("profile breaks ties without changing the match or hiding results",()=>{
   const base=catalog.opportunities[0];
   const rows=[base,{...base,id:"other",criteria:["For minors"],facets:{...base.facets,deliveryLanguages:["russian"]}}];

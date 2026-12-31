@@ -23,3 +23,4 @@ export function searchOpportunities<T extends Item>(offers: readonly T[], query:
   results: Array<T & SearchMatch>;
   summary: string;
 };
+export function enrollmentStatus(offer:object): SearchMatch["enrollment"];
