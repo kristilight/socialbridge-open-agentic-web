@@ -157,6 +157,33 @@ try{
    assert.equal(await p.locator("#scout-query").inputValue(),"Naujininkai");
    assert.deepEqual(external,[]);
  });
+ await check("contest chat drafts and evidence in both languages",async p=>{
+   const sends=[];
+   p.on("request",r=>{if(r.method()==="POST") sends.push(r.url())});
+   for(const width of [390,1280]) for(const lang of ["en","ru"]){
+     await p.setViewportSize({width,height:850});
+     await p.reload();
+     if(lang==="ru") await p.locator(".language-switch").click();
+     await p.locator(".runtime-toggle").click();
+     const sample=p.getByRole("button",{name:lang==="ru"?"Вставить пример запроса":"Insert sample question"});
+     await sample.click();
+     const input=p.locator("#ns-input");
+     assert.match(await input.inputValue(),/British Council/);
+     await input.fill("Keep my draft");
+     await sample.click();
+     assert.equal(await input.inputValue(),"Keep my draft");
+     assert.equal(await input.evaluate(el=>document.activeElement===el),true);
+     await p.evaluate(language=>[...window.__nsweb.engine.actions.entries.values()]
+       .find(a=>a.name==="search_verified_opportunities").execute({city:"Vilnius",interest:"all",query:"British Council",language}),lang);
+     const receipt=p.locator("section.model-sources");
+     await receipt.waitFor();
+     assert.match(await receipt.locator("a").first().getAttribute("href"),/^https:\/\/learnenglish\.britishcouncil\.org\//);
+     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     await p.locator("#ns-newchat").click();
+     await receipt.waitFor({state:"detached"});
+   }
+   assert.deepEqual(sends,[]);
+ });
  await check("catalog and registered action parity",async p=>{
    await p.locator(".runtime-toggle").click();
    await p.waitForFunction(()=>window.__nsweb?.engine.actions.entries.size>=2);

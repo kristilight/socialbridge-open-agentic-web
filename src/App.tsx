@@ -84,10 +84,10 @@ function registerAgentActions(actions: BrowserActionRegistry, report: (receipt: 
     effect: "read", availability: "local-only",
     execute: args => {
       const result = scoutAction(args);
-      if (!localAI) return result;
       report({tool:"Scout",rows:result.results.map(row=>({
-        title:row.title, url:row.evidence.at(-1)!.url, checkedAt:row.checkedAt, reviewBy:row.reviewBy
+        title:row.title, url:row.providerUrl ?? row.evidence.at(-1)!.url, checkedAt:row.checkedAt, reviewBy:row.reviewBy
       }))});
+      if (!localAI) return result;
       // Keep maintenance dates out of the model's answer about past checks.
       return {...result, results:result.results.map(({reviewBy: _reviewBy, keywords: _keywords, ...row})=>row)};
     },
@@ -108,7 +108,7 @@ function registerAgentActions(actions: BrowserActionRegistry, report: (receipt: 
           !["learning","volunteering","support","all"].includes(interest)) throw Error("Invalid search options.");
       const locale = language==="ru" || (!language && /[а-яё]/i.test(query)) ? "ru":"en";
       const {results,summary} = discover(initialOffers,query,interest,city,locale);
-      if(localAI) report({tool:"Directory",rows:results.map(row=>({
+      report({tool:"Directory",rows:results.map(row=>({
         title:row.title,url:row.sourceUrl,checkedAt:row.checkedAt
       }))});
       return {liveWebSearch:false, simulated:false, notice:catalogData.notice, updatedAt:catalogData.updatedAt,
@@ -257,8 +257,11 @@ export default function App() {
         const session = await boot("#agent-runtime-chat", { ...localOptions, originUrl: `${window.location.origin}/`, sandboxWorkerUrl: `${window.location.origin}/runtime/sandbox-worker.js` });
         protectEngine(session.engine);
         registerAgentActions(session.actions,setSourceReceipt);
-        if(localAI) session.trace.addEventListener("event",event=>{
+        document.querySelector("#agent-runtime-chat #ns-newchat")?.addEventListener("click",()=>setSourceReceipt(undefined));
+        session.trace.addEventListener("event",event=>{
           const e=(event as CustomEvent).detail;
+          if(e.kind==="run" && e.phase==="start") setSourceReceipt(undefined);
+          if(!localAI) return;
           if((e.kind==="run" && e.phase==="start") || (e.kind==="consent" && e.decision==="declined") || e.kind==="remote_call"){
             currentSuggestion.current=proposal(e);
             setSuggestion(currentSuggestion.current);
@@ -404,10 +407,13 @@ export default function App() {
     });
   }
   function draftPeerQuestion(network:string,fixture:string){
+    draftQuestion("Please test the simulated partner network. Call "+network+" with request: Describe demo fixture "+fixture+" and its schedule. Return the fixture code and time. No booking. If declined, stop.");
+  }
+  function draftQuestion(text:string){
     const input=document.querySelector<HTMLInputElement>("#agent-runtime-chat #ns-input");
     if(!input || input.disabled) return;
     if(!input.value.trim()) {
-      input.value="Please test the simulated partner network. Call "+network+" with request: Describe demo fixture "+fixture+" and its schedule. Return the fixture code and time. No booking. If declined, stop.";
+      input.value=text;
       input.dispatchEvent(new Event("input",{bubbles:true}));
     }
     input.focus();
@@ -700,7 +706,15 @@ export default function App() {
                   <span>{language==="ru"?"Сначала запрос расписания. Тестовая запись требует отдельного согласия.":"Ask for a schedule first. Each demo booking needs separate approval."}</span>
                   <button className="outline-button" onClick={()=>draftPeerQuestion("language_programs","NS-ENG-01")}>Northstar · {language==="ru"?"потеря ответа":"lost reply"}</button>
                   <button className="outline-button" onClick={()=>draftPeerQuestion("backup_courses","OR-ENG-01")}>Open Routes · {language==="ru"?"ответ сразу":"immediate reply"}</button>
-                </div>}{chatStarted && <AgentActivity language={language} />}<div id="agent-runtime-chat" className="runtime-mount" aria-live="polite" />{localAI && sourceReceipt && <section className="model-sources" aria-live="polite">
+                </div>}{!localAI && chatStarted && <div className="model-sources">
+                  <strong>{language==="ru"?"Попробуйте поиск с агентом":"Try an agent search"}</strong>
+                  <span>{language==="ru"?"В AI model settings выберите провайдера. Для бесплатного запроса с ключом OpenRouter укажите openrouter/free в поле Model. Настройки сохраняются в браузере.":"Choose a provider in AI model settings. For free inference with an OpenRouter key, set Model to openrouter/free. This browser saves your setup."}</span>
+                  <button className="outline-button" onClick={()=>draftQuestion(language==="ru"
+                    ? "Найди в каталоге материалы British Council для изучения английского в Вильнюсе. Укажи точную ссылку и дату проверки checkedAt."
+                    : "Find British Council English resources in the verified directory for Vilnius. Include the exact official source URL and checkedAt date from the directory in your answer.")}>
+                    {language==="ru"?"Вставить пример запроса":"Insert sample question"}
+                  </button>
+                </div>}{chatStarted && <AgentActivity language={language} />}<div id="agent-runtime-chat" className="runtime-mount" aria-live="polite" />{sourceReceipt && <section className="model-sources" aria-live="polite">
                   <strong>{language==="ru"?"Последняя проверка по каталогу":"Last directory lookup"} · {sourceReceipt.tool==="Scout"?"Scout":language==="ru"?"Каталог":"Directory"} ({sourceReceipt.rows.length})</strong>
                   {sourceReceipt.rows.slice(0,3).map(row=><div key={row.url+row.title}>
                     <a href={row.url} target="_blank" rel="noreferrer">{row.title} ↗</a>
