@@ -444,6 +444,27 @@ try{
    assert(await button(p,"Run simulated handoff").isDisabled());
    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("socialbridge-openhandoff:operations"))[0].id),"old");
  });
+ await check("corrupt success cannot reach UI or handoff status",async p=>{
+   await p.locator(".runtime-toggle").click();
+   await p.waitForFunction(()=>window.__nsweb?.engine.actions.entries.size>=4);
+   const result=await p.evaluate(async()=>{
+     const {OperationLedger,createIndexedDbStorage}=await import("/packages/openhandoff/index.mjs");
+     const storage=createIndexedDbStorage();
+     const ledger=new OperationLedger(storage);
+     const op=await ledger.create({provider:"Test",serviceId:"corrupt",request:{}});
+     await storage.transact({opId:op.id},row=>({...row,state:"succeeded"}));
+     const actions=window.__nsweb.engine.actions;
+     const entry=[...actions.entries.values()].find(action=>action.name==="get_handoff_status");
+     const plan=actions.prepare({kind:"action",action:entry.ref,arguments:{}});
+     return (await actions.execute(plan,async()=>true,crypto.randomUUID()))[0];
+   });
+   assert.equal(result.status,"unknown");
+   assert.equal(result.result,undefined);
+   await p.reload();
+   await p.locator(".scenario-privacy [role=alert]").waitFor();
+   assert.equal(await p.locator(".success-receipt").count(),0);
+   assert(await p.locator(".scenario-card .rail-cta").isDisabled());
+ });
  await check("revoked non-send blocks an open alternative",async p=>{
    await p.locator("#scenario-select").selectOption("provider-offline");
    await button(p,"Run simulated handoff").click();

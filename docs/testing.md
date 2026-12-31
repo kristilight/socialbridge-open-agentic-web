@@ -51,6 +51,8 @@ See [design checks](interface.md#verification), [real inference](local-model.md)
 
 ## Handoff regression checks
 
+The browser cases “revoked non-send blocks an open alternative” and “corrupt success cannot reach UI or handoff status” exercise rejection before dispatch and rejection during restoration. Pair them with “upgrade not sent and consent for alternative” to verify that the authorized flow still works. The package test “replacement claim rechecks original inside the transaction” changes the source after the new consent.
+
 Run the [configured graph test](../scripts/release-config.test.mjs) and [answer comparisons](../scripts/genuine-trace.test.mjs) with `node --test scripts/release-config.test.mjs scripts/genuine-trace.test.mjs`. For conformance, include the [reference runtime](../skills/agentify-website/runtime/) in the isolated copy as well as [browser assets](../public/runtime/).
 
 In `npm run test:browser`, look for “upgrade not sent and consent for alternative”, both “Handoff status” cases, H2 and H3. Confirm that dismissing the alternative preserves the original operation, a confirmed replacement uses a new ID and key, and losing absence evidence blocks retry. In `npm run test:model:handoff`, compare both [local cases](peer-handoff.md#reproduce-the-evidence) with the peer cases. Check that the model reports the tool decision for each receipt without converting a general notice into a condition. Scripted conformance does not exercise that model judgment.

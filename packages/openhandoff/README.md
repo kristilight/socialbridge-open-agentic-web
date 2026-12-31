@@ -45,3 +45,9 @@ A confirmation event leaves the state unchanged until `begin` succeeds. Count th
 ## Checks
 
 Run `node --test index.test.mjs` from this directory. See the [package declarations](index.d.ts), [direct ESM declarations](index.d.mts) and [implementation](index.mjs) for the exported methods.
+
+## Restoring a journal and changing providers
+
+Each refresh replaces the cached snapshot. Inconsistent event sequences, attempt counts and unsubstantiated success receipts invalidate the snapshot. Handle a rejected read as an unknown outcome. Retry evidence is revalidated separately before approval and claim.
+
+For a separately authorized replacement after proven non-transmission, set `metadata.replacementFor` to the original ID on the new operation and call `begin(newId, reviewedOriginal)`. The original must still match the reviewed snapshot. The built-in adapters read both rows in one transaction. Custom atomic adapters must honor `selector.sourceId` and pass the source as the second argument to the change callback. A missing source blocks the claim.
