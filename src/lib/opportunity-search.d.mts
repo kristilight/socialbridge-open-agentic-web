@@ -18,7 +18,8 @@ export type SearchMatch = {
   matchLabel: string;
   matchReason: string;
 };
-export function searchOpportunities<T extends Item>(offers: readonly T[], query: string, filter?: string, city?: string, language?: string, options?: {confirmedOnly?: boolean}): {
+export type DirectoryProfile = {age:string; preferredLanguage:string};
+export function searchOpportunities<T extends Item>(offers: readonly T[], query: string, filter?: string, city?: string, language?: string, options?: {confirmedOnly?: boolean; profile?:DirectoryProfile}): {
   results: Array<T & SearchMatch>;
   summary: string;
 };

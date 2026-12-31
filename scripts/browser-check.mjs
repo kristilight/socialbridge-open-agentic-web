@@ -465,6 +465,20 @@ try{
    assert.equal(await p.locator(".success-receipt").count(),0);
    assert(await p.locator(".scenario-card .rail-cta").isDisabled());
  });
+ await check("local profile changes tie order and keeps Russian labels", async p=>{
+   await p.locator(".language-switch").click();
+   await p.locator(".profile-button").click();
+   const fields=p.locator(".preference-form select");
+   await fields.first().selectOption("Under 18");
+   await fields.last().selectOption("Russian");
+   await p.getByRole("dialog").getByRole("button",{name:"Сохранить",exact:true}).click();
+   assert.match(await p.locator(".search-chips").innerText(),/Русский/);
+   assert.match(await p.locator(".search-chips").innerText(),/До 18 лет/);
+   const first=await p.locator(".opportunity-card").first().getAttribute("data-id");
+   assert.notEqual(first,"british-council-free-english");
+   await p.reload();
+   assert.equal(await p.locator(".opportunity-card").first().getAttribute("data-id"),first);
+ });
  await check("revoked non-send blocks an open alternative",async p=>{
    await p.locator("#scenario-select").selectOption("provider-offline");
    await button(p,"Run simulated handoff").click();

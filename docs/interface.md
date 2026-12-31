@@ -4,6 +4,8 @@ The main journey starts with a local directory query, an official source and a s
 
 ## Components and states
 
+The local directory uses age and confirmed service language only to break ties after explicit query preferences. Age hints come from adult or minor wording in the title and criteria. No record is removed and no eligibility decision follows. New profiles start with unspecified age and language. The agent tool receives only its explicit arguments. Scout and directory edits share one query, including clearing it.
+
 - App.tsx owns preferences, selection, the query, plan, operation state and dialogs. Navigation keeps the query while the user visits another tab. The search context shows alternate result counts separately from the directory summary. Preferences are local and do not establish eligibility.
 - OpportunityCard presents the provider, terms, intake, cost and action. Format and service language appear alongside price. An English information page alone leaves service language unconfirmed. Expand the source and criteria for notes, caveats and the supporting link. Unknown and future intake have a labelled line marker. A published offer can still require confirmation.
 - ScoutPanel groups dated leads by what a person can do now. EvidenceTrail lists only the actual source steps in data order. A grant or procurement can appear without an enrollment link. A due review can downgrade a match without changing its evidence group. See [source review](scout.md#source-review-pilot).

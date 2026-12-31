@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import catalog from "../../data/verified-opportunities.json";
 import { matchesOpportunitySearch, matchesOpportunityCategory, matchesExactOpportunity, parseOpportunityQuery, searchOpportunities } from "./opportunity-search.mjs";
 
+it("profile breaks ties without changing the match or hiding results",()=>{
+  const base=catalog.opportunities[0];
+  const rows=[base,{...base,id:"other",criteria:["For minors"],facets:{...base.facets,deliveryLanguages:["russian"]}}];
+  const rank=(age:string,preferredLanguage:string)=>searchOpportunities(rows,"","all","Vilnius","en",{profile:{age,preferredLanguage}}).results;
+  expect(rank("18+","Any").map(x=>x.id)).toEqual([base.id,"other"]);
+  expect(rank("Under 18","Any").map(x=>x.id)).toEqual(["other",base.id]);
+  expect(rank("Prefer not to say","Russian")).toEqual(rank("18+","Any").reverse());
+});
+
 describe("multilingual constraints and alternatives",()=>{
   const search = (query:string)=>searchOpportunities(catalog.opportunities,query);
   it.each([

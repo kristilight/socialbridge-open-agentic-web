@@ -359,7 +359,20 @@ export function searchOpportunities(offers, query, filter = "all", city = "Vilni
   return fallback.results.length ? fallback : direct;
 }
 
-function searchDirectory(offers, query, filter, city, language, reformulated, {confirmedOnly}) {
+function profileScore(offer, profile) {
+  if (!profile) return 0;
+  const f = offer.facets;
+  const language = profile.preferredLanguage.toLowerCase();
+  const languageScore = f.deliveryScope === "confirmed" && f.deliveryLanguages?.includes(language) ? 1 : 0;
+  const audience = [offer.title,...(offer.criteria ?? [])].join(" ");
+  const adult = /\badults?\b/i.test(audience);
+  const minor = /\bminors?\b/i.test(audience);
+  const ageScore = profile.age === "Under 18" ? (minor ? 1 : adult ? -1 : 0)
+    : profile.age === "18+" && adult ? 1 : 0;
+  return ageScore + languageScore;
+}
+
+function searchDirectory(offers, query, filter, city, language, reformulated, {confirmedOnly,profile}) {
   const { has: requested, subjects, topics, forOffer, keywordsFor, preferencesFor } = parse(query);
   const ru = language === "ru";
   if ((requested("exclusive") && requested("online") && requested("onsite")) ||
@@ -376,6 +389,7 @@ function searchDirectory(offers, query, filter, city, language, reformulated, {c
   const local = !normalize(city) || patterns.vilnius.test(normalize(city)) || requested("vilnius");
   const results = [];
   const scores = new Map();
+  const profileScores = new Map();
   const seen = new Set();
   for (const offer of offers) {
     const f = offer.facets;
@@ -498,6 +512,7 @@ function searchDirectory(offers, query, filter, city, language, reformulated, {c
     const score = preferences.filter(tag=>preferenceMet(f,tag)).length;
     if (score < preferences.length) reasons.push(ru ? "Не все пожелания подтверждены." : "Some preferences are unconfirmed.");
     scores.set(offer.id, score);
+    profileScores.set(offer.id,profileScore(offer,profile));
     if (reviewDue) mark("clarify","Source review due. Reconfirm published terms.", "Пора перепроверить источник. Уточните опубликованные условия.");
     const status = has("noUzt") && f.uztStatus === "required" ? "CONDITION_CONFLICT"
       : reviewDue || (has("noUzt") && f.uztStatus !== "not-required") ? "UNKNOWN"
@@ -510,7 +525,8 @@ function searchDirectory(offers, query, filter, city, language, reformulated, {c
   const employerTraining = requested("employer");
   const titleScore = row => Number(!!employerTraining && /\bretraining\b/i.test(row.title));
   results.sort((a, b) => Number(a.enrollment === "CLOSED") - Number(b.enrollment === "CLOSED")
-    || priority[a.match] - priority[b.match] || scores.get(b.id) - scores.get(a.id) || titleScore(b) - titleScore(a));
+    || priority[a.match] - priority[b.match] || scores.get(b.id) - scores.get(a.id) || titleScore(b) - titleScore(a)
+    || profileScores.get(b.id) - profileScores.get(a.id));
   const count = results.filter(x => x.match === "exact" && x.enrollment !== "CLOSED").length;
   if (!results.length && requested("upcoming")) return {results, summary: ru
     ? "Нет подтверждённых будущих наборов. Проверьте анонсы в Scout."
