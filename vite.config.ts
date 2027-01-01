@@ -1,4 +1,5 @@
-import { defineConfig } from "vite";
+import { defineConfig, normalizePath } from "vite";
+import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import evidenceHandler from "./api/evidence.js";
 import searchHandler from "./api/search.js";
@@ -31,6 +32,8 @@ export default defineConfig({
   optimizeDeps:{include:["@huggingface/transformers"]},
   server: {
     fs: { deny: [
+      normalizePath(resolve(import.meta.dirname,"coverage"))+"/**",
+      "**/*.bundle", "**/*.patch",
       ".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/.agents/**", "**/.work-reliability/**",
       "**/{AGENTS*,MASTER_PROMPT*,competition-plan*,SocialBridge-*,TASKS,PROGRESS,DECISIONS,BUGS,TEST_REPORT,HACKATHON_SCORE}.md",
       "**/*.zip",

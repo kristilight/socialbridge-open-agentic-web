@@ -1,3 +1,4 @@
+import {bundled} from "./model-profile.mjs";
 // Re-assess relevance only, using saved real tool receipts. No new search.
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from "node:fs";
 import {setTimeout as delay} from "node:timers/promises";
@@ -21,7 +22,7 @@ for(const {id,query} of cases){
   const call=(retry??first).message.tool_calls[0];
   assert.equal(receipt.tool_call_id,call.id);
   const messages=[{role:"system",content:instruction},{role:"user",content:JSON.stringify({query,entries:JSON.parse(receipt.content)})}];
-  const r=await fetch("http://127.0.0.1:18089/v1/chat/completions",{method:"POST",redirect:"error",signal:AbortSignal.timeout(60000),
+  const r=await fetch(bundled.endpoint,{method:"POST",redirect:"error",signal:AbortSignal.timeout(60000),
     headers:{"Content-Type":"application/json"},body:JSON.stringify({model,messages,temperature:0,seed:42,max_tokens:8,grammar:"root ::= [0-3]"})});
   assert(r.ok,String(r.status));
   const data=await r.json();

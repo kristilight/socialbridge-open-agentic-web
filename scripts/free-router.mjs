@@ -1,6 +1,7 @@
+import {freeCloud} from "./model-profile.mjs";
 // Shared by the free-only browser session and the contest smoke test.
-export const router = "https://openrouter.ai/api/v1";
-export const freeModel = "openrouter/free";
+export const router = freeCloud.router;
+export const freeModel = freeCloud.model;
 
 export function freeRequestAllowed(body) {
   return body?.model === freeModel && body.stream === true &&

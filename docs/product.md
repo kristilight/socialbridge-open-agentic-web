@@ -15,6 +15,12 @@ A newcomer, parent, learner or adviser in Vilnius may find an announcement about
 
 The boundary between real services and fictional transactions is deliberate. A provider link takes the visitor outside SocialBridge. A bookmark, evidence trail, model answer or demo receipt cannot submit a real application or establish entitlement. Never route a selected real service into the demo transport.
 
+## When evidence disagrees
+
+Suppose a directory card describes free materials, a publication mentions a funded course and a chat answer promises a free place. Compare the provider, programme, location and intake dates before combining the claims. Free materials alone establish no tuition price. Save the original link and ask “Is this session open, and what would I pay?”
+
+[Related suggestions](interface.md#semantic-search-and-answer-checks) can help locate a page. [Source comparisons](publication-search.md#source-excerpts) can help locate wording. Neither resolves an omitted condition. Use the [pilot](pilot.md) to check whether visitors can explain the distinction.
+
 ## What remains a hypothesis?
 
 The [market research](market.md) identifies alternatives, including direct human advice. Test whether comparing evidence saves time while preserving comprehension. Use the [pilot protocol](pilot.md) for paired timing, cost and intake questions, refusal and recovery decisions. Record failures as well as successes. A search regression score does not measure human outcomes.

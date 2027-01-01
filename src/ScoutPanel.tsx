@@ -1,5 +1,5 @@
 import {OpportunityTrail} from "./OpportunityTrail";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { scoutGroups, scoutSignals, searchScout, type ScoutGroup, type ScoutLanguage, type ScoutSignal } from "./lib/scout";
 import "./scout-design.css";
 
@@ -69,6 +69,7 @@ export default function ScoutPanel({ language, query, filter, city, directoryIds
   language: ScoutLanguage; query: string; filter:string; city:string;
   onQuery:(query:string)=>void; onReset:()=>void; onDirectory:(id?:string)=>void
 }) {
+  useEffect(()=>{document.getElementById("scout-title")?.focus()},[]);
   const t = copy[language];
   const ru=language==="ru";
   const [group, setGroup] = useState<ScoutGroup | "all">("all");

@@ -6,6 +6,7 @@ const months=[
   ["september","сентября"],["october","октября"],["november","ноября"],["december","декабря"]
 ];
 const predicates=[
+  ["intake","closed",/^(?:(?:registration|enrollment|enrolment|applications) (?:(?:is|are) no longer open|(?:has|have) closed)|(?:регистрация|запись) (?:завершена|окончена|больше не открыта)|при[её]м заявок заверш[её]н)$/u],
   ["materials","free",/^(?:the )?(?:course )?materials are free$|^материалы (?:курса )?бесплатны$/u],
   ["materials","paid",/^(?:the )?(?:course )?materials are (?:paid|not free)$|^материалы (?:курса )?платные$/u],
   ["account","required",/^(?:an account is required to apply|для подачи заявки нужна учетная запись)$/u],
@@ -61,6 +62,9 @@ function protectedTerms(text){
     ["negation",/\b(?:no|never|not|without|cannot|closed|unavailable|excluded)\b|n['’]t\b|(?:^|\s)(?:не|нет|без|нельзя|никогда|закрыт\p{L}*|недоступ\p{L}*)(?=\P{L}|$)/u],
     ["obligation",/\b(?:must|required|mandatory)\b|должн|обязател/u],
     ["restriction",/\bonly\b|только/u],
+    ["resident",/\bresidents?\b|жител|резидент/u],["citizen",/\bcitizens?\b|граждан/u],
+    ["student",/\bstudents?\b|студент/u],["member",/\bmembers?\b|участник/u],
+    ["child",/\b(?:children|child)\b|детей|реб[её]н/u],["adult",/\badults?\b|взросл/u],
     ["materials",/\bmaterials?\b|материал/u],
     ["conditional",/\b(?:if|unless|must|required|only|may|might|eligible|subject to|except|up to|at least)\b|(?:^|\s)(?:если|только|при|кроме|до|может|долж\p{L}*|требу\p{L}*)(?=\P{L}|$)/u],
   ])if(re.test(normalized))values.push(key);

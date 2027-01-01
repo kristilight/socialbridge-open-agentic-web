@@ -1,7 +1,7 @@
 import precomputed from "./catalog-vectors.json";
 import {fingerprint} from "./lib/source-lines.mjs";
 import {env,pipeline,AutoTokenizer,AutoModelForSequenceClassification} from "@huggingface/transformers";
-import wasm from "../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm?url";
+import wasm from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
 
 env.allowLocalModels=false;
 const runtime=env.backends.onnx.wasm!;

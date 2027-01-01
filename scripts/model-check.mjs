@@ -1,3 +1,4 @@
+import {bundled} from "./model-profile.mjs";
 import { chromium } from "playwright-core";
 import { createServer, preview } from "vite";
 import assert from "node:assert/strict";
@@ -9,7 +10,7 @@ import { observeGenuineTrace, assertGenuineTrace, assertVisibleModelText } from 
 const cloud = process.argv.includes("--free-cloud");
 const contest = cloud || process.argv.includes("--contest");
 const model = cloud ? freeModel : localModel;
-const router = cloud ? freeRouter : "http://127.0.0.1:18089/v1";
+const router = cloud ? freeRouter : bundled.router;
 const key = cloud ? process.env.OPENROUTER_API_KEY?.trim() : "local-only";
 // The SDK mirrors profiles into a cookie on loopback. Keep the cloud secret
 // in this process and authorize only checked requests at the transport boundary.

@@ -1,7 +1,7 @@
 import {searchVectors} from "./lib/semantic-client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import catalog from "../data/verified-opportunities.json";
-import {searchOpportunities} from "./lib/opportunity-search.mjs";
+import {semanticCandidates} from "./lib/opportunity-search.mjs";
 import {localizeOffer} from "./lib/localize";
 import "./semantic.css";
 
@@ -11,8 +11,8 @@ export default function SemanticSearch({query,filter,city,language}:Props){
   const [state,setState]=useState<"idle"|"loading"|"ready"|"error">("idle");
   const [ids,setIds]=useState<string[]>([]);
   const job=useRef<AbortController|null>(null);
-  const candidates=searchOpportunities(catalog.opportunities,"",filter,city,language).results
-    .filter(o=>o.enrollment!=="CLOSED" && o.match!=="alternative");
+  const candidates=useMemo(()=>semanticCandidates(catalog.opportunities,query,filter,city,language),
+    [query,filter,city,language]);
   useEffect(()=>()=>job.current?.abort(),[]);
   async function start(){
     if(job.current){
@@ -25,6 +25,7 @@ export default function SemanticSearch({query,filter,city,language}:Props){
     job.current=controller;
     setState("loading");
     try{
+      if(!candidates.length){setIds([]);setState("ready");return;}
       const documents=candidates.map(o=>[o.title,o.provider,...o.criteria].join(". "));
       const [scores]=await searchVectors([query],[...documents,...candidates.map(o=>o.title)],controller.signal);
       if(controller.signal.aborted)return;

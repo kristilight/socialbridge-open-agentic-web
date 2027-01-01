@@ -4,6 +4,8 @@
 
 ## Prepare
 
+Record the build, directory revision, locale and enabled search modes once per session. Keep optional model downloads outside timed tasks. If availability changes midway, flag the affected trials and report them separately. Use the [product examples](product.md#what-counts-as-a-useful-result) to calibrate facilitators before recruitment.
+
 For the underlying hypotheses see the [product brief](product.md). Run `node scripts/pilot.mjs --self-test` to check the [scoring logic](../scripts/pilot.mjs) on synthetic rows without creating or changing a participant worksheet. This provides no participant evidence.
 
 Recruit volunteers separately with permission. Offer English and Russian, with at least two people per language if possible. Use slots 1–5 in order. Allow 20 minutes per person. Use a fresh browser profile, identical device, language and network for both methods. Use the [local setup](../README.md#run-locally) for directory tasks. Keep any unresolved operation in its original profile. Prepare the [earlier replay captures](history/replay.md) in advance for the safety exercise so trial participants cannot submit anything.

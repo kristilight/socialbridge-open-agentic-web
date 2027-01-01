@@ -169,6 +169,7 @@ body :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .plan-step p{margin:2px 0}
 .plan-step summary,.open-plan{display:flex;align-items:center;min-height:44px;cursor:pointer;color:var(--primary);font-weight:600}
 .plan-step summary{display:list-item;padding-block:10px}
+.offer-details summary{cursor:pointer;color:var(--primary);min-height:44px;padding-block:10px;font-weight:600}
 .plan-step button{justify-self:start}
 .offer-bottom:has(.open-plan){flex-wrap:wrap}
 

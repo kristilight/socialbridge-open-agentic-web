@@ -44,7 +44,11 @@ try{
     await card.locator(".save-offer").click();
     await p.reload();
     await p.locator(".side-nav button").nth(1).click();
-    await p.locator(".plan-step summary").click();
+    const saved=p.locator(".plan-step");
+    await saved.getByText("Questions for the provider",{exact:true}).click();
+    assert.match(await saved.innerText(),/included for free/);
+    assert.match(await saved.innerText(),/verify my account and start learning/);
+    await saved.getByText("Published criteria",{exact:true}).click();
     const text=await p.locator(".plan-step").innerText();
     assert.match(text,/email/);
     assert.match(text,/employment service/i);
@@ -96,7 +100,7 @@ try{
     await p.keyboard.press("Tab");
     assert(await card.locator(".open-plan").evaluate(el=>el===document.activeElement));
     await p.keyboard.press("Enter");
-    await p.locator(".plan-step summary").press("Enter");
+    await p.locator(".plan-step").getByText("Published criteria",{exact:true}).press("Enter");
     assert.match(await p.locator(".plan-step").innerText(),/one year/);
     await shot("plan");
   });

@@ -2,6 +2,16 @@
 
 The [directory](../data/verified-opportunities.json) describes services. The [Scout index](../data/scout-signals.json) records evidence trails. Some refer to the same service. See the [dated reviews](history/scout.md) for counts and examples.
 
+## Choose a review path
+
+| Starting point | Follow | Stop when |
+| --- | --- | --- |
+| A visitor questions a price or deadline | [Inspect the directory record](#changing-a-record) and open the exact provider page. | The page omits the condition. Keep it unknown and record the question. |
+| A project code appears in an announcement | [Find the funding reference](#funding-references-in-scout), then [trace the project](#trace-a-funded-project). | Only another activity under the same award has a registration link. |
+| A scan detects a change | [Inspect scanner history](#automatic-monitoring) and use the [review queue](#source-review-pilot). | The observation lacks provider confirmation. Keep it out of the public directory. |
+
+The browser's **Radar** compares saved directory snapshots on demand. The maintainer's scanner below reads external notices and keeps a separate local history. Closing the scanner ends scheduled polling.
+
 ## Local discovery queue
 
 The optional [review CLI](../tools/scout/review.mjs) collects public leads for an editor. The site, browser actions and application build never read this database. Run these commands from the repository root with Node 22.13+ and npm.
@@ -20,9 +30,9 @@ Use `node tools/scout/review.mjs watch funding` for one immediate scan and anoth
 
 [PGlite and pgvector](../tools/scout/store.mjs) store the latest observation per canonical URL under ignored `coverage/scout-review/db`. Keep that directory private and separate from any cleanup of test coverage. Only one CLI process can access it at a time. After an interrupted process, verify that no reader or writer is running and preserve the directory before clearing a stale `writer.lock`. Do not remove the database to recover a lock. A missing database starts empty and proves nothing about earlier scans.
 
-`list` accepts the same topics and sorts matching URLs by cosine distance across eight explicit topic flags. Labels accumulate over time. There are no learned embeddings. A changed title, publication date or PDF fingerprint increments the revision. The history table keeps scan counts, not full previous versions. `knownUrl` compares the directory and published Scout URLs. A different URL can still describe a known service. Inspect the provider, programme, cohort, place and source date manually.
+`list` accepts the same topics and sorts matching URLs by cosine distance across eight explicit topic flags. Labels accumulate over time. The separate find command can use learned embeddings. A changed title, publication date or PDF fingerprint increments the revision. The history table keeps scan counts, not full previous versions. `knownUrl` compares the directory and published Scout URLs. A different URL can still describe a known service. Inspect the provider, programme, cohort, place and source date manually.
 
-[PDF extraction](../tools/scout/documents.mjs) reads text in a separate worker with an 8 MiB input cap, 80 pages, one million text characters and a 20-second processing timeout. It selects short page excerpts with budget, participation or deadline terms. No OCR is performed. Inspect the original page for tables, notes, currency, dates and applicable time zone. `document_seen` dates the last readable copy. When EUR-Lex is unavailable, the guide link can still be saved with previous excerpts flagged unavailable. If an entire source fails, earlier rows keep their last observation times. Consult history for outages.
+[PDF extraction](../tools/scout/documents.mjs) reads text in a separate worker with an 8 MiB input cap, 80 pages, one million text characters and a 20-second processing timeout. It selects short page excerpts with budget, participation, deadline, legal basis, reference, authority, procurement and exclusion terms. The extractor retains up to three distinct matches per field and page. Image pages with fewer than 16 text characters trigger [local OCR](#scans-and-model-answers). Inspect the original page for tables, notes, currency, dates and applicable time zone. `document_seen` dates the last readable copy. When EUR-Lex is unavailable, the guide link can still be saved with previous excerpts flagged unavailable. If an entire source fails, earlier rows keep their last observation times. Consult history for outages.
 
 Every lead remains `needs-review` with unknown intake. A source hit or a budget never establishes a place or individual eligibility. No command here updates public records, checked dates or the separate source-review ledger.
 
@@ -116,9 +126,101 @@ The [freshness policy](../src/lib/freshness.mjs) applies independently to each r
 
 For another adapter, bind one official HTTPS URL, owner, record ID and parser version, isolate its history and add fixture tests for contradictory wording, missing evidence, drift and outages before live use. Run `node --test scripts/refresh-scout.test.mjs` offline.
 
+## Opportunity history
+
+The private [Scout store](../tools/scout/store.mjs) installs the [schema](../tools/scout/timeline.sql) on open. It preserves current source revisions and captures subsequent changes. Earlier overwritten content cannot be reconstructed. Back up the closed database before upgrading. Older code ignores the new tables. Keep the upgraded database when rolling back code.
+
+Use `node tools/scout/review.mjs list` for canonical URLs and revisions. A reviewer can run `node tools/scout/review.mjs append FILE.json` with a private UTF-8 file outside the repository. Example shape (synthetic, requires a matching observation):
+
+```json
+{"trail":"sample","id":"f1","stage":"funding","url":"https://example.org/call","revision":1,"checkedAt":"2026-12-30T00:00:00Z","kind":"forecast","confidence":0.65,"titles":{"en":"Call","pl":"Konkurs"},"places":[{"country":"PL"}]}
+```
+
+Read all versions with `node tools/scout/review.mjs timeline sample pl-PL`. The [JS reader](../tools/scout/timeline.mjs) defaults to latest versions. Language selection tries the locale, base language, English and then the first available translation. Places support country, optional subdivision and city. Code formats are checked without a country registry.
+
+Use funding → procurement → contractor → program → registration → participation. Set parent to an earlier milestone ID within the trail when the relationship is supported. Gaps and branches are allowed. Each version describes the milestone and its incoming link together. For corrections, supply the full record and expectedVersion equal to the latest version. A stale write fails. A changed source or unavailable document needs review.
+
+Only a human reviewer should set kind to verified. This is a manual assertion, with no automatic fact checking. Only verified registration accepts open or closed. Other statuses are observed, planned and cancelled. Participation describes public program activity only. Never include personal records. These entries do not publish results, change ranking or initiate applications.
+
+## Directory links
+
+On open, [the store](../tools/scout/store.mjs) synchronizes the bundled directory and schema in one transaction. Run `node tools/scout/review.mjs catalog` for active records or `node tools/scout/review.mjs catalog erasmus-study` for a single record including inactive entries. Use its trail ID with append or `node tools/scout/review.mjs timeline catalog:erasmus-study en`. Each catalog ID owns one trail. A canonical URL match shows an observed revision only. Different entries can share a page. No registration, milestone or eligibility is inferred.
+
+The JSON directory remains the public search input. Removed entries become inactive in Scout and retain their trails. The current snapshot is replaced on revision, while reviewer events are versioned separately. Invalid batches roll back. Restore the previous code with the closed database backup if migration fails.
+
+[Shared geography](../src/lib/geography.mjs) resolves whole location fields, including EU country names and selected LT, PL, DE and FR city aliases. It distinguishes municipal, national, online, mobility and unknown scopes. Online access text is not a country guarantee. Mobility origin is not a destination. City aliases cover a curated subset. Free-form query constraints are still handled by the existing parser.
+
+## Opportunity timeline and link checks
+
+Open Opportunity timeline in either the directory or Scout. The [component](../src/OpportunityTrail.tsx) shows six stages, dated evidence and gaps. Dates describe checks, not event dates. A historical award does not identify a future contractor. A form does not establish intake. The component uses public snapshots only.
+
+[Link validation](../src/lib/trail.mjs) requires an explicit catalog ID, a real entry and an exact HTTPS provider or announcement URL with bilingual evidence. An invalid link is withheld in search and rejects a database sync. A shared funding page is insufficient. Four of twelve signals match. The others have separate trails. The checks concern identity only. Existing review dates and availability are unchanged.
+
+Run `node tools/scout/review.mjs links` to audit IDs, proof URLs, kinds and both dates. For an offline private review of the public facts and every manually recorded version, run `node tools/scout/review.mjs view catalog:kursuok-career-compass ru` and redirect stdout to a private HTML file outside the repository. Never publish this report. Use timeline for raw assertion history.
+
+[Region data](../src/lib/regions.mjs) covers 106 selected cities across 55 subdivisions in Lithuania, Poland, Germany and metropolitan France. Code references: [LT](https://en.wikipedia.org/wiki/ISO_3166-2:LT), [PL](https://en.wikipedia.org/wiki/ISO_3166-2:PL), [DE](https://en.wikipedia.org/wiki/ISO_3166-2:DE), [FR](https://en.wikipedia.org/wiki/ISO_3166-2:FR). Full location fields accept city and region or city and country. City mappings cannot establish service eligibility.
+
+## Multilingual discovery and source replay
+
+Use Node 22.13+ and the [local Windows setup](local-model.md). Place [E5 Small Q8](https://huggingface.co/kmgk/multilingual-e5-small-Q8_0-GGUF) at %LOCALAPPDATA%/SocialBridge/local-model/multilingual-e5-small.gguf or set SCOUT_WEIGHTS to the absolute file. The [launcher](../tools/scout/local.mjs) verifies each checksum, starts llama.cpp on loopback and stops it after the command. Reserve ports 18093 for E5 and 18094 for evaluation. Run commands separately from the repository root.
+
+~~~sh
+node tools/scout/local.mjs check
+node tools/scout/local.mjs find "Ich möchte meinen Lebenslauf erstellen"
+node tools/scout/review.mjs scan funding
+node tools/scout/local.mjs answer "Какой крайний срок подачи заявки?"
+node tools/scout/review.mjs verify citations.json
+~~~
+
+[Discovery](../tools/scout/discovery.mjs) ranks directory cards (results), publication titles (observations) and readable PDF passages (excerpts) separately. Each group returns up to ten matches. It caches 384-dimensional passage vectors by content in the private database. The first run may take minutes. Query vectors are transient. Ranking combines 93% cosine similarity (55% title and 45% body, each truncated to 440 characters) with 7% token overlap. These are exploratory leads. They can be unrelated and do not enforce the public directory's filters. The public [semantic search](interface.md#semantic-search-and-answer-checks) runs independently. The list command still uses topic flags.
+
+For an existing trusted E5 server use review.mjs find or answer directly. Without a working server these commands report lexical mode. The local.mjs launcher requires valid weights. For other platforms run llama-server with --offline --host 127.0.0.1 --port 18093 --alias multilingual-e5-small --embedding --pooling mean -c 512 -np 1 and the same weights.
+
+Answer selects up to three verbatim passages from scanned documents. Recognized deadline and budget questions require date or EUR patterns respectively. Verify accepts a JSON array of 1–20 objects with exactly url, revision, page, field and text copied from find. Both commands re-fetch the fixed funding sources, never URLs from the user. The query stays local. A quote-match requires the same document digest, revision, field, page and complete normalized excerpt. Missing, changed or unmatched evidence yields exit 2. A successful match confirms only the quoted text. It cannot certify a paraphrase, relevance, current intake or eligibility. Review the surrounding page before relying on excerpts. Run scan funding again after a source change.
+
+## Scans and model answers
+
+Run npm --prefix tools/scout ci --ignore-scripts after updating. Inspect a local PDF without adding it to the database using node tools/scout/review.mjs inspect FILE.pdf. Use only trusted local files. The command prints excerpts, including potentially private text. Keep them out of shared logs.
+
+The [reader](../tools/scout/documents.mjs) renders raster pages locally for Tesseract. Set SCOUT_OCR_LANG to eng (default), rus or lit. The latter two also load English for Latin currency codes. Language data comes from installed packages. No page goes to an OCR service. Recognition is bounded to six image pages, four megapixels per render and 2400 pixels per side. The original document timeout and size limits still apply. A seventh scan or timeout fails the document. Scans with an existing text layer of 16 or more characters are not OCRed. The [scan cleanup](../tools/scout/scan-cleanup.mjs) computes a local threshold using the surrounding luminance and estimates line angle from horizontal ink density within ten degrees. The worker compares the original and corrected versions by OCR confidence and text length. A correction angle of zero indicates thresholding alone. Low-confidence corrections are discarded. Inspect any OCR result manually, regardless of confidence. Source replay reports manual-ocr-review for these excerpts.
+
+After scan funding, use the [local model setup](local-model.md) and E5 setup above. Reserve ports 18089 and 18093. Run node tools/scout/local.mjs ask "What is the deadline for submission for ERASMUS-EDU-2027-POL-EXP?" to retrieve evidence, request a structured value from bundled Qwen, and re-fetch the official PDF. The [claim checker](../tools/scout/claim.mjs) accepts a supported English submission date or EUR amount only if the model copied it from the selected passage and the entire passage passes replay. The JSON includes quotedValue only on success. Exit 2 means no confirmed extract. A matching amount could describe a budget for a different action. Check the programme and its scope manually.
+The publication scan uses the [institutional search adapters](publication-search.md). Live pathways remain observations. Manual review is required before promotion into the directory or a verified timeline.
+
+### Funding references in Scout
+
+Search for a complete code such as `PMIF-2.01-V-03-16` or `07-007-P-0001`. The [reference matcher](../src/lib/trail.mjs) accepts a single consistent code from a reviewed record and its bilingual funding facts. Project links require the same funding URL and code. Ambiguous references fail closed. Search preserves group and interest filters and keeps the remaining words in the query. The registered Scout action exposes `fundingCode` for matching records.
+
+The five PMIF activities share a municipal project. The two supplier notices remain separate from the historical award, language cafés and participant orientation. An award, application form or executor in one record cannot establish a current intake for another. These links rely on existing reviewed data. They do not refresh external pages.
+To trace a procurement record, enter a full noticeId, documentId or resourceId with an equals sign and its numeric value, for example `noticeId=9861533`. Only exact field names and values from reviewed Lithuanian procurement endpoints match. Combining one procurement key with one funding code requires both to match the same activity.
+
 ## Automatic monitoring
 
-Run `node tools/scout/radar.mjs` once or add `--watch` for a daily scan while running. Run tests with `node --test tools/scout/radar.test.mjs`. No credentials or user search queries are sent. The [scanner](../tools/scout/radar.mjs) reads the latest 50 standard competition notices and 50 standard results for Lithuanian buyers with education CPV codes from [TED](https://api.ted.europa.eu/v3/notices/search), plus up to 15 [Vilnius news links](https://foreigners.vilnius.lt/en/news/). Mixed contracts may include unrelated lots. Winners apply to the notice as a whole in this report. Verify individual lots before attribution.
+### Choose the buyer countries and depth
+
+The default is Lithuania and one page per notice type. For example, run a bounded [TED Search API](https://docs.ted.europa.eu/ODS/latest/reuse/search-api.html) scan in PowerShell from the project root.
+
+```powershell
+$env:SCOUT_COUNTRIES = "POL,LVA"
+$env:SCOUT_PAGES = "2"
+try { node tools/scout/radar.mjs } finally {
+  Remove-Item Env:SCOUT_COUNTRIES,Env:SCOUT_PAGES
+}
+```
+
+Use one or more of `LTU,LVA,EST,POL,DEU,FRA` and 1–5 pages. Each page requests 50 standard education notices for one type. The country identifies the buyer. Check the service location and language separately. The scanner prefers the buyer country's language then English. Only scopes containing LTU include the Vilnius news feed.
+
+The 2027-01-01 read-only two-page sample returned 100 tenders and 89 named award notices for Poland, 100 and 87 for Latvia. This counts notices, not suppliers, new courses or places. Publication dates belong to individual notices. Reopen each original and verify the lot, contractor and programme before linking it. PDF review also indexes contractor wording, registration excerpts and procurement IDs with page numbers. A registration excerpt may describe a closed form.
+
+The monitor uses [TED notices](https://ted.europa.eu/en/) and the [Vilnius news page](https://foreigners.vilnius.lt/en/news/). No form is submitted. The country list selects procurement buyers only.
+
+### Review changes
+
+Follow `reviewOrder` from changed records (1) to new intake leads (2), awards (3) and tenders (4). Resolve a URL against `changes`. Repeated notices are collapsed and inconsistent duplicates generate an error. Each failed page stops that query only. Prior observations remain available. A previously observed announcement still linked from the news feed can produce an `intake-warning` after closing, losing opening evidence or passing an explicit ISO deadline. Missing pages or links prove nothing. Competing ISO dates trigger a warning for manual review. An invalid ISO deadline raises a source error and preserves the previous row. Other date formats require manual review.
+
+### Run locally
+
+Run `node tools/scout/radar.mjs` once or add `--watch` for a daily scan while running. Run tests with `node --test tools/scout/radar.test.mjs`. No credentials or user search queries are sent. The [scanner](../tools/scout/radar.mjs) by default reads the latest 50 standard competition notices and 50 standard results for Lithuanian buyers with education CPV codes from [TED](https://api.ted.europa.eu/v3/notices/search), plus up to 15 [Vilnius news links](https://foreigners.vilnius.lt/en/news/). Mixed contracts may include unrelated lots. Winners apply to the notice as a whole in this report. Verify individual lots before attribution.
 
 Each JSON report separates first observations, known directory or signal URLs and changes. First observation does not establish a new service. Intake leads require registration language on the announcement. Verify dates, form and capacity separately. The scanner never contacts forms or updates public search. The ignored coverage/scout-radar.json history retains past observations, including expired leads. Missing history starts a baseline. A failed source appears in errors and sets exit code 1 for a single scan. Preserve history and inspect any leftover scout-radar.tmp before restarting after interruption.
 

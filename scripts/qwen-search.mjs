@@ -1,3 +1,4 @@
+import {bundled} from "./model-profile.mjs";
 import {chromium} from "playwright-core";
 import {model,digest} from "./local-model.mjs";
 import cases from "./qwen-search.json" with {type:"json"};
@@ -15,7 +16,7 @@ const page=await browser.newPage();
 await page.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
 const tools=[{type:"function",function:{name,description:"Search local Vilnius directory. Copy the full input verbatim.",parameters:{type:"object",properties:{query:{type:"string"}},required:["query"],additionalProperties:false}}}];
 async function chat(messages,options){
- const r=await fetch("http://127.0.0.1:18089/v1/chat/completions",{method:"POST",redirect:"error",signal:AbortSignal.timeout(60000),headers:{"Content-Type":"application/json"},body:JSON.stringify({model,messages,temperature:0,seed:42,...options})});
+ const r=await fetch(bundled.endpoint,{method:"POST",redirect:"error",signal:AbortSignal.timeout(60000),headers:{"Content-Type":"application/json"},body:JSON.stringify({model,messages,temperature:0,seed:42,...options})});
  assert(r.ok,String(r.status));
  const data=await r.json();
  assert.equal(data.model,model);

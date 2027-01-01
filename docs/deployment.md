@@ -2,9 +2,16 @@
 
 Use the [test setup](testing.md) in a separate checkout. Prepare the candidate locally first. Publishing a build requires separate authorization.
 
+## Check the candidate
+
+1. Compare the candidate file list with the tested working tree. Check imports in App and Vite, including both handlers, worker dependencies and the vector index. A successful local build can depend on untracked files.
+2. Follow the [release checks](testing.md#release-checks) for the exact artifact. Record the revision, build settings and peer origins separately from the hosted URL.
+3. On an authorized target, request `/api/search?topic=invalid` and `/api/evidence?id=unknown-id`. Expect rejection with JSON. HTML indicates a routing problem. This checks routing only. Verify valid responses separately under the [API contract](publication-search.md).
+4. If the deployed revision or peer origins differ, pause the demo. Preserve the last verified build and its matching configuration. Recheck all origins and both routes after any authorized rollback.
+
 ## Hosting
 
-The application UI and every peer site are static. The main deployment also exposes one Node.js function at `api/search.js` for keyless, topic-only official publication search. The deterministic demo needs no paid AI endpoint; actual model conversations require a visitor-selected provider. Verify the hosting plan and its usage limits before publication.
+The application UI and every peer site are static. The main deployment also exposes two Node.js functions for topic-only publication lookup (`api/search.js`) and retrieval of source excerpts by catalog ID (`api/evidence.js`). The deterministic demo needs no paid AI endpoint; actual model conversations require a visitor-selected provider. Verify the hosting plan and its usage limits before publication.
 
 1. For a first deployment, provision three peer directories as separate Vercel projects from the same GitHub repository, with each project's root directory set to one of `sites/language-school`, `sites/community-desk`, or `sites/alternative-school`. Their `vercel.json` sends wildcard CORS for these public demo artifacts only.
 2. Record the three HTTPS origins that Vercel assigned. Do not enter paths in these values.

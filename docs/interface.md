@@ -56,3 +56,33 @@ Run npm run test:design with Chrome and port 5261 free. The local browser matrix
 ## Design references
 
 The visible [Idealist](https://www.idealist.org/) search strip and [Perplexity](https://www.perplexity.ai/) prompt informed the single primary input. [InfoFinland](https://www.infofinland.fi/en) keeps language choice near the entry point. The [European Youth Portal](https://europa.eu/youth/solidarity_en) separates programme identity and participation actions. [Linear](https://linear.app/) and [Notion](https://www.notion.com/) use a short headline and one dominant task. [Wise](https://wise.com/) uses strong typography and a prominent action. [Khan Academy](https://www.khanacademy.org/) places search next to navigation. Observations are limited to public entry screens. No third-party artwork is included.
+
+## Questions and storage
+
+Expand Source and eligibility or open My plan to see provider questions in EN/RU. The prompts distinguish public materials, account verification, appointments, other support routes and intake. A second question covers what is included or how much the service costs. If a plan update fails to persist, the plan warns that changes are tab-only. A later successful save writes the current list.
+
+## Semantic search and answer checks
+
+Enter a query and choose Search by meaning above the results. The [optional worker](../src/semantic.worker.ts) downloads a pinned multilingual MiniLM model and tokenizer from Hugging Face (about 135 MB) and runs ONNX locally using WebAssembly. The provider can see the asset request and IP. Query text and profile data stay on the device. Standard search never waits for the worker. Cancel stops the worker. Changing the query, category, city or language resets suggestions. The browser may cache assets.
+
+The [panel](../src/SemanticSearch.tsx) scores titles (55%) and descriptions (45%) separately. It reuses category and city search, checks explicit format exclusions, published free access, delivery language and evening conditions before scoring, skips closed offers and alternatives and shows at most three related topics above a cosine threshold of 0.32. A similar topic cannot establish eligibility, price or intake. The standard cards and registered search action retain the original rankings.
+
+[The index generator](../scripts/semantic-index.mjs) builds 384-dimensional quantized vectors for public titles and descriptions. Run `node scripts/semantic-index.mjs` after changing the directory or embedding model. This explicitly downloads the pinned model into coverage if missing. Review src/catalog-vectors.json with catalog changes. A revision or text fingerprint mismatch triggers on-device encoding. No user vectors are persisted. [The client](../src/lib/semantic-client.ts) keeps each model in a separate worker for up to three idle minutes, with cancellation and timeout. After building, run `node scripts/semantic-browser.mjs` for offline fallback checks. Add `--live` for real EN/RU queries and a check that a second search reuses the worker without new external requests.
+
+### Comparing answers with the original page
+
+After a directory chat turn choose Check answer against this page in the source receipt. The [endpoint](../api/evidence.js) accepts one catalog ID and fetches the corresponding HTTPS page without redirects, cookies or chat data. It requires HTML within 1 MiB and eight seconds. [The browser](../src/AnswerCheck.tsx) compares normalized phrases with SHA-256 fingerprints of extracted text. It examines up to 20 distinct phrases of 6–600 characters from the first 12,000 characters. Up to 24 passages from the page are available for additional checks, prioritizing recognized statements and directory terms. Content rendered only by JavaScript may be missing.
+
+[Fact comparison](../src/lib/meaning.mjs) recognizes a restricted set of English and Russian expressions for price, dates, registration, format and free learning resources. Values and statuses are compared independently of model scores. Disagreements, mixed evidence and missing support are distinct outcomes. Check the programme, scope and surrounding text on the original page.
+
+Choose Compare by meaning for remaining phrases. This separately downloads [multilingual mDeBERTa](https://huggingface.co/onnx-community/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7-ONNX) and its tokenizer from Hugging Face (about 355 MB). Only model assets are requested. The browser checks up to six unmatched phrases against up to twelve original passages, using the source as premise and the answer as hypothesis. The model runs independently of search. Run `node scripts/meaning-browser.mjs` after building for a live browser check with the pinned model. Cancellation, timeout or failure leaves the initial checks visible.
+
+When the sampled page contains both a matching statement and a recognized conflicting value, the conflict takes precedence over an exact wording badge. The model can suggest support or contradiction at a score of 0.90 or higher. For a borderline match, the browser checks the reverse direction as well. A likely paraphrase requires a forward score of at least 0.75 and a reverse score of at least 0.65. These cutoffs are heuristic. They are not calibrated probabilities. Numerical claims require a structured match. Mismatched negation and condition markers prevent a positive model verdict. A related phrase is a lead for human review. Review translations, exceptions and any conflict manually. No check confirms eligibility, registration or the entire answer.
+
+## Following a funding reference
+
+The EN/RU publication panel displays project code, expense coverage, organisation, application status and deadline when the [publication API](publication-search.md) supplies a pathway. The linked title opens the primary record.
+
+Scout accepts a complete funding code in the existing search field. Expand the opportunity timeline to see the primary funding link and titles of other activities under that reference. Related titles never populate the current activity's contractor or registration stage.
+
+The timeline lists copyable procurement keys. Paste a key such as `documentId=9969473` into Scout to locate its activity.

@@ -69,7 +69,7 @@ const vocabulary = new Set((
   "английский английского английскому английском литовский литовского литовскому литовском " +
   "бесплатно бесплатный бесплатная бесплатные волонтер волонтерство " +
   "психолог психологическая психологическую юридическая юридическую юридический " +
-  "разговорный разговорная онлайн офлайн пособия переподготовка консультация консультации"
+  "разговорный разговорная онлайн офлайн дистанционно пособия переподготовка консультация консультации"
 ).split(" "));
 const repairs = new Map();
 for (const word of vocabulary) {
@@ -234,9 +234,12 @@ function parse(query) {
     .replace(/не состою на учете в (?:uzt|службе занятости)/g, "nouzt")
     .replace(/не зарегистрирован[аы]? (?:в|на) uzt|(?:not|isn't) registered (?:with|at) uzt/g, "nouzt")
     .replace(/вечером или онлайн|онлайн или вечером|\bevenings? or online\b|\bonline or evenings?\b/g, "flexible")
-    .replace(/не онлайн|без онлайна|\b(?:not|no) online\b/g, "excludeonline")
+    .replace(/\b(?:face[- ]to[- ]face|on[- ]site)\b/g,"onsite")
+    .replace(/(?<!\p{L})(?:вживую|в классе)(?!\p{L})/gu,"очно")
+    .replace(/\bbez zajec online\b/g,"excludeonline")
+    .replace(/(?<!\p{L})(?:не онлайн|без онлайна?|(?:not|no|without|nicht|pas|bez|sin|senza|nie) (?:online|remote|virtual)|не дистанционно)(?!\p{L})/gu, "excludeonline")
     .replace(/не хочу (?:учиться )?онлайн|\bexclude online\b/g, "excludeonline")
-    .replace(/не очно|\b(?:not|no) in[- ]person\b/g, "excludeonsite")
+    .replace(/(?<!\p{L})(?:не очно|без очных занятий|(?:not|no|without|nicht|pas|bez|sin|senza|nie) (?:in[- ]person|onsite|offline))(?!\p{L})/gu, "excludeonsite")
     .replace(/для работы|\bfor work\b/g, " ")
     .replace(/\bi['’](m|d)\b/g, "i")
     .replace(/\b(live|living|based) in\b|(?<!\p{L})(живу|проживаю|живем) в(?!\p{L})/gu, " ")
@@ -297,6 +300,18 @@ function preferenceMet(f, tag) {
   if (tag === "evening") return f.eveningPublished === true;
   if (tag.startsWith("delivery")) return f.deliveryScope === "confirmed" && f.deliveryLanguages?.includes(tag.slice(8));
   return f.format === "both" || f.format === tag;
+}
+
+// Embeddings may broaden a topic, never an explicit cost, language or format.
+export function semanticCandidates(offers,query,filter,city,language){
+  const {required}=parseOpportunityQuery(query);
+  const tags=required.filter(t=>["free","onsite","online","evening","deliveryenglish","deliverylithuanian","deliveryrussian"].includes(t));
+  const excluded=required.includes("excludeOnline"),remote=required.includes("excludeOnsite");
+  if((excluded&&remote)||(excluded&&tags.includes("online"))||(remote&&tags.includes("onsite")))return [];
+  return searchOpportunities(offers,"",filter,city,language).results.filter(o=>
+    o.enrollment!=="CLOSED" && o.match!=="alternative" &&
+    (!excluded||preferenceMet(o.facets,"onsite")) && (!remote||preferenceMet(o.facets,"online")) &&
+    tags.every(tag=>preferenceMet(o.facets,tag)));
 }
 
 export function matchesOpportunityCategory(offer, filter) {
@@ -405,7 +420,8 @@ function profileScore(offer, profile) {
 function searchDirectory(offers, query, filter, city, language, reformulated, {confirmedOnly,profile}) {
   const { has: requested, subjects, topics, forOffer, keywordsFor, preferencesFor } = parse(query);
   const ru = language === "ru";
-  if ((requested("exclusive") && requested("online") && requested("onsite")) ||
+  if ((requested("excludeOnline") && requested("excludeOnsite")) ||
+      (requested("exclusive") && requested("online") && requested("onsite")) ||
       (requested("excludeOnline") && requested("online")) ||
       (requested("excludeOnsite") && requested("onsite"))) {
     return {results: [], summary: ru ? "Условия формата противоречат друг другу. Выберите один формат." : "Conflicting format requirements. Choose one format."};

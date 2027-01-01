@@ -4,6 +4,8 @@
 
 Use this script only for scenes supported by the captured run. Check the original receipt for every date and claim, including any advice added by the model.
 
+Before recording, label each scene with its environment in the shot notes. A hosted directory lookup and a [local partner receipt](peer-handoff.md) need separate labels on screen. If a live source fails, show the unavailable state or omit that claim.
+
 ## Recording script · English
 
 Where can my family learn computer skills for free? In Vilnius, SocialBridge takes me to the library’s offer. Classes are free and in person. I’ll ask the branch about language and places.

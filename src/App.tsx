@@ -6,20 +6,36 @@ import {freshness} from "./lib/freshness.mjs";
 import { permitsPeer } from "./lib/peer-policy";
 import { allowed, exchange, intent, isPeerOperation, proposal, sessionFor, type DemoSession } from "./lib/peer-handoff";
 import { AgentActivity } from "./AgentActivity";
-import Radar from "./Radar";
+import { Component, lazy, Suspense, type ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createIndexedDbStorage, OperationLedger, type Proof } from "../packages/openhandoff/index.mjs";
 import catalogData from "../data/verified-opportunities.json";
-import { fetchPeerArtifacts } from "./lib/peer-network.mjs";
 import { searchOpportunities, type SearchMatch, type DirectoryProfile } from "./lib/opportunity-search.mjs";
 import { localizeOffer } from "./lib/localize";
-import ScoutPanel from "./ScoutPanel";
+
 import { scoutAction, searchScout } from "./lib/scout";
-import { createRuntimeGuard, installRuntimeGuard, type RuntimeEngine } from "./lib/runtime-guard";
-import AnswerCheck from "./AnswerCheck";
+import type { RuntimeEngine } from "./lib/runtime-guard";
+
 import SemanticSearch from "./SemanticSearch";
 import LiveSearchPanel from "./LiveSearchPanel";
 import { inferLiveTopic, liveSearchAction, liveTopics } from "./lib/live-search";
+
+const ScoutPanel = lazy(()=>import("./ScoutPanel"));
+const Radar = lazy(()=>import("./Radar"));
+const AnswerCheck = lazy(()=>import("./AnswerCheck"));
+
+// A missing optional chunk must leave the directory and ledger usable.
+class OptionalPanel extends Component<{language:Language;children:ReactNode}> {
+  state={failed:false};
+  static getDerivedStateFromError(){return {failed:true};}
+  render(){
+    const ru=this.props.language==="ru";
+    if(this.state.failed)return <p role="alert">{ru
+      ?"Раздел недоступен. Вернитесь в каталог или обновите страницу после восстановления связи."
+      :"Section unavailable. Return to Discover or reload when connected."}</p>;
+    return <Suspense fallback={<p role="status">{ru?"Загрузка…":"Loading…"}</p>}>{this.props.children}</Suspense>;
+  }
+}
 
 const localAI = import.meta.env.DEV && import.meta.env.MODE === "local-ai";
 const directoryTransport = globalThis.fetch.bind(globalThis);
@@ -161,11 +177,12 @@ export default function App() {
   const [draft,setDraft] = useState({city,age,preferredLanguage});
   function editProfile(){setDraft({city,age,preferredLanguage});setShowPreferences(true)}
   const [saved,setSaved]=useState(()=>safePreference("socialbridge:plan","").split(",").filter(id=>initialOffers.some(x=>x.id===id)));
+  const [planTemporary,setPlanTemporary]=useState(false);
   function toggleSaved(id:string){
     const next=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];
     setSaved(next);
-    try { localStorage.setItem("socialbridge:plan",next.join(",")); }
-    catch { setMessage(language==="ru"?"План доступен только в этой вкладке.":"Plan available in this tab only."); }
+    try { localStorage.setItem("socialbridge:plan",next.join(",")); setPlanTemporary(false); }
+    catch { setPlanTemporary(true); setMessage(language==="ru"?"План доступен только в этой вкладке.":"Plan available in this tab only."); }
   }
   const [showPreferences, setShowPreferences] = useState(false);
   const [showConsent, setShowConsent] = useState(false);
@@ -261,6 +278,8 @@ export default function App() {
     let cancelled = false;
     void (async () => {
       try {
+        const {installRuntimeGuard}=await import("./lib/runtime-guard");
+        if(cancelled)return;
         const protectEngine = await installRuntimeGuard(localAI,()=>freeOnly.current);
         const runtimeUrl = `${window.location.origin}/runtime/index.js`;
         const { boot } = await import(/* @vite-ignore */ runtimeUrl) as { boot: (root: string, options: Record<string, unknown>) => Promise<{ engine: RuntimeEngine; trace:EventTarget; actions: BrowserActionRegistry }> };
@@ -306,7 +325,7 @@ export default function App() {
   function showScout() {
     planOrigin.current = null;
     setActiveTab("scout");
-    requestAnimationFrame(()=>document.getElementById("scout-title")?.focus());
+    if(activeTab==="scout")document.getElementById("scout-title")?.focus();
   }
   const matchGroups = new Map<string, {label:string; count:number; id:string}>();
   if (query.trim()) for (const item of filteredOffers) {
@@ -352,6 +371,10 @@ export default function App() {
     const signal = AbortSignal.any([controller.signal,AbortSignal.timeout(9000)]);
     setShowConsent(false); setDiscoveryState("loading"); setLoading(true); setMessage("");
     try {
+      const [{createRuntimeGuard},{fetchPeerArtifacts}]=await Promise.all([
+        import("./lib/runtime-guard"),import("./lib/peer-network.mjs")
+      ]);
+      signal.throwIfAborted();
       const peerEntries = await readDestinations(signal);
       signal.throwIfAborted();
       if(peerEntries.some(([,url],i)=>url!==preview[i])){
@@ -761,7 +784,7 @@ export default function App() {
                   {!!sourceReceipt.unavailable && <span>{language==="ru"?"Недоступных источников":"Unavailable sources"} · {sourceReceipt.unavailable}</span>}
                   {sourceReceipt.rows.slice(0,3).map(row=><div key={row.url+row.title}>
                     <a href={row.url} target="_blank" rel="noreferrer">{row.title} ↗</a>
-                    {row.id && sourceReceipt.tool==="Directory" && <AnswerCheck key={row.id+language} id={row.id} url={row.url} ru={language==="ru"}/>}
+                    {row.id && sourceReceipt.tool==="Directory" && <OptionalPanel language={language}><AnswerCheck key={row.id+language} id={row.id} url={row.url} ru={language==="ru"}/></OptionalPanel>}
                     <div>{sourceReceipt.tool==="Live"?(language==="ru"?"Найдено":"Retrieved"):(language==="ru"?"Проверено":"Checked")} {row.checkedAt}
                       {row.reviewBy && <> · {language==="ru"?"Перепроверить до":"Review by"} {row.reviewBy}</>}
                     </div>
@@ -774,7 +797,7 @@ export default function App() {
                 </section>}{!localAI && !chatStarted && <div className="runtime-key-note"><Icon name="key" size={16}/>{t("noChatKey")}</div>}</div></div></section>
               </div>
 
-              {activeTab === "scout" && <ScoutPanel language={language} query={query} filter={filter} city={city}
+              {activeTab === "scout" && <OptionalPanel language={language}><ScoutPanel language={language} query={query} filter={filter} city={city}
                 directoryIds={filteredOffers.map(item=>item.id)}
                 onQuery={text=>{setQuery(text);setSubmitted(false)}} onReset={()=>setFilter("all")}
                 onDirectory={id=>{
@@ -785,16 +808,18 @@ export default function App() {
                   if (target) {target.tabIndex=-1;target.focus();target.scrollIntoView({block:"center"});}
                   else document.getElementById("results")?.focus();
                 });
-              }}/>}
+              }}/></OptionalPanel>}
               {activeTab === "plan" && <section className="page-card"><div className="section-heading"><div><div className="section-kicker">SOCIALBRIDGE</div><h2>{t("planOne")}</h2><p>{t("planCopy")}</p></div><Icon name="book" size={22}/></div>{!saved.length && <div className="empty-card"><p>{t("planEmpty")}</p><button className="outline-button" onClick={returnToDirectory}>{t("navDiscover")}</button></div>}
+              {planTemporary && <p role="status">{language==="ru"?"Изменения плана видны только в этой вкладке.":"Plan changes are available in this tab only."}</p>}
               {offers.filter(x=>saved.includes(x.id)).map(x=>localizeOffer(x,language)).map(x=>
                 <div className="plan-step" key={x.id}><div><a href={x.sourceUrl} target="_blank" rel="noreferrer">{x.title}<Icon name="external" size={14}/></a>
                 <small>{x.provider} · {t("checked")} {x.checkedAt}{freshness(x).reason && (language==="ru"?" · Пора перепроверить":" · Review due")}</small>
                 <p>{x.cost}</p><p>{x.availability}</p>
+                <ProviderQuestions offer={x} ru={language==="ru"}/>
                 {x.facets.registrationRoute==="provider-account" && x.facets.uztStatus==="unknown" && <p>{language==="ru"?"Требования к регистрации в службе занятости (UŽT) не указаны. Уточните их у организатора.":"Employment service (UŽT) registration requirements are unspecified. Check with the provider."}</p>}
                 <details><summary>{t("criteria")}</summary><ul>{x.criteria.map(item=><li key={item}>{item}</li>)}</ul></details><button className="text-button" onClick={()=>toggleSaved(x.id)}>{t("removeOffer")}</button></div></div>)}
               {saved.length>0 && <button className="outline-button back-directory" onClick={returnToDirectory}>{language==="ru"?"Вернуться к поиску":"Back to search"}</button>}
-              <Radar offers={offers} language={language}/>
+              <OptionalPanel language={language}><Radar offers={offers} language={language}/></OptionalPanel>
               {operations.length>0 && <h3>{t("operationHistory")} · {t("simulation")}</h3>}
               {operations.map(op=><button key={op.id} className="outline-button" onClick={()=>showOperation(op.id)}>{shortId(op.id)} · {stateLabel(op.state,t)}</button>)}</section>}
 
@@ -835,6 +860,29 @@ export default function App() {
 
 const ruFit = {MATCH:"Совпадает", POSSIBLE:"Возможно", UNKNOWN:"Мало данных", CONDITION_CONFLICT:"Есть ограничение"};
 const ruIntake = {OPEN:"Открыт", UPCOMING:"Ожидается", WAITLIST:"Лист ожидания", CLOSED:"Закрыт", UNKNOWN:"Не подтверждён", ONGOING:"Постоянно"};
+
+function ProviderQuestions({offer,ru}:{offer:Offer;ru:boolean}){
+  const f=offer.facets;
+  const accessQuestion=f.registrationRoute==="provider-account"
+    ? (ru?"Как подтвердить учётную запись и начать занятия?":"How do I verify my account and start learning?")
+    : f.registrationRoute==="public-access"
+    ? (ru?"Какие материалы доступны без учётной записи?":"Which materials can I use without an account?")
+    : f.registrationRoute==="appointment"
+    ? (ru?"Как записаться на ближайшую консультацию?":"How can I book the next available appointment?")
+    : f.topic==="support"
+    ? (ru?"Куда обратиться и какие документы понадобятся?":"Who should I contact and which documents do I need?")
+    : (ru?"Когда можно присоединиться и как подать заявку?":"When can I join and how can I apply?");
+  return <details>
+    <summary>{ru?"Что уточнить у организатора":"Questions for the provider"}</summary>
+    <ul>
+      <li>{accessQuestion}</li>
+      <li>{f.freePublished
+        ? (ru?"Что входит в бесплатный доступ и за что нужно доплатить?":"What is included for free and what costs extra?")
+        : (ru?"Какова полная стоимость и есть ли льготы?":"What is the total cost and are discounts available?")}</li>
+      {f.deliveryScope!=="confirmed" && <li>{ru?"На каких языках доступна услуга?":"Which languages are available?"}</li>}
+    </ul>
+  </details>;
+}
 
 function OpportunityCard({ offer, index, t, saved, toggle, language, hasQuery, openPlan }: { openPlan:(origin:HTMLButtonElement)=>void; hasQuery:boolean; language: Language; saved:boolean; toggle:()=>void; offer: Offer & SearchMatch; index: number; t: (key: keyof (typeof messages)["en"]) => string }) {
   const [expanded, setExpanded] = useState(false);
@@ -885,6 +933,7 @@ function OpportunityCard({ offer, index, t, saved, toggle, language, hasQuery, o
         {isClub && <div><strong>{language==="ru"?"Встречи":"Meetings"}</strong><span>{offer.schedule} {offer.matchReason}</span></div>}
         <div><strong>{t("criteria")}</strong><ul>{offer.criteria.map((criterion) => <li key={criterion}>{criterion}</li>)}</ul></div>
 
+        <ProviderQuestions offer={offer} ru={ru}/>
         <div><strong>{t("confidence")}</strong><span>{offer.confidence} {t("sourceNotice")}</span></div>
         {relatedUrl && <div><strong>{t("details")}</strong><a href={relatedUrl} target="_blank" rel="noopener noreferrer">{t("openSource")}</a></div>}
       </div>}

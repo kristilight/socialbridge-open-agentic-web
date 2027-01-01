@@ -16,17 +16,25 @@ export function OpportunityTrail({signal,catalogId,language}:{
   const [open,setOpen]=useState(false);
   const id=useId();
   const ru=language==="ru";
-  const signals=signal ? [signal] : scoutSignals.filter(item=>item.catalogId===catalogId);
-  const offer=catalog.opportunities.find(row=>row.id===(catalogId??signal?.catalogId));
-  const evidence=signals.flatMap(item=>evidenceStages(item).map(entry=>({...entry,date:item.checkedAt})));
-  const due=signals.some(item=>freshness(item).reason) || (offer && freshness(offer).reason);
-  const populated=stages.filter(stage=>evidence.some(row=>row.stage===stage) || (stage==="program" && offer));
   return <section className="op-trail">
     <button type="button" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(!open)}>
       <span>{ru?"Цепочка возможности":"Opportunity timeline"}</span>
       <span aria-hidden="true">{open?"−":"+"}</span>
     </button>
     <div hidden={!open} id={id}>
+      {open && <TrailDetails signal={signal} catalogId={catalogId} language={language}/>}
+    </div>
+  </section>;
+}
+
+function TrailDetails({signal,catalogId,language}:Parameters<typeof OpportunityTrail>[0]){
+  const ru=language==="ru";
+  const signals=signal ? [signal] : scoutSignals.filter(item=>item.catalogId===catalogId);
+  const offer=catalog.opportunities.find(row=>row.id===(catalogId??signal?.catalogId));
+  const evidence=signals.flatMap(item=>evidenceStages(item).map(entry=>({...entry,date:item.checkedAt})));
+  const due=signals.some(item=>freshness(item).reason) || (offer && freshness(offer).reason);
+  const populated=stages.filter(stage=>evidence.some(row=>row.stage===stage) || (stage==="program" && offer));
+  return <>
       <p>{ru?"Этапы с источниками":"Stages with sources"} · {populated.length}/6</p>
       {due && <p className="op-review">{ru?"Сведения пора перепроверить.":"Source review due."}</p>}
       {signals.map(item=>{
@@ -58,6 +66,5 @@ export function OpportunityTrail({signal,catalogId,language}:{
         </li>;
       })}</ol>
       <p>{ru?"Уточните набор и наличие мест у организатора.":"Confirm intake and availability with the provider."}</p>
-    </div>
-  </section>;
+  </>;
 }

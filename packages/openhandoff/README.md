@@ -26,6 +26,16 @@ Call `ready()` on startup and `refresh()` after another tab changes data. Synchr
 
 ## Recovery
 
+Before showing a retry button, distinguish what the application observed from what the provider proved.
+
+| Evidence | Safe next action |
+| --- | --- |
+| Matching acceptance receipt | Resolve the original operation. Send nothing further. |
+| Timeout, missing journal, unreadable storage or an inconclusive lookup | Preserve the identifiers and block both retry and replacement. Seek authoritative verification. |
+| Proven non-transmission or verified absence for the exact request | Revalidate the evidence and collect fresh consent before a same-key retry. |
+
+A provider change requires a separate operation and approval. See [replacement constraints](#restoring-a-journal-and-changing-providers) before implementing that path. Browser coordination alone cannot guarantee exactly-once delivery across providers.
+
 Keep network calls outside the storage transaction. Count claims, dispatches and accepted records separately. If the adapter proves that nothing was sent, use `markNotStarted` with a `not_sent` proof. Changing provider requires that proof or confirmed absence, a separate operation and fresh consent.
 
 Record a receipt with `markSucceeded`, or use `markUnknown` after loss of contact. On reload, establish that any previous adapter has stopped (for example via a Web Lock covering the whole adapter call) before using `recoverInterrupted` for an interrupted send or lookup. It returns the operation to unknown. Never infer absence from a timeout, missing local data or a pending provider write.

@@ -77,14 +77,22 @@ export default function AnswerCheck({id,url,ru}:{id:string;url:string;ru:boolean
         signal:AbortSignal.any([controller.signal,AbortSignal.timeout(11000)])});
       if(!response.ok)throw Error();
       const proof=await response.json();
-      if(proof.id!==id || proof.url!==url || !Array.isArray(proof.hashes))throw Error();
+      if(proof.id!==id || proof.url!==url || !Array.isArray(proof.hashes) ||
+        !proof.hashes.length || proof.hashes.length>4000 ||
+        proof.hashes.some((s:unknown)=>typeof s!=="string"||!/^[a-f0-9]{64}$/.test(s)) ||
+        typeof proof.checkedAt!=="string" || !Array.isArray(proof.context) || proof.context.length>2)throw Error();
       const hashes=new Set(proof.hashes);
       const sources:string[]=proof.passages;
       if(!Array.isArray(sources)||sources.length>24||sources.some(s=>typeof s!=="string"||s.length>320))throw Error();
-      const verified=await Promise.all(sources.map(async s=>hashes.has(await fingerprint(s))));
+      if(proof.context.some((s:unknown)=>typeof s!=="string"||s.length>320))throw Error();
+      const verified=await Promise.all([...sources,...proof.context].map(async s=>hashes.has(await fingerprint(s))));
       if(!verified.every(Boolean))throw Error();
-      const rows=await Promise.all(lines.map(async text=>({text,match:hashes.has(await fingerprint(text)),
-        assessment:compareClaim(text,sources,sources.map(()=>0))})));
+      const rows=await Promise.all(lines.map(async text=>{
+        const assessment=compareClaim(text,sources,sources.map(()=>0));
+        // A literal quote can coexist with a later correction on the same page.
+        const match=assessment.kind!=="mixed" && assessment.kind!=="conflict" && hashes.has(await fingerprint(text));
+        return {text,match,assessment};
+      }));
       if(latestAnswer()!==answer || controller.signal.aborted)throw Error();
       setResult({snapshot:proof.snapshot===true,answer,sources,context:proof.context,time:new Date(proof.checkedAt).toISOString(),rows});setStatus("done");
     }catch{if(!controller.signal.aborted)setStatus("error");}

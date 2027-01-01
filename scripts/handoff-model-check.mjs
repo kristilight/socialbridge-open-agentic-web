@@ -1,3 +1,4 @@
+import {bundled} from "./model-profile.mjs";
 const output=process.env.SB_DEMO_DIR || "coverage/model";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
@@ -9,7 +10,7 @@ import {observeGenuineTrace, assertGenuineTrace, assertVisibleModelText, assertS
 
 const running=process.argv.includes("--running"); const port=running?5173:5196;
 const app="http://127.0.0.1:"+port;
-const endpoint="http://127.0.0.1:18089/v1/chat/completions";
+const endpoint=bundled.endpoint;
 const peers=createPeerServers({handoffPort:port});
 let vite,browser,inference;
 const siteActions=["website_search_verified_opportunities","website_search_scout_signals","website_search_live_opportunities","website_get_handoff_status"];

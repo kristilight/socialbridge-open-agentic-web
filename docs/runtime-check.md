@@ -1,5 +1,7 @@
 # Browser graph integration
 
+Choose the evidence you need. [Action contracts](#action-contracts) describe inputs and outputs. [Scripted checks](#scripted-browser-checks) exercise the wiring. A [real model run](local-model.md#evidence) also needs the call, returned evidence and final answer in one session. For an interrupted write, start with the [receipt](#reading-a-recovery-receipt).
+
 ## Action contracts
 
 The [publisher manifest](../public/agent-manifest.json) lists unprefixed names under `actions.agentTools` with numeric `actions.version` 1. [Social Helper](../public/social_helper.network.json) refers to the corresponding `website_*` names. [OpenHandoff demo](../public/openhandoff_demo.network.json) exposes status to its risk reviewer. The internal eligibility assessor can discuss published criteria. It has no authority to decide entitlement.
