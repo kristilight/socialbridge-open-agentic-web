@@ -50,6 +50,20 @@ Two facts proved easy to confuse. A city can commission training before anyone c
 
 ## Testing and recording
 
+### Short demo for the entrant
+
+Use your own narration. Record the browser with synthetic queries in a clean profile. Label the environment on each cut. Keep the public site's build and the local model run separate.
+
+| Time | Show | Suggested narration |
+| --- | --- | --- |
+| 0–20 s | Public directory, type **free English** and expand **Source and eligibility** on the British Council card | I just moved to Vilnius. I want to learn English without paying. SocialBridge shows me which materials I can use without an account and which features require me to be eighteen. |
+| 20–40 s | Highlight the checked date and **Open source page** | I can start studying online today. If I need a teacher, I still need to find a class. This page tells me exactly what the provider published and when it was checked. |
+| 40–65 s | Local Chrome, Qwen3 directory example and tool receipt | The browser agent asks the directory for evidence. I compare the answer with the provider link and review date. The model runs on this computer. The same directory also works with AI turned off. |
+| 65–90 s | Clear the search, open Scout and expand the Career Compass timeline | A public project can point me towards career advice. I can trace the project to the provider, but intake is unknown. My next step is to check the provider's page before making plans. |
+| 90–105 s | Show the Scout provider link and the open question | I now have two useful next steps. I can use a learning resource immediately and ask a specific provider whether consultations are open. |
+
+For the local scene follow the [contest preview](local-model.md#contest-preview). Omit it if you cannot reproduce the call. Keep all footage in English or supply translations. Do not display keys, personal details or third-party pages without permission.
+
 Follow the [judge walkthrough](../README.md#a-quick-check-for-judges) on the verified candidate. Repeat with **social support Vilnius** and inspect the municipality and Red Cross details. Use a clean profile per unresolved operation.
 
 The [family walkthrough](rehearsal.md) includes local Qwen and simulated partner writes. Label these separately and include only claims supported by the release being shown.
