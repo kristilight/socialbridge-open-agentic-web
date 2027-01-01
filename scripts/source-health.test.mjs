@@ -47,6 +47,7 @@ test("evidence never follows redirects and reports them separately",async()=>{
   await assert.rejects(sourceProof(snapshot.proof.id,async(url,init)=>{
     ++calls;
     assert.equal(init.redirect,"manual");
+    assert.equal(init.headers["Accept-Encoding"],"identity");
     return new Response(null,{status:302,headers:{Location:"https://other.invalid/private"}});
   }),e=>failureCode(e)==="source_redirected");
   assert.equal(calls,1);
@@ -61,6 +62,7 @@ test("failed upstream reads cannot inflate live results or refresh verification 
   await handleEvidence({method:"GET",url:"/api/evidence?id="+snapshot.proof.id},out);
   assert.equal(out.statusCode,200);
   assert.equal(out.body.snapshot,true);
+  assert.equal(out.body.stage,"headers");
   assert.equal(out.body.checkedAt,snapshot.proof.checkedAt);
   await handleSearch({method:"GET",url:"/api/search?topic=support"},out);
   assert.equal(out.body.results.length,0);

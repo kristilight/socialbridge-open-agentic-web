@@ -8,6 +8,10 @@ export function failureCode(error){
   if(["ECONNRESET","EPIPE","UND_ERR_SOCKET"].includes(codeName))return "connection_closed";
   if(["EAI_AGAIN","ENOTFOUND"].includes(codeName))return "dns";
   if(["ETIMEDOUT","UND_ERR_CONNECT_TIMEOUT"].includes(codeName))return "timeout";
+  if(["UND_ERR_HEADERS_OVERFLOW","HPE_HEADER_OVERFLOW","HPE_INVALID_HEADER_TOKEN","HPE_INVALID_CONSTANT"].includes(codeName))return "http_protocol";
+  if(["Z_DATA_ERROR","Z_BUF_ERROR","ERR_PADDING_2","ERR_ZLIB_INITIALIZATION_FAILED"].includes(codeName))return "compression";
+  if(/^ERR_(SSL|TLS)_/.test(codeName))return "tls";
+  if(error?.cause?.name==="AggregateError")return "connect_failed";
   if(codeName==="ECONNREFUSED")return "refused";
   if(error?.message==="Unknown source")return "unknown_source";
   if(error instanceof RangeError)return "range";

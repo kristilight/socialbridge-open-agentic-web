@@ -22,23 +22,27 @@ function visible(html){
   return text;
 }
 
-export async function sourceProof(id,send=fetch){
+export async function sourceProof(id,send=fetch,progress=()=>{}){
   const row=catalog.opportunities.find(o=>o.id===id && o.isSimulation===false);
   if(!row || !row.sourceUrl.startsWith("https://"))throw Error("Unknown source");
+  progress("connect");
   const res=await send(row.sourceUrl,{redirect:"manual",credentials:"omit",referrerPolicy:"no-referrer",
-    signal:AbortSignal.timeout(8000),headers:{Accept:"text/html"}});
+    signal:AbortSignal.timeout(8000),headers:{Accept:"text/html",...(id==="british-council-free-english"&&{"Accept-Encoding":"identity"})}});
+  progress("headers");
   if(res.status!==200 || res.redirected || (res.url && res.url!==row.sourceUrl) ||
      !/^text\/html(?:;|$)/i.test(res.headers.get("content-type")||"") || Number(res.headers.get("content-length"))>limit){
-    await res.body?.cancel();
+    await res.body?.cancel().catch(()=>{});
     if(res.status>=300 && res.status<400)throw Error("source_redirected");
     throw rejectedResponse(res,limit);
   }
+  progress("body");
   let size=0;
   const chunks=[];
   for await(const part of res.body){
     if((size+=part.length)>limit)throw Error("source_too_large");
     chunks.push(part);
   }
+  progress("extract");
   const lines=[...new Set(statements(visible(Buffer.concat(chunks).toString("utf8"))))];
   if(!lines.length || lines.length>4000)throw Error("empty_source");
   const words=s=>new Set(s.toLowerCase().match(/[\p{L}]{4,}/gu));
@@ -60,14 +64,15 @@ export default async function handler(req,res){
      req.headers?.["transfer-encoding"] || Number(req.headers?.["content-length"]??0)!==0){
     res.statusCode=400;return res.end("{}");
   }
+  let stage="lookup";
   try{
-    const proof=await sourceProof(id);
+    const proof=await sourceProof(id,fetch,value=>{stage=value;});
     res.statusCode=200;res.end(JSON.stringify(proof));
   }catch(error){
     const reason=failureCode(error);
     const row=catalog.opportunities.find(o=>o.id===id && o.isSimulation===false);
     const saved=row && evidenceBackup(id,row.sourceUrl);
     res.statusCode=saved?200:503;
-    res.end(JSON.stringify({...saved,reason}));
+    res.end(JSON.stringify({...saved,reason,stage}));
   }
 }
