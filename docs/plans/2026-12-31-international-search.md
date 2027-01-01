@@ -26,3 +26,7 @@ Baseline on 2026-12-31: the English, Russian and Lithuanian free English course 
 
 - Implemented three editable EN/RU drafts, shared free-only request validation and live publication receipts. Verified the preview with real OpenRouter free calls through the [test transport](../local-model.md#contest-preview). Russian Scout and real-source English publication checks passed. The first comparison failed visible text parity. After requesting plain paragraphs the comparison passed with both UNKNOWN and CONDITION_CONFLICT. The key endpoint then reported USD 0 usage and USD 0 limit.
 - Isolated build, 141 Vitest tests, 100 Node tests, browser suite and 23 scripted runtime cases passed. After the comparison wording change the build and focused browser test passed again. Inspected both languages at 390 and 1280 px. Files-only returned 1 for the omitted page check. Both full scripted Stage 1 checks returned 0. No deployment, direct browser credential test or organizer P2 verification.
+
+## 2027-01-01 · Stage two monitoring
+
+[Automatic monitoring](../scout.md#automatic-monitoring) covers Lithuanian education procurement and municipal intake leads. The initial local sample contained 50 tenders, 41 named award results and one known announcement. Further coverage needs pagination and independent provider checks. Public rankings remain unchanged.
