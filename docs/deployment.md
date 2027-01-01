@@ -46,4 +46,4 @@ Use the [submission checklist](submission.md#submission-checklist) and [Stage On
 
 ## Publication function region
 
-The Vercel functions use Frankfurt (fra1) for the European publisher endpoints. Check the function region in the deployment and compare per-source status for the same topic. During the 2027-01-01 baseline, the US deployment (iad1) received HTTP 403 from Foreigners in Vilnius, Vilnius and the social ministry for English. The same calls from the local network returned 200. This comparison does not establish a publisher policy.
+Testing Frankfurt (fra1) reproduced the refusals in iad1, so the functions retain the project default. Check the function region in the deployment and compare per-source status for the same topic. During the 2027-01-01 baseline, the US deployment (iad1) received HTTP 403 from Foreigners in Vilnius, Vilnius and the social ministry for English. The same calls from the local network returned 200. This comparison does not establish a publisher policy.

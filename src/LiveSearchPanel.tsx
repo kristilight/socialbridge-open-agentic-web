@@ -87,6 +87,14 @@ export default function LiveSearchPanel({ language, query }: { language: "en" | 
       <p role="status">{result.sources.every(source => source.status === "unavailable") ? t.noSources :
         result.sources.some(source => source.status === "unavailable") ? t.partial : ""}
         {result.results.length === 0 && result.sources.some(source => source.status === "ok") ? " " + t.noMatches : ""}</p>
+      {result.snapshot && <details className="saved-publications">
+        <summary>{language==="ru"?"Сохранённые ссылки":"Saved links"} ({result.snapshot.results.length}) · {result.snapshot.retrievedAt.slice(0,10)}</summary>
+        <p>{language==="ru"?"Не удалось обновить эти источники. Проверьте даты и набор по ссылкам.":"These sources could not be refreshed. Check dates and intake at the links."}</p>
+        <small>{result.snapshot.sources.join(" · ")}</small>
+        <ul>{result.snapshot.results.map(item=><li key={item.url}>
+          <a href={item.url} target="_blank" rel="noreferrer">{item.title} ↗</a> · {item.source}
+        </li>)}</ul>
+      </details>}
       {result.results.map(item => <article className="live-lead" key={item.url}>
         <small>{item.source}{item.publishedAt && Number.isFinite(Date.parse(item.publishedAt)) ? " · " + t.published + " " + new Date(item.publishedAt).toLocaleDateString(language === "ru" ? "ru-RU" : "en-GB") : ""}</small><h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} ↗</a></h3>
         {item.pathway && <div style={{overflowWrap:"anywhere"}}>

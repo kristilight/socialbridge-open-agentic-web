@@ -4,6 +4,7 @@ type Pathway = { project:string; organisation:string; funding:"travel"|"unknown"
 export type LiveLead = { pathway?: Pathway; title: string; url: string; source: string; status: "lead"; publishedAt?: string; sourceLanguage?: string };
 export type LiveResult = {
   liveWebSearch: true; simulated: false; searchedAt: string; topic: LiveTopic;
+  snapshot?: {retrievedAt:string; sources:string[]; results:LiveLead[]};
   results: LiveLead[]; sources: Array<{ source: string; status: "ok" | "unavailable"; count: number }>;
 };
 const origins = new Set(["https://foreigners.vilnius.lt", "https://www.kursuok.lt", "https://redcross.lt", "https://lnb.lt", "https://vilnius.lt", "https://uzt.lt", "https://socmin.lrv.lt", "https://eures.europa.eu", "https://youth.europa.eu"]);
@@ -48,6 +49,21 @@ export async function searchOfficialSources(topic: LiveTopic, signal?: AbortSign
   if (results.length !== data.results.length ||
     data.sources.some(source => typeof source.source !== "string" || !["ok", "unavailable"].includes(source.status) ||
       !Number.isInteger(source.count) || source.count < 0)) throw new Error("Invalid official search entry.");
+  if(data.snapshot!==undefined){
+    const saved=data.snapshot;
+    const hosts:Record<string,string>={
+      "Vilnius":"vilnius.lt","Foreigners in Vilnius":"foreigners.vilnius.lt",
+      "Socialinės apsaugos ir darbo ministerija":"socmin.lrv.lt","Užimtumo tarnyba":"uzt.lt"
+    };
+    const age=Date.parse(data.searchedAt)-Date.parse(saved?.retrievedAt);
+    if(!Number.isFinite(age)||age<0||age>=7*86400000||!Array.isArray(saved.sources)||
+      !saved.sources.every(name=>Object.hasOwn(hosts,name)&&data.sources.some(s=>s.source===name&&s.status==="unavailable"))||
+      !Array.isArray(saved.results)||saved.results.some(item=>{
+        const url=new URL(item.url);
+        return !saved.sources.includes(item.source)||url.origin!=="https://"+hosts[item.source]||
+          url.username||url.password||item.status!=="lead"||typeof item.title!=="string"||!item.title.trim();
+      }))throw Error("Invalid saved publication");
+  }
   return { ...data, results };
 }
 

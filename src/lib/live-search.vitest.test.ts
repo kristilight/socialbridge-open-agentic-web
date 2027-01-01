@@ -25,3 +25,13 @@ describe("live official search client", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
+it("keeps dated publications separate and rejects mismatched publisher links", async()=>{
+  const data={...response,sources:[{source:"Vilnius",status:"unavailable",count:0}],results:[],
+    snapshot:{retrievedAt:response.searchedAt,sources:["Vilnius"],results:[{source:"Vilnius",
+      title:"Example",status:"lead",url:"https://vilnius.lt/naujienos/example"}]}};
+  const get=()=>searchOfficialSources("english",undefined,async()=>Response.json(data));
+  expect((await get()).results).toEqual([]);
+  expect((await get()).snapshot?.results).toHaveLength(1);
+  data.snapshot.results[0].url="https://vilnius.lt.example.org/naujienos/example";
+  await expect(get()).rejects.toThrow();
+});

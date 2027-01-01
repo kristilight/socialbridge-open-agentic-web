@@ -1,3 +1,4 @@
+import {publicationBackup} from "../src/lib/publication-backup.mjs";
 import {failureCode,rejectedResponse} from "../src/lib/source-failure.mjs";
 // Public, keyless search of official providers. Only a fixed topic is accepted;
 // no visitor utterance, location, profile, cookies or credentials go upstream.
@@ -211,7 +212,10 @@ async function cachedSearch(topic) {
   const previous = cache.get(topic);
   if (previous && (previous.pending || previous.expiresAt > Date.now())) return previous.promise;
   const entry = { pending: true, expiresAt: 0 };
-  entry.promise = searchPublications(topic).finally(() => {
+  entry.promise = searchPublications(topic).then(result=>{
+    const snapshot=publicationBackup(topic,result.sources);
+    return snapshot?{...result,snapshot}:result;
+  }).finally(() => {
     entry.pending = false;
     entry.expiresAt = Date.now() + CACHE_MS;
   });

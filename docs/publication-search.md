@@ -30,3 +30,11 @@ Update the server topic mapping and provider order together, the client topic li
 The production provider list also includes [public institutions](../src/lib/public-sources.mjs), selected by topic. The English topic checks six sources. Availability is reported individually. [Evidence](../api/evidence.js) accepts directory references for separate source checks. The optional [semantic worker](../src/semantic.worker.ts) is loaded on demand. Directory lookup remains available without it.
 
 Unavailable sources and evidence HTTP 503 responses include a bounded reason code. For example, http_403 indicates a refusal from the publisher, while timeout indicates the local time limit. No raw error messages or upstream bodies are returned.
+
+## Dated source fallback
+
+The functions always request the source first. A publisher HTTP 403 can add a separate `snapshot` object with the affected names, saved result links for that exact topic and the time of collection. Empty saved results only describe that earlier index. Live counts, unavailable flags and directory rankings do not include saved links. The browser checks the publisher and date before offering them. Publication snapshots expire after seven days.
+
+For the British Council directory entry, a failed live check can return HTTP 200 with `snapshot: true`, the original checkedAt, one sentence and fingerprints for exact comparisons. It is bound to the same entry and URL, expires after 30 days and is labelled in English and Russian. Beyond that limit the endpoint returns 503 when the live page cannot be read. Redirects are never followed.
+
+Run `node scripts/capture-publications.mjs` on a network with access to the publishers to create `coverage/publication-candidate.json`. Inspect the links, titles, quotation and timestamps before replacing [the release snapshot](../data/publication-snapshot.json) and publishing. The generator fails on an incomplete source set. Scout monitoring runs independently and does not publish this file.

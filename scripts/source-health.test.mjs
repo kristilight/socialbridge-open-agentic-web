@@ -20,3 +20,50 @@ test("network diagnostics are bounded even with nested errors",()=>{
     assert.equal(failureCode(new TypeError("fetch failed",{cause:{code}})),expected);
   }
 });
+import snapshot from "../data/publication-snapshot.json" with {type:"json"};
+import {publicationBackup,evidenceBackup} from "../src/lib/publication-backup.mjs";
+
+test("backup is scoped to the failed publisher, topic and time",()=>{
+  const now=Date.parse(snapshot.retrievedAt);
+  const sources=[{source:"Foreigners in Vilnius",status:"unavailable",reason:"http_403"},{source:"Vilnius",status:"ok"}];
+  const saved=publicationBackup("support",sources,now);
+  assert.ok(saved.results.length>0);
+  assert.ok(saved.results.every(row=>row.source==="Foreigners in Vilnius"));
+  assert.equal(publicationBackup("english",sources,now).results.length,0);
+  assert.equal(publicationBackup("support",sources,now+8*86400000),undefined);
+  assert.equal(publicationBackup("support",sources,now-1),undefined);
+  assert.equal(publicationBackup("support",[{...sources[0],status:"ok"}],now),undefined);
+});
+test("evidence backup is pinned and cannot replace a different source",()=>{
+  const {id,url,checkedAt}=snapshot.proof;
+  const now=Date.parse(checkedAt);
+  assert.equal(evidenceBackup(id,url,now).checkedAt,checkedAt);
+  assert.equal(evidenceBackup(id,url+"other",now),undefined);
+  assert.equal(evidenceBackup("other",url,now),undefined);
+  assert.equal(evidenceBackup(id,url,now+31*86400000),undefined);
+});
+test("evidence never follows redirects and reports them separately",async()=>{
+  let calls=0;
+  await assert.rejects(sourceProof(snapshot.proof.id,async(url,init)=>{
+    ++calls;
+    assert.equal(init.redirect,"manual");
+    return new Response(null,{status:302,headers:{Location:"https://other.invalid/private"}});
+  }),e=>failureCode(e)==="source_redirected");
+  assert.equal(calls,1);
+});
+
+import handleEvidence from "../api/evidence.js";
+import handleSearch from "../api/search.js";
+test("failed upstream reads cannot inflate live results or refresh verification dates",async t=>{
+  t.mock.method(globalThis,"fetch",async()=>new Response(null,{status:403}));
+  t.mock.method(Date,"now",()=>Date.parse(snapshot.retrievedAt)+1000);
+  const out={setHeader(){},end(s){this.body=JSON.parse(s);}};
+  await handleEvidence({method:"GET",url:"/api/evidence?id="+snapshot.proof.id},out);
+  assert.equal(out.statusCode,200);
+  assert.equal(out.body.snapshot,true);
+  assert.equal(out.body.checkedAt,snapshot.proof.checkedAt);
+  await handleSearch({method:"GET",url:"/api/search?topic=support"},out);
+  assert.equal(out.body.results.length,0);
+  assert.ok(out.body.sources.every(source=>source.status==="unavailable"&&source.count===0));
+  assert.ok(out.body.snapshot.results.length);
+});

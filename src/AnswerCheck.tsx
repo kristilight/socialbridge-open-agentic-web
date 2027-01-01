@@ -9,7 +9,7 @@ function latestAnswer(){
   const messages=root.querySelectorAll<HTMLElement>("#ns-msgs .ns-msg.bot");
   return messages.length>1 ? messages[messages.length-1].innerText.trim():"";
 }
-type Result={answer:string;time:string;context:string[];sources:string[];rows:{text:string;match:boolean;assessment:Assessment}[]};
+type Result={snapshot:boolean;answer:string;time:string;context:string[];sources:string[];rows:{text:string;match:boolean;assessment:Assessment}[]};
 const labels={
   paraphrase:["Likely paraphrase · two-way check","Вероятный пересказ · двусторонняя сверка"],
   inferred:["Likely supported · model assessment","Вероятно подтверждается · оценка модели"],
@@ -86,7 +86,7 @@ export default function AnswerCheck({id,url,ru}:{id:string;url:string;ru:boolean
       const rows=await Promise.all(lines.map(async text=>({text,match:hashes.has(await fingerprint(text)),
         assessment:compareClaim(text,sources,sources.map(()=>0))})));
       if(latestAnswer()!==answer || controller.signal.aborted)throw Error();
-      setResult({answer,sources,context:proof.context,time:new Date(proof.checkedAt).toISOString(),rows});setStatus("done");
+      setResult({snapshot:proof.snapshot===true,answer,sources,context:proof.context,time:new Date(proof.checkedAt).toISOString(),rows});setStatus("done");
     }catch{if(!controller.signal.aborted)setStatus("error");}
   }
   return <div className="source-check">
@@ -98,6 +98,7 @@ export default function AnswerCheck({id,url,ru}:{id:string;url:string;ru:boolean
       {status==="empty"&&(ru?"Нет завершённого ответа с фразами для проверки.":"No finished answer with comparable sentences.")}
       {status==="error"&&(ru?"Сверка недоступна. Откройте источник вручную.":"Check unavailable. Open the source directly.")}
       {result&&<>
+        {result.snapshot&&<p><strong>{ru?"Страница недоступна. Сверка по сохранённой копии от ":"Page unavailable. Checked against a saved copy from "}{result.time.slice(0,10)}</strong></p>}
         <p>{ru?"Сверены показанные фразы. Совпадение отдельного факта не подтверждает весь ответ.":"Only the phrases below were checked. A matching fact does not verify the entire answer."} {result.time.slice(0,10)}</p>
         {!!result.context.length&&<details>
           <summary>{ru?"Похожие фразы источника для ручной проверки":"Related wording from the source for manual review"}</summary>

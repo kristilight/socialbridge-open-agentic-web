@@ -1,0 +1,448 @@
+{
+  "retrievedAt": "2027-01-01T14:05:05.217Z",
+  "topics": {
+    "english": {
+      "Foreigners in Vilnius": [],
+      "Vilnius": [],
+      "Socialinės apsaugos ir darbo ministerija": []
+    },
+    "learning": {
+      "Foreigners in Vilnius": [
+        {
+          "title": "Открыта регистрация на бесплатные курсы социокультурной ориентации на русском языке",
+          "url": "https://foreigners.vilnius.lt/%D0%BD%D0%BE%D0%B2%D0%BE%D1%81%D1%82%D1%8C/%d0%be%d1%82%d0%ba%d1%80%d1%8b%d1%82%d0%b0-%d1%80%d0%b5%d0%b3%d0%b8%d1%81%d1%82%d1%80%d0%b0%d1%86%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%b1%d0%b5%d1%81%d0%bf%d0%bb%d0%b0%d1%82%d0%bd%d1%8b%d0%b5-%d0%ba%d1%83/",
+          "source": "Foreigners in Vilnius",
+          "sourceLanguage": "ru",
+          "status": "lead"
+        },
+        {
+          "title": "Відкрито реєстрацію на безкоштовні курси соціокультурної орієнтації російською мовою",
+          "url": "https://foreigners.vilnius.lt/%D0%BD%D0%BE%D0%B2%D0%B8%D0%B9/%d0%b2%d1%96%d0%b4%d0%ba%d1%80%d0%b8%d1%82%d0%be-%d1%80%d0%b5%d1%94%d1%81%d1%82%d1%80%d0%b0%d1%86%d1%96%d1%8e-%d0%bd%d0%b0-%d0%b1%d0%b5%d0%b7%d0%ba%d0%be%d1%88%d1%82%d0%be%d0%b2%d0%bd%d1%96-%d0%ba/",
+          "source": "Foreigners in Vilnius",
+          "sourceLanguage": "uk",
+          "status": "lead"
+        },
+        {
+          "title": "Registration Open: Free Socio-Cultural Orientation Courses in Russian",
+          "url": "https://foreigners.vilnius.lt/new/registration-open-free-socio-cultural-orientation-courses-in-russian/",
+          "source": "Foreigners in Vilnius",
+          "sourceLanguage": "en",
+          "status": "lead"
+        },
+        {
+          "title": "Pradedama registracija į nemokamus sociokultūrinio įvado kursus rusų kalba",
+          "url": "https://foreigners.vilnius.lt/naujiena/pradedama-registracija-i-nemokamus-sociokulturinio-ivado-kursus-rusu-kalba/",
+          "source": "Foreigners in Vilnius",
+          "status": "lead"
+        }
+      ],
+      "Vilnius": [],
+      "Socialinės apsaugos ir darbo ministerija": [],
+      "Užimtumo tarnyba": [
+        {
+          "source": "Užimtumo tarnyba",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Parama mokymuisi",
+          "url": "https://uzt.lt/darbo-ieskantiems/parama-mokymuisi-1"
+        },
+        {
+          "source": "Užimtumo tarnyba",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Nemokami kursai",
+          "url": "https://uzt.lt/darbo-ieskantiems/nemokami-kursai"
+        },
+        {
+          "source": "Užimtumo tarnyba",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Mokymų centras PRO",
+          "url": "https://uzt.lt/darbo-ieskantiems/mokymu-centras-pro"
+        },
+        {
+          "source": "Užimtumo tarnyba",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "El. prekybos mokymai",
+          "url": "https://uzt.lt/darbo-ieskantiems/el-prekybos-mokymai"
+        }
+      ]
+    },
+    "support": {
+      "Foreigners in Vilnius": [
+        {
+          "title": "Открыта регистрация на бесплатные курсы социокультурной ориентации на русском языке",
+          "url": "https://foreigners.vilnius.lt/%D0%BD%D0%BE%D0%B2%D0%BE%D1%81%D1%82%D1%8C/%d0%be%d1%82%d0%ba%d1%80%d1%8b%d1%82%d0%b0-%d1%80%d0%b5%d0%b3%d0%b8%d1%81%d1%82%d1%80%d0%b0%d1%86%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%b1%d0%b5%d1%81%d0%bf%d0%bb%d0%b0%d1%82%d0%bd%d1%8b%d0%b5-%d0%ba%d1%83/",
+          "source": "Foreigners in Vilnius",
+          "sourceLanguage": "ru",
+          "status": "lead"
+        },
+        {
+          "title": "Registration Open: Free Socio-Cultural Orientation Courses in Russian",
+          "url": "https://foreigners.vilnius.lt/new/registration-open-free-socio-cultural-orientation-courses-in-russian/",
+          "source": "Foreigners in Vilnius",
+          "sourceLanguage": "en",
+          "status": "lead"
+        },
+        {
+          "title": "The First Group Has Completed the Sociocultural Orientation Course: Discovering Lithuania and Vilnius Is Easier Together",
+          "url": "https://foreigners.vilnius.lt/new/the-first-group-has-completed-the-sociocultural-orientation-course-discovering-lithuania-and-vilnius-is-easier-together/",
+          "source": "Foreigners in Vilnius",
+          "sourceLanguage": "en",
+          "status": "lead"
+        }
+      ],
+      "Vilnius": [],
+      "Socialinės apsaugos ir darbo ministerija": [
+        {
+          "source": "Socialinės apsaugos ir darbo ministerija",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "SADM primena: atsiimtos pensijų fondų lėšos įskaitomos į pajamas bei turtą ir gali turėti įtakos socialinei paramai gauti",
+          "url": "https://socmin.lrv.lt/lt/naujienos/sadm-primena-atsiimtos-pensiju-fondu-lesos-iskaitomos-i-pajamas-bei-turta-ir-gali-tureti-itakos-socialinei-paramai-gauti-RQ6"
+        },
+        {
+          "source": "Socialinės apsaugos ir darbo ministerija",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Kaip gyvensime 2027 metais? Didės dirbančiųjų pajamos, pensijos ir socialinės išmokos, stiprės parama šeimoms",
+          "url": "https://socmin.lrv.lt/lt/naujienos/kaip-gyvensime-2027-metais-dides-dirbanciuju-pajamos-pensijos-ir-socialines-ismokos-stipres-parama-seimoms-YAY"
+        },
+        {
+          "source": "Socialinės apsaugos ir darbo ministerija",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Didėja parama ir dirbantiems, ir dar nesukaupusiems stažo tėvams - nuo 2027 m. liepos valstybės mokama išmoka vaiko priežiūrai sieks 546 eurus",
+          "url": "https://socmin.lrv.lt/lt/naujienos/dideja-parama-ir-dirbantiems-ir-dar-nesukaupusiems-stazo-tevams-nuo-2027-m-liepos-valstybes-mokama-ismoka-vaiko-prieziurai-sieks-546-eurus-pE2"
+        },
+        {
+          "source": "Socialinės apsaugos ir darbo ministerija",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Jaunimo veiklos ir pagalba taps prieinamos anksčiau: įtraukiami 11–13 metų paaugliai",
+          "url": "https://socmin.lrv.lt/lt/naujienos/jaunimo-veiklos-ir-pagalba-taps-prieinamos-anksciau-itraukiami-1113-metu-paaugliai-1q3"
+        }
+      ],
+      "Užimtumo tarnyba": [
+        {
+          "source": "Užimtumo tarnyba",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Informavimas ir konsultavimas",
+          "url": "https://uzt.lt/darbo-ieskantiems/informavimas-ir-konsultavimas"
+        },
+        {
+          "source": "Užimtumo tarnyba",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Parama mokymuisi",
+          "url": "https://uzt.lt/darbo-ieskantiems/parama-mokymuisi-1"
+        },
+        {
+          "source": "Užimtumo tarnyba",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Parama judumui",
+          "url": "https://uzt.lt/darbo-ieskantiems/parama-judumui"
+        },
+        {
+          "source": "Užimtumo tarnyba",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Pagalba įveikiant kliūtis įsidarbinti",
+          "url": "https://uzt.lt/darbo-ieskantiems/uzimtumo-didinimo-programos"
+        }
+      ]
+    },
+    "volunteering": {
+      "Foreigners in Vilnius": [],
+      "Vilnius": [],
+      "Socialinės apsaugos ir darbo ministerija": []
+    },
+    "russian": {
+      "Foreigners in Vilnius": [
+        {
+          "title": "Открыта регистрация на бесплатные курсы социокультурной ориентации на русском языке",
+          "url": "https://foreigners.vilnius.lt/%D0%BD%D0%BE%D0%B2%D0%BE%D1%81%D1%82%D1%8C/%d0%be%d1%82%d0%ba%d1%80%d1%8b%d1%82%d0%b0-%d1%80%d0%b5%d0%b3%d0%b8%d1%81%d1%82%d1%80%d0%b0%d1%86%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%b1%d0%b5%d1%81%d0%bf%d0%bb%d0%b0%d1%82%d0%bd%d1%8b%d0%b5-%d0%ba%d1%83/",
+          "source": "Foreigners in Vilnius",
+          "sourceLanguage": "ru",
+          "status": "lead"
+        },
+        {
+          "title": "Відкрито реєстрацію на безкоштовні курси соціокультурної орієнтації російською мовою",
+          "url": "https://foreigners.vilnius.lt/%D0%BD%D0%BE%D0%B2%D0%B8%D0%B9/%d0%b2%d1%96%d0%b4%d0%ba%d1%80%d0%b8%d1%82%d0%be-%d1%80%d0%b5%d1%94%d1%81%d1%82%d1%80%d0%b0%d1%86%d1%96%d1%8e-%d0%bd%d0%b0-%d0%b1%d0%b5%d0%b7%d0%ba%d0%be%d1%88%d1%82%d0%be%d0%b2%d0%bd%d1%96-%d0%ba/",
+          "source": "Foreigners in Vilnius",
+          "sourceLanguage": "uk",
+          "status": "lead"
+        },
+        {
+          "title": "Registration Open: Free Socio-Cultural Orientation Courses in Russian",
+          "url": "https://foreigners.vilnius.lt/new/registration-open-free-socio-cultural-orientation-courses-in-russian/",
+          "source": "Foreigners in Vilnius",
+          "sourceLanguage": "en",
+          "status": "lead"
+        },
+        {
+          "title": "Pradedama registracija į nemokamus sociokultūrinio įvado kursus rusų kalba",
+          "url": "https://foreigners.vilnius.lt/naujiena/pradedama-registracija-i-nemokamus-sociokulturinio-ivado-kursus-rusu-kalba/",
+          "source": "Foreigners in Vilnius",
+          "status": "lead"
+        }
+      ],
+      "Vilnius": [],
+      "Socialinės apsaugos ir darbo ministerija": []
+    },
+    "career": {
+      "Foreigners in Vilnius": [],
+      "Vilnius": [],
+      "Socialinės apsaugos ir darbo ministerija": [
+        {
+          "source": "Socialinės apsaugos ir darbo ministerija",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Vilniuje ES valstybių narių atstovai aptarė darbo sąlygas hibridinių grėsmių akivaizdoje ir ES darbo teisės ateitį",
+          "url": "https://socmin.lrv.lt/lt/naujienos/vilniuje-es-valstybiu-nariu-atstovai-aptare-darbo-salygas-hibridiniu-gresmiu-akivaizdoje-ir-es-darbo-teises-ateiti-ubb"
+        }
+      ],
+      "Užimtumo tarnyba": [
+        {
+          "source": "Užimtumo tarnyba",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Įsidarbinimo galimybių vertinimas",
+          "url": "https://uzt.lt/darbo-ieskantiems/isidarbinimo-galimybiu-vertinimas"
+        },
+        {
+          "source": "Užimtumo tarnyba",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Tarpininkavimas įdarbinant",
+          "url": "https://uzt.lt/darbo-ieskantiems/tarpininkavimas-idarbinant"
+        },
+        {
+          "source": "Užimtumo tarnyba",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Atvykimo išmoka iš užsienio pritrauktiems darbuotojams",
+          "url": "https://uzt.lt/darbo-ieskantiems/atvykimo-ismoka-is-uzsienio-pritrauktiems-darbuotojams"
+        },
+        {
+          "source": "Užimtumo tarnyba",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Netekau darbo",
+          "url": "https://uzt.lt/darbo-ieskantiems/netekau-darbo"
+        }
+      ]
+    },
+    "family": {
+      "Foreigners in Vilnius": [],
+      "Vilnius": [],
+      "Socialinės apsaugos ir darbo ministerija": [
+        {
+          "source": "Socialinės apsaugos ir darbo ministerija",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "I. Ruginienė: metus baigiame svarbiausiais sprendimais Lietuvos šeimoms",
+          "url": "https://socmin.lrv.lt/lt/naujienos/i-ruginiene-metus-baigiame-svarbiausiais-sprendimais-lietuvos-seimoms-cxh"
+        },
+        {
+          "source": "Socialinės apsaugos ir darbo ministerija",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Kaip gyvensime 2027 metais? Didės dirbančiųjų pajamos, pensijos ir socialinės išmokos, stiprės parama šeimoms",
+          "url": "https://socmin.lrv.lt/lt/naujienos/kaip-gyvensime-2027-metais-dides-dirbanciuju-pajamos-pensijos-ir-socialines-ismokos-stipres-parama-seimoms-YAY"
+        },
+        {
+          "source": "Socialinės apsaugos ir darbo ministerija",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Didėja parama ir dirbantiems, ir dar nesukaupusiems stažo tėvams - nuo 2027 m. liepos valstybės mokama išmoka vaiko priežiūrai sieks 546 eurus",
+          "url": "https://socmin.lrv.lt/lt/naujienos/dideja-parama-ir-dirbantiems-ir-dar-nesukaupusiems-stazo-tevams-nuo-2027-m-liepos-valstybes-mokama-ismoka-vaiko-prieziurai-sieks-546-eurus-pE2"
+        },
+        {
+          "source": "Socialinės apsaugos ir darbo ministerija",
+          "sourceLanguage": "lt",
+          "status": "lead",
+          "title": "Šeimos paketas: Seimas priėmė jo įgyvendinimui svarbius įstatymus",
+          "url": "https://socmin.lrv.lt/lt/naujienos/seimos-paketas-seimas-prieme-jo-igyvendinimui-svarbius-istatymus-dl9"
+        }
+      ]
+    }
+  },
+  "proof": {
+    "id": "british-council-free-english",
+    "context": [],
+    "passages": [
+      "Yes, all the learning materials on LearnEnglish are free of charge."
+    ],
+    "url": "https://learnenglish.britishcouncil.org/online-courses",
+    "checkedAt": "2027-01-01T14:05:05.214Z",
+    "hashes": [
+      "cd665a4986ef6b95857f2014e4d281f2b64f3584ea14aae77f88d4b973ad512e",
+      "c887f134c26ea8310e1fb4bd6fbab7b640393bd1b556e62691c7a442be92ec2a",
+      "310bd5b0cef0e872316540f806d729d1296c6b0983e9867f71f10a2b74f4487b",
+      "49c266baaaa70981ea188fa714d5c40cf13830d786a861c9943ae0d26a7f3fe9",
+      "8ed5564ace4e0a4200322d4ac1b9050dec8fe38884429c75211aecfaa6eb2cc2",
+      "d057e4875655ea5d35b963e64bcf2d3dd6479ebed7860d219057401fd1c161fb",
+      "98a91dfd69bc11d15bd6cbb65575bad8ef51c85f9a3560f800d7770b6353d9a7",
+      "8b2eb5e1292935e19c1090b60434d1c95adf29fcef53fb93772e483d41632559",
+      "b0111ea0cb8dd850433b6c05371c466e5edbf896d7d7816c6f78f1f3430ddf29",
+      "c10bc7be161cb305ac80c3cbca4c1d959a374966c830f825c0341849673d3bbe",
+      "f9a4df1b972453d29f293d98257aef1b42e2e3ba1ffabe890f78aa3b399b2918",
+      "8f629c1c29cfd7c57556cf0de7c1069c73059529e37505280c0c151f46904710",
+      "ae1eb652b291bd7cc0e83b0430e75ace385c3fb3de1990e48b103b1d613dc4bc",
+      "31e4db83551e87dd055708e9cb8ae1db298d9ea638c9664e42230098ee42eda9",
+      "c8a7592805b75a25bd41cad1b729eaaf4d3b8882abcd27e94063add45726c042",
+      "7bd34abba2aec0c6f00b4b111402581d36f7cfaeb310164f06ce85792ac34b64",
+      "2096cefba06a32ba5c67955490d391a5a98442e61f63865f39659c25f52f2426",
+      "5cf02dbb1e63f85734ca16e1fd27da4ea4c86b465927e46a527d3e4101554ea7",
+      "944b786f8d9d2d2915d57508748b4e5b688e9c4d4fd1b765047b221f04232712",
+      "c8993a84260eb957c2438de1f188c35655a0fad47d54efeac89091b94b2ab983",
+      "35c011b44d2a8dc53840bd224a5dc7fd0fa5fef70853afd194dfa0fd283f92cc",
+      "9b9d26177f060ba2aaa439493ac85320d45f4c97e5f5b3787a4818869f9abfee",
+      "ff64cf76e5a1d22f652c378152c756af8b5c6d6506d54d8c8ba64d8cf990c5c8",
+      "397330f1bd5addf593c701cf9f73ce1d9fefdac054ed0ce7ababe0c7faf667fa",
+      "1445799c033a2d17e2bad5d8610879e71ff0d73a8a3c2b932b43ad0449dac3a1",
+      "57521871700a872db6ff9658ef0a4dc421e537398306fc6e0d3bf7b21dcbe6ba",
+      "9a0bccbb669ae118f5258cfebd9053438f429771f39384f223e3bbf2437ffc9a",
+      "dd0957b17edfb112d86da3720f3cc7e49aa3768c84814a86468d5527e920a65d",
+      "91f5a856830133ce3ab75fbe7ffb34843bfdeb1aabe9d486afaf29ae0912fea8",
+      "207a388dbe4ad5e45658946b8b383df1bcbf83c6edc86866b2ff92342a2e192b",
+      "bc6c0754b8330d2a3774f97e36c334beaf1eb31da56c82d9ca2724e73e72f38f",
+      "d84f8c82805e6ca59e4cc1556f001956644660a6a8f28e5ad18131c8afe081b3",
+      "598efa241386dc286465c09db906d7d0a032398352fd722a98c95ec839679af4",
+      "6c5c505aa85c667e1336c42a1b21d4a09ff475e70c0f1210207ad1664801f4cb",
+      "80cdfa9969832e797ef746533882791575b3764ef01bd7ec77d5ab5aef8385bb",
+      "695f09f9166221f2b9f31221f29515802120e9dd9082b9f0cf707f076dc73cbf",
+      "ba2d443a4c696dd9801fb392cbfae6eb8c417a0f2e4dc09819e83b8d0f04790f",
+      "0d21bd52022ca7f7e97109d28d327da1e68cc0bedd9713b2dc2b49d3aa104392",
+      "44c58829f23589552431b7529ff8da56c0671000177e1bc33ad1c7147d2aaf6d",
+      "eb66c72940c869654c4899dbff6d105fe84fa0065e1205fb0ad0fa87db1202e7",
+      "ae14054a4e0fb89eab3b99b4a5760f7a83428aadb4be054e88cdf14ac36340bd",
+      "cbd9b3d43569620c1d1021df9dd1e028cfab185d3b4a67c1dfea988ade9e503e",
+      "2b01b10b90a59c439d9d8f767b16b100535a87dfd7190785e392e5424e40f4fe",
+      "21fbee603bf7ccecb78d0e6a8a6f5eb787dceb0c5841a10d95d871537e1f9116",
+      "839f86b0443499bd7aa3111f17142e9b5bca66138376d842ac2dc284f9a6c2ba",
+      "5ac437497db3ef48608ec5c16adb59b594d656d9cf258bf3101430ae9fa2858b",
+      "044c49e1d2023efbf48f75b430a756d5e56b7a4442ccfbe058f483443f106c2f",
+      "bce1eaf0fe1880ecf60d9be18ed039443accc17f355ab26ae8d076505b263d89",
+      "1709328880f34ba03b0a697b78447ad17036743e9e325d591c145a49436218e5",
+      "db802139acef4f5a8909e907359555c8ccfeb7d38e3ca61b68b975ccaa22e66f",
+      "a83fe3c9f33fcd79fe29eee631acccd809ddb8e1741f18df9074c6387f312dd2",
+      "2f972596ff566828410308ada0debf970f0e3798b674c35d4c7c1d98cbd2be8a",
+      "dd7f9a9cb1b92a3c96b71d4121cbd58bb52d0248298ee1524a319571b2ca9458",
+      "3aaa14828a12dc4d601ca1d3637304fc21d5a28c9b258db381c39bd06a994435",
+      "5a7e720a9442c83d8391403d265175afba064d435242e9d0ea096da78f1aafa5",
+      "8dcbce46a98fe0623d478c1a79e9500ba0df7a1c662caac9a566f11d7971ac99",
+      "37ce8906b4f268ef0c9a67a19ef35e15250cd55efc155cfac630b5d28840dfcc",
+      "ad2ea9485094c702bb6a44fbbac148a989e4a67f58d486fc281401853a9c0c9a",
+      "e3862751de6f0dcfe954d30974193bf70d29f698c858a0ad0005f9fbee3d4382",
+      "eced17a005f128c690fa93cf6ccff9bb7c004fbe792b5898d2822d407cc6ca64",
+      "c191de2fcc6d2a2e3edad51a76f532f8b6e39ff74b67507429b29d1d19e71fc7",
+      "c1ab38fe3a346b2cdb8e0968b8244c6966e92cf67933eba2013835a31cf208cb",
+      "5b9d264468389531ea7cfefea67bada9cbd7cc997ff3b72a1e097df0f583a829",
+      "c5adf242a4e7940250db12e6356c8ac726be5c9d9890b60654cd527dbd965c2c",
+      "f7bef157831a6108234178229dcff11688f8c64ff54f486162be2048101ab57c",
+      "2a8fb61a57d40e094f0ac174527d89c4c815c6b1651282a8f01d4413ef065d22",
+      "520b5c03e5b8e1c27640f39316b2a4f4676c19cdccb6b7d30534a89e4acb6006",
+      "ee420f7529b57a943e00811a0b8a4091b930ab374fa4e4fd995319e301e9668e",
+      "fa93051eb141eb706e3fd48275e28b920b562d49610fd0ddbf198d2b00639c1b",
+      "3b66ffdf46833a90090cf819781b359476980e45c3bff4634a9ae1267ec56058",
+      "9366197e64db6834ceddb6e650a383ccbe9e970eac171de6cd57ef0fa43447cd",
+      "34b9bbbc14b4037d23e0140a35b4583cb07c06203702044760ff410567a18b92",
+      "1943e095c036d716ff25ebee7d584c481978f4c3ed93f569e1683650f41a787a",
+      "a9571dcade76e94ee1b6b7b78d27ad9e8641d1e6289dc55448312ee3d00bc3f3",
+      "548d76cfd0c335aa2e5c8904be699068fc0dc6e7856aa3c8918488e74e63af5b",
+      "7ed547baa7e202534309e3c728b3f696e1ed60ec3c0afbe93b1998b0719ca30e",
+      "eb4315650284ac8fb430ea070c4c7bde94787698b73f24598ad7b77c7dfd9f43",
+      "93d757f3aa6d2476c8ce9808f1e58db3b0bb931e56b63525e26d60014abfbae1",
+      "04d7668370386ded762d3574c7501bfe926606301e8064401483e0d47d5e0f5e",
+      "9994c307543602888b822df567a133bf99e5aee8659517c674dd05cdeb2e18d0",
+      "fa14f0fc7bf2f1336c1b6be06365bb0aaab0ee8066d89b6cb214b7a857e82eb5",
+      "3bc40b3c783a3e267a4966aa3027168604e6a47818f03631bf9fd1a167523b60",
+      "991c5966f8a2b32265e5f1ab57ab1b2044ecd2261fb6f727a100a5089ba9e35a",
+      "989e46f690e360058e69eab4f26b5005311e1f3cdeafdea0427674b8ab4338fb",
+      "098bb151d61113af3637ef2886b927e353766288194d3c5d4ce6d20efbfaa64a",
+      "98f709ec2e7910ccbee8486e02e8e8c35d574fba04f42e4f7383a3b4de598ead",
+      "dce0eed5c83942438c672c5ec240210334c62eb07e3f7de865f87c95e7eae93c",
+      "f6a33d19cd9327ab93342a5147edc1f71e038a31cab5070644392355c91d878a",
+      "9dc906810a6ebeddb9dde220e4efe2e51e29e4292f87f1fea37d01a48244ce47",
+      "d111e6c44c260f4e5d1c04067383ff9217db53b7a761ea166afe8099c96af05b",
+      "03291285b6b5c606c8a3e2c7d79cc0115410f9e42614386607456acd230275de",
+      "0deafb2562e94facb2f6193286d1f2f9ecd97e9e88d6d93000c1af2286346487",
+      "51d20e3217159616491327d0ccaced707dcf262630c91fbbfc7ff85dd8d84edc",
+      "8245c881f966b7c8536badc4e93c742da0f2d0935f0ecf96a2f93fa24612565e",
+      "24a32596f6a2f0060a66ed32434b163314bc4f217b8837f8268b4b9f2248fd1e",
+      "2f3b0d841d9a17d12c133e4f35b10681aa171c5bbc048ca03e69ee4dfe3790b9",
+      "2c91b67b2afa29924611af2f5d8c2bf5933922cdf801371d1d46335fb7bee633",
+      "bb80293ff1a9fdeac8dc4996f8865880af1a83d02dc54a86d8ace0bb1a8617a8",
+      "afe8864d782413c43277366be0201642e457fae16cf6c6952b842ac34f750d08",
+      "efff35fd63ac1a1827fa91459dda0bf29e4e502cb4b0c966e71019f0a120cfd5",
+      "106909b92218a25419fa76e9eba344a0a37784c3b16fbafbd536b21028465c68",
+      "3c144527dec060f894423c7f2b62c8ed1a12a5e20ec8ed645db1cc4a57e76033",
+      "e0f50a19c8869d0066e05392976aa4e2fe8de06bc86423a003581b017650836e",
+      "a45b02ea2b2519cb0a6a1eb8dbd31583e6c087ea1f55521874fcf57a5ddf3673",
+      "bf58920f366e1ea9a7b4375b6342112cc19cd760addb0f1efff2e46f20a00517",
+      "c2aef7c1187259196196f208d914452eb3decf4ded2ad2a1c83bd21dca9510f2",
+      "59f2279fe6af6e60f660cd050dbf62835f5b5c836cebe4e1cf819059c2e83e49",
+      "4cb34a40523b7b2c53dc78158f308b986580bb3750ee12db65bd32b9aedfe472",
+      "4e17bef19f9f49815e227b6f355d93ace7039a5ebb529ba7631c17ae6b323c32",
+      "6c294fd1f340e5b096f984c1a64f741390638a5b03cd65f9a57e2a5e19054138",
+      "26abcb97dbddb61daf68eef7507dfd730cfcc5273901e2cc500524c0b6a49dde",
+      "7a068dd2e68046aefd703e4ad66d4995aafa7e3e5e8f165cc5746b4c503d6936",
+      "75f9d814e5c28ef04dbaf059bb8d3077ada17880bfbca12c21ca817fdb7482a9",
+      "6525d42ae35ca6897f0ecfd9a32ee340793ba3578cf958559e3c12361fb358b7",
+      "36a92ebe58a3f2cd33df51f751026394c47b1cb0e1710a83dcfd92b6726c858b",
+      "84789f2642d5ed01d43d61a2a2c5ac228541bc5bdf415324fdb023dbe0c11e93",
+      "a8b557ccbafb63a335d2361bcef55f2bef5a0323f4eae14adda8f6c8fc8fb7af",
+      "173fdf67e26f45f26487666e562fdb802f6b86f7fb2ea07fe344546c1c8d2d63",
+      "60f2cac004a4e6b38af4caf5acf11fe50bc29a53985ec3496848f11674544354",
+      "e463677d307d8d294270dbcc55a259227f736c3ca1f8fc28565aa60bf4b23cdf",
+      "5aac177b3991238be1e85ed60690d889fc61315a246ac6370f1c19d2a9852748",
+      "f04ece811d2957db57eabc3d1b087f416730beb8f66c753aa82146906ec8bcc8",
+      "2a211b611ba793c24cc68f19ea9f21bacba51aef91cb8aadc020f36e665c1a3d",
+      "1fb6754ef57e68872f25e3b3e96cb00ab3ae0b61dc31236d7bee45c4b60b8b9c",
+      "7f63192f31b2cc14b5167694b03844a79bf8c77aa0f5959988cab413247c65e2",
+      "08a5e5f1d452091d80a843e2b9beab6fe649e3e844d18a051cc3c7b30fef9d55",
+      "99272e501636e0739fafcd934a526663ff235443532e997383cc41dde8cdce68",
+      "8f76d12decaa1ba61837d1c65a8482d4d74a8fa27e4dd27d91547c73f837069f",
+      "647c06685b033b3619edbecbfb8cc803dfd53deb35b02144d651c142c52cf1c7",
+      "4ed5f5b8a5dc669f1beb8c9fbf0ee0649e91172d5290d8ccc61c4dd47ba12113",
+      "da4b2e8e16cb560f63165c5f620a1e34134dfbc95d876e4c2ab9ad7628647587",
+      "8b6526e776f06bb6d69b59733747c16e24f7ed085f0146c2ec4693b2d246f1c0",
+      "14cbd876ebfaa92b3f559e5edc911c4b6804b88d9bd4e725e814a2cec8e078b9",
+      "faa01fd4cdcd658acf1cbb1e8446d02dd0ff8d7caea7b4b0eca59a9ca0540cad",
+      "364e121b5765d84bfc7f2478d9a9faea933bcab7fb1d669b0905abfcda08c267",
+      "03b9f62a3d14dbb943b6dc4e324ac6b8d5c1c72a42db2cbb165223e65c3a8ae2",
+      "ca67d0251cff0b5052c0cad44b85b21e02aa6a15fde9a626f96f00573f8e08be",
+      "a8d0acee21f4d427d9adc72416cccf8075fcf1a8505491fb73c375d4dc39d56e",
+      "7257de9a940aff01733de32ae0d4a40ee93f7699e5604e8b6d3b6e5a0260d3ed",
+      "ce13c4049b2e236ca1142d68da306cf1e7e474487d64d006ebf187db4f2e67db",
+      "4f76b9bb753bdee07fe5b4d42c1fdb44c1f05ffc4a9a8ceac74fbb53f2de7abe",
+      "783d548b1706dfcce9a381d39f628dc89972b62a3d3271f5b8bcba616723d35a",
+      "578fa6997ec3608ad7efe92f606eff8bccbca7c00421ae57d1978662b9de763b",
+      "ba8eff59d32419e5755296532cf7969e775ec26f4d91ed910e7e5b323a9bc002",
+      "498e93cac71208e467bf9a9b4f504e9c35df0ccd82ad05713041c16c6508cf6e",
+      "f64f11ca965514f99f0504c00fa235d59adc37cf69a0004f5be81db4760a4304",
+      "d8aa6ce2f4442a541305fba55862d92d71e97bb0bce24e4c1a91f69b4ea338e3",
+      "a7b68b58f0f56873c1626ef1bf1fa8ee9dd2f2c399af7eda47f007d103e1d08b",
+      "4939cc1dc52667d924f7909ab8f2031b8b04cc69812864e9f507a575d7150b28",
+      "425037f35cd24a6b99f0dc23e29dbd4a7e8a7e7638ca858a1587280ae7103a62",
+      "3a5ea73778e4c56e91debb6abc76aea50077eb07c86aafd3ddcde1f5e449c9d6",
+      "fcf3564d3a307822453133407552ac78102c3c742736b90800d29aea956c7450",
+      "b862fb52123fa0e1786bbac2e5d57ef17136edd4ee4a28c95388ceda6b7bd8a1",
+      "4d79ffc987214980caa470cd4789140545766e1db336f77c4702ba1b8a7d4132",
+      "431c18c314733f6f02eb82df1059b89b7792fa1c98e6deb19a3bdfc6c8f68869",
+      "ed395e84bbb05dca6bd190d33141263eb06d5541f129a7c62aff85b7b5997cb5",
+      "326040f3b821412cf57b22ab68534d60895fda846963f731c88deba567f79bfc",
+      "b7e45c8cd7c94298b7c4f3f4f496b4ccb6047b7f50de19cc736ade19aa5de17e",
+      "041a6719fa1be27ecd7cff1d641e2db92b254109931c263fc7ccb0f103a8f9a7",
+      "2e13305cd07a9077bc197bb00f7a6a7dc435d477d7aad1324f8994650c32a03b",
+      "ba3df7d7dfd7794da165b75fadcd138402a5d3cebb2ab921f883c61e80964ba7",
+      "d10db2cd06d0569af6db73ec08e6753486bbfe4e3fc28f53465aff98d117b75f",
+      "9575c1714b426cfe684885e3f673a3d21a6c028d54001ec8d7735ea448a61f41"
+    ]
+  }
+}

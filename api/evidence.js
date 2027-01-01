@@ -1,3 +1,4 @@
+import {evidenceBackup} from "../src/lib/publication-backup.mjs";
 import {failureCode,rejectedResponse} from "../src/lib/source-failure.mjs";
 import {proposition} from "../src/lib/meaning.mjs";
 import {Parser} from "htmlparser2";
@@ -24,11 +25,12 @@ function visible(html){
 export async function sourceProof(id,send=fetch){
   const row=catalog.opportunities.find(o=>o.id===id && o.isSimulation===false);
   if(!row || !row.sourceUrl.startsWith("https://"))throw Error("Unknown source");
-  const res=await send(row.sourceUrl,{redirect:"error",credentials:"omit",referrerPolicy:"no-referrer",
+  const res=await send(row.sourceUrl,{redirect:"manual",credentials:"omit",referrerPolicy:"no-referrer",
     signal:AbortSignal.timeout(8000),headers:{Accept:"text/html"}});
   if(res.status!==200 || res.redirected || (res.url && res.url!==row.sourceUrl) ||
      !/^text\/html(?:;|$)/i.test(res.headers.get("content-type")||"") || Number(res.headers.get("content-length"))>limit){
     await res.body?.cancel();
+    if(res.status>=300 && res.status<400)throw Error("source_redirected");
     throw rejectedResponse(res,limit);
   }
   let size=0;
@@ -61,5 +63,11 @@ export default async function handler(req,res){
   try{
     const proof=await sourceProof(id);
     res.statusCode=200;res.end(JSON.stringify(proof));
-  }catch(error){res.statusCode=503;res.end(JSON.stringify({reason:failureCode(error)}));}
+  }catch(error){
+    const reason=failureCode(error);
+    const row=catalog.opportunities.find(o=>o.id===id && o.isSimulation===false);
+    const saved=row && evidenceBackup(id,row.sourceUrl);
+    res.statusCode=saved?200:503;
+    res.end(JSON.stringify({...saved,reason}));
+  }
 }

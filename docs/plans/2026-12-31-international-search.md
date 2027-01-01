@@ -32,3 +32,7 @@ Baseline on 2026-12-31: the English, Russian and Lithuanian free English course 
 [Automatic monitoring](../scout.md#automatic-monitoring) covers Lithuanian education procurement and municipal intake leads. The initial local sample contained 50 tenders, 41 named award results and one known announcement. Further coverage needs pagination and independent provider checks. Public rankings remain unchanged.
 
 Daily monitoring now uses the [Scout workflow](../../.github/workflows/scout.yml). Confirm the first run and check subsequent reports for source errors and cache resets.
+
+## 2027-01-01 · Source availability
+
+The first successful [TED run](https://github.com/kristilight/socialbridge-open-agentic-web/actions/runs/53144039688) stored 50 tenders and 41 named award results. The [dated publication fallback](../publication-search.md#dated-source-fallback) is separate. Two local captures matched on publication links and British Council sentence fingerprints. Refresh the publication snapshot before day seven and check the deployed source statuses again.

@@ -132,3 +132,8 @@
   overflow-wrap: anywhere;
 }
 .model-sources a { color: #165c49; text-decoration: underline; }
+.saved-publications{padding:12px;border:1px solid #c5dcd2;border-radius:10px;background:#f4faf6}
+.saved-publications summary{color:#145c46;cursor:pointer;font-weight:650}
+.saved-publications ul{padding-inline-start:20px;margin-block:8px}
+.saved-publications li{margin-block:8px}
+.saved-publications a{color:#145c46;text-decoration:underline}
