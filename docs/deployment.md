@@ -43,3 +43,7 @@ The project repository is [kristilight/socialbridge-open-agentic-web](https://gi
 ## Submission
 
 Use the [submission checklist](submission.md#submission-checklist) and [Stage One guide](competition-research.md) for the exact deployed revision. Keep credentials and reviewer records private.
+
+## Publication function region
+
+The Vercel functions use Frankfurt (fra1) for the European publisher endpoints. Check the function region in the deployment and compare per-source status for the same topic. During the 2027-01-01 baseline, the US deployment (iad1) received HTTP 403 from Foreigners in Vilnius, Vilnius and the social ministry for English. The same calls from the local network returned 200. This comparison does not establish a publisher policy.

@@ -14,3 +14,9 @@ test("source diagnostics distinguish upstream rejection without exposing content
   assert.equal(failureCode(new DOMException("private","TimeoutError")),"timeout");
   assert.equal(failureCode(new SyntaxError("private")),"parse");
 });
+
+test("network diagnostics are bounded even with nested errors",()=>{
+  for(const [code,expected] of [["ECONNRESET","connection_closed"],["EAI_AGAIN","dns"],["CERT_HAS_EXPIRED","tls"],["PRIVATE","network"]]){
+    assert.equal(failureCode(new TypeError("fetch failed",{cause:{code}})),expected);
+  }
+});

@@ -3,7 +3,15 @@ export function failureCode(error){
   if(error?.name==="TimeoutError")return "timeout";
   if(error instanceof SyntaxError)return "parse";
   if(error?.cause?.message==="unexpected redirect")return "redirect";
-  if(error?.cause?.code==="UNABLE_TO_VERIFY_LEAF_SIGNATURE")return "tls";
+  const codeName=error?.cause?.code??error?.code;
+  if(["UNABLE_TO_VERIFY_LEAF_SIGNATURE","UNABLE_TO_GET_ISSUER_CERT_LOCALLY","CERT_HAS_EXPIRED","ERR_TLS_CERT_ALTNAME_INVALID","SELF_SIGNED_CERT_IN_CHAIN"].includes(codeName))return "tls";
+  if(["ECONNRESET","EPIPE","UND_ERR_SOCKET"].includes(codeName))return "connection_closed";
+  if(["EAI_AGAIN","ENOTFOUND"].includes(codeName))return "dns";
+  if(["ETIMEDOUT","UND_ERR_CONNECT_TIMEOUT"].includes(codeName))return "timeout";
+  if(codeName==="ECONNREFUSED")return "refused";
+  if(error?.message==="Unknown source")return "unknown_source";
+  if(error instanceof RangeError)return "range";
+
   const code=error?.message;
   return /^(http_[45]\d\d|source_too_large|source_redirected|invalid_source_response|invalid_media|empty_source)$/.test(code)?code:"network";
 }
