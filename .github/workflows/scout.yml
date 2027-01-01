@@ -41,7 +41,17 @@ jobs:
           if [ ! -f coverage/scout-radar.json ]; then
             echo "::warning::No previous snapshot. Treat this report as a baseline."
           fi
-          node tools/scout/radar.mjs > scout-report.json
+          export NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
+          result=0
+          node tools/scout/radar.mjs > scout-report.json || result=$?
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const {errors,changes}=JSON.parse(fs.readFileSync("scout-report.json","utf8"));
+          for(const kind of ["tender","award","intake-lead"])
+            console.log(kind,changes.filter(row=>row.kind===kind).length);
+          console.log("Source failures",errors.map(x=>x.startsWith("https:")?"intake detail":x));
+          JS
+          exit "$result"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && steps.collect.outcome != 'skipped'
         with:

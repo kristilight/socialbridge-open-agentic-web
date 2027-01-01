@@ -26,3 +26,5 @@ Pending calls for a topic share a promise in one process. Completed results, inc
 ## Change checklist
 
 Update the server topic mapping and provider order together, the client topic list, inference rules and origin set, EN/RU panel labels and the [action contract](runtime-check.md#action-contracts). Check [server fixtures](../scripts/search-api.test.mjs) and [client validation](../src/lib/live-search.vitest.test.ts) before any live probe. Include an unexpected origin, a duplicate topic and an unavailable source. A new lead enters the curated data only through [manual review](scout.md#maintenance).
+
+The production provider list also includes [public institutions](../src/lib/public-sources.mjs), selected by topic. The English topic checks six sources. Availability is reported individually. [Evidence](../api/evidence.js) accepts directory references for separate source checks. The optional [semantic worker](../src/semantic.worker.ts) is loaded on demand. Directory lookup remains available without it.

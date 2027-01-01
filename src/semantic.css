@@ -1,0 +1,10 @@
+.meaning{display:flex;align-items:center;gap:.65rem 1rem;flex-wrap:wrap;padding:1rem;margin:.75rem 0;border:1px solid #b9d8d1;background:#f3faf8;color:#173f39;border-radius:16px;overflow-wrap:anywhere}
+.meaning small{flex:1 1 16rem;display:block;font-size:.875rem;line-height:1.55;color:#425b56}
+.meaning a,.meaning [role=status]{flex-basis:100%;line-height:1.5}
+.meaning a{color:#075b50;font-weight:650;padding-top:.6rem;border-top:1px solid #c2ded6}
+.meaning [role=status]:empty{display:none}
+.meaning :focus-visible{outline:3px solid #174b93;outline-offset:3px}
+.source-check{min-width:0;overflow-wrap:anywhere;line-height:1.55}
+.source-check button{white-space:normal;height:auto;min-height:44px;margin:.5rem 0}
+.source-check ul{padding-inline-start:1.2rem}
+.source-check li{margin-block:.45rem}

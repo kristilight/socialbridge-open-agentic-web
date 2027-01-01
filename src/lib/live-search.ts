@@ -1,16 +1,17 @@
 export const liveTopics = ["english", "learning", "support", "volunteering", "russian", "career", "family"] as const;
 export type LiveTopic = typeof liveTopics[number];
-export type LiveLead = { title: string; url: string; source: string; status: "lead"; publishedAt?: string; sourceLanguage?: string };
+type Pathway = { project:string; organisation:string; funding:"travel"|"unknown"; window:"published"|"closed"|"unknown"; deadline:string };
+export type LiveLead = { pathway?: Pathway; title: string; url: string; source: string; status: "lead"; publishedAt?: string; sourceLanguage?: string };
 export type LiveResult = {
   liveWebSearch: true; simulated: false; searchedAt: string; topic: LiveTopic;
   results: LiveLead[]; sources: Array<{ source: string; status: "ok" | "unavailable"; count: number }>;
 };
-const origins = new Set(["https://foreigners.vilnius.lt", "https://www.kursuok.lt", "https://redcross.lt", "https://lnb.lt"]);
+const origins = new Set(["https://foreigners.vilnius.lt", "https://www.kursuok.lt", "https://redcross.lt", "https://lnb.lt", "https://vilnius.lt", "https://uzt.lt", "https://socmin.lrv.lt", "https://eures.europa.eu", "https://youth.europa.eu"]);
 
 export function inferLiveTopic(query: string): LiveTopic {
   const text = query.toLowerCase();
   if (/uzt|career|работ|карьер/.test(text)) return "career";
-  if (/volunteer|волонт|добровол/.test(text)) return "volunteering";
+  if (/volunteer|волонт|добровол|savanor|bénévolat|wolontariat|voluntariado|volontariato|voluntariat|ehrenamt|freiwilligenarbeit|\besc\b/.test(text)) return "volunteering";
   if (/family|семь|семей|родител/.test(text)) return "family";
   if (/russian|русск/.test(text)) return "russian";
   if (/support|foreign|integration|help|помощ|поддерж|иностран|интеграц/.test(text)) return "support";
@@ -30,6 +31,16 @@ export async function searchOfficialSources(topic: LiveTopic, signal?: AbortSign
   const results = data.results.filter(item => {
     try {
       const url = new URL(item.url);
+      const path=item.pathway;
+      if(path!==undefined){
+        if(!path || topic!=="volunteering" || !/^https:\/\/youth\.europa\.eu\/solidarity\/opportunity\/\d+_en$/.test(item.url) ||
+          !/^20\d\d-\d-LT\d\d-ESC51-VTJ-\d{9}$/.test(path.project) ||
+          typeof path.organisation!=="string" || !path.organisation.trim() || path.organisation.length>160 ||
+          !["travel","unknown"].includes(path.funding) || !["published","closed","unknown"].includes(path.window) ||
+          typeof path.deadline!=="string" || (path.deadline && (!/^20\d\d-\d\d-\d\d$/.test(path.deadline) ||
+          new Date(path.deadline).toISOString().slice(0,10)!==path.deadline)) ||
+          (path.window==="published" && !(Date.parse(path.deadline)>Date.parse(data.searchedAt)+14*3600000)))return false;
+      }
       return item.status === "lead" && origins.has(url.origin) && !url.username && !url.password &&
         typeof item.title === "string" && item.title.length > 0 && typeof item.source === "string";
     } catch { return false; }

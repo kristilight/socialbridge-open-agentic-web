@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import {OpportunityTrail} from "./OpportunityTrail";
+import {localOptions as localSettings} from "./lib/local-profile";
 import { demoLock, stamp, checkLegacyJournal, readHandoffStatus } from "./lib/handoff-status";
 import {freshness} from "./lib/freshness.mjs";
 import { permitsPeer } from "./lib/peer-policy";
@@ -14,6 +16,8 @@ import { localizeOffer } from "./lib/localize";
 import ScoutPanel from "./ScoutPanel";
 import { scoutAction, searchScout } from "./lib/scout";
 import { createRuntimeGuard, installRuntimeGuard, type RuntimeEngine } from "./lib/runtime-guard";
+import AnswerCheck from "./AnswerCheck";
+import SemanticSearch from "./SemanticSearch";
 import LiveSearchPanel from "./LiveSearchPanel";
 import { inferLiveTopic, liveSearchAction, liveTopics } from "./lib/live-search";
 
@@ -61,7 +65,7 @@ function discover(offers: Offer[], query: string, filter: string, city: string, 
   return {summary, results: results.map(offer => localizeOffer(offer, language))};
 }
 
-type SourceCheck = { title: string; url: string; checkedAt: string; reviewBy?: string };
+type SourceCheck = { id?:string; title: string; url: string; checkedAt: string; reviewBy?: string };
 type SourceReceipt = { tool: "Scout" | "Directory" | "Live"; rows: SourceCheck[]; unavailable?: number };
 function registerAgentActions(actions: BrowserActionRegistry, report: (receipt: SourceReceipt)=>void) {
   actions.register({
@@ -115,7 +119,7 @@ function registerAgentActions(actions: BrowserActionRegistry, report: (receipt: 
       const locale = language==="ru" || (!language && /[а-яё]/i.test(query)) ? "ru":"en";
       const {results,summary} = discover(initialOffers,query,interest,city,locale);
       report({tool:"Directory",rows:results.map(row=>({
-        title:row.title,url:row.sourceUrl,checkedAt:row.checkedAt
+        id:row.id,title:row.title,url:row.sourceUrl,checkedAt:row.checkedAt
       }))});
       return {liveWebSearch:false, simulated:false, notice:catalogData.notice, updatedAt:catalogData.updatedAt,
         summary, results:results.map(({id,title,provider,place,schedule,cost,language,criteria,confidence,source,sourceUrl,checkedAt,availability,status,enrollment,match,matchLabel,matchReason,reviewDue})=>
@@ -261,7 +265,7 @@ export default function App() {
         const runtimeUrl = `${window.location.origin}/runtime/index.js`;
         const { boot } = await import(/* @vite-ignore */ runtimeUrl) as { boot: (root: string, options: Record<string, unknown>) => Promise<{ engine: RuntimeEngine; trace:EventTarget; actions: BrowserActionRegistry }> };
         if (cancelled) return;
-        const localOptions = localAI ? {router:"http://127.0.0.1:18089/v1", model:"Qwen3-1.7B-Q8_0", byokKey:"local-only"} : {};
+        const localOptions = localAI ? localSettings : {};
         const session = await boot("#agent-runtime-chat", { ...localOptions, originUrl: `${window.location.origin}/`, sandboxWorkerUrl: `${window.location.origin}/runtime/sandbox-worker.js` });
         protectEngine(session.engine);
         registerAgentActions(session.actions,setSourceReceipt);
@@ -688,6 +692,8 @@ export default function App() {
           <div className="work-grid">
             <section className="primary-work">
               <div hidden={activeTab !== "discover"}>
+                {query.trim() && <SemanticSearch key={JSON.stringify([query,filter,city,language])}
+                  query={query.trim()} filter={filter} city={city} language={language}/>}
                 <div className="directory-layout">
                   <div className="directory-controls">
                     <div className="section-heading"><div><div className="section-kicker">{t("newUpdate")} · {researchDate}</div><h2 id="results" tabIndex={-1}>{language==="ru"?"Возможности":"Explore opportunities"} {!query.trim() && <span className="result-total">{filteredOffers.length}</span>}</h2>{!query.trim() && <p>{t("matchedHint")}</p>}</div>
@@ -728,7 +734,7 @@ export default function App() {
                 <section className="scout-entry page-card"><h2>SocialBridge Scout</h2><p>{language === "ru" ? "Будущие программы, закупки и услуги с проверенными источниками." : "Explore upcoming programmes, procurement and published service evidence."}</p><button className="outline-button" onClick={showScout}>{language === "ru" ? "Открыть разведку" : "Explore Scout"} →</button></section>
 
 
-                <section id="assistant" tabIndex={-1} className="agent-runtime-card"><div className="runtime-intro"><span className="runtime-mark"><Icon name="globe" size={19}/></span><div><span className="section-kicker">{t("chatLead")}</span><h2>{t("runtime")}</h2><p>{localAI ? (language==="ru" ? "Qwen3 1.7B работает на вашем компьютере. Спросите о программах и проверьте ответ по ссылке." : "Qwen3 1.7B runs on this computer. Ask about a programme and verify the answer at its source.") : t("chatDesc")}</p></div><button className="runtime-toggle" aria-expanded={runtimeOpen} onClick={() => setRuntimeOpen(!runtimeOpen)}>{runtimeOpen ? t("close") : t("chatExpand")} <span>{runtimeOpen ? "−" : "+"}</span></button></div><div hidden={!runtimeOpen}><div className="runtime-panel"><div className="runtime-privacy"><Icon name="shield" size={16}/><span>{localAI ? (language==="ru" ? "Локальный режим. Ключ не нужен. Не вводите личные данные. Поиск публикаций передаёт только тему." : "Local mode. No key needed. Omit personal data. Publication searches send only the topic.") : t("runtimeConsent")}</span></div>{localAI && chatStarted && <div className="model-sources">
+                <section id="assistant" tabIndex={-1} className="agent-runtime-card"><div className="runtime-intro"><span className="runtime-mark"><Icon name="globe" size={19}/></span><div><span className="section-kicker">{t("chatLead")}</span><h2>{t("runtime")}</h2><p>{localAI ? (language==="ru" ? localSettings.model+" работает на вашем компьютере. Спросите о программах и проверьте ответ по ссылке." : localSettings.model+" runs on this computer. Ask about a programme and verify the answer at its source.") : t("chatDesc")}</p></div><button className="runtime-toggle" aria-expanded={runtimeOpen} onClick={() => setRuntimeOpen(!runtimeOpen)}>{runtimeOpen ? t("close") : t("chatExpand")} <span>{runtimeOpen ? "−" : "+"}</span></button></div><div hidden={!runtimeOpen}><div className="runtime-panel"><div className="runtime-privacy"><Icon name="shield" size={16}/><span>{localAI ? (language==="ru" ? "Локальный режим. Ключ не нужен. Не вводите личные данные. Поиск публикаций передаёт только тему." : "Local mode. No key needed. Omit personal data. Publication searches send only the topic.") : t("runtimeConsent")}</span></div>{localAI && chatStarted && <div className="model-sources">
                   <strong>{language==="ru"?"Тест партнёра · черновик на английском":"Partner test · draft a question"}</strong>
                   <span>{language==="ru"?"Сначала запрос расписания. Тестовая запись требует отдельного согласия.":"Ask for a schedule first. Each demo booking needs separate approval."}</span>
                   <button className="outline-button" onClick={()=>draftPeerQuestion("language_programs","NS-ENG-01")}>Northstar · {language==="ru"?"потеря ответа":"lost reply"}</button>
@@ -755,6 +761,7 @@ export default function App() {
                   {!!sourceReceipt.unavailable && <span>{language==="ru"?"Недоступных источников":"Unavailable sources"} · {sourceReceipt.unavailable}</span>}
                   {sourceReceipt.rows.slice(0,3).map(row=><div key={row.url+row.title}>
                     <a href={row.url} target="_blank" rel="noreferrer">{row.title} ↗</a>
+                    {row.id && sourceReceipt.tool==="Directory" && <AnswerCheck key={row.id+language} id={row.id} url={row.url} ru={language==="ru"}/>}
                     <div>{sourceReceipt.tool==="Live"?(language==="ru"?"Найдено":"Retrieved"):(language==="ru"?"Проверено":"Checked")} {row.checkedAt}
                       {row.reviewBy && <> · {language==="ru"?"Перепроверить до":"Review by"} {row.reviewBy}</>}
                     </div>
@@ -871,6 +878,7 @@ function OpportunityCard({ offer, index, t, saved, toggle, language, hasQuery, o
         <button className="text-button save-offer" aria-pressed={saved} onClick={toggle}><Icon name="book" size={15}/>{saved?t("removeOffer"):t("saveOffer")}</button>
         {saved && <button className="text-button open-plan" onClick={event=>openPlan(event.currentTarget)}>{language==="ru"?"Открыть план":"Open my plan"}</button>}
       </div>
+      <OpportunityTrail key={offer.id} catalogId={offer.id} language={language}/>
       {expanded && <div className="offer-details">
         <div><strong>{t("sourceLine")}</strong><a href={offer.sourceUrl} target="_blank" rel="noopener noreferrer">{offer.source}</a></div>
         {unknownLanguage && <div><strong>{ru?"Примечание":"Notes"}</strong><span>{offer.language}</span></div>}

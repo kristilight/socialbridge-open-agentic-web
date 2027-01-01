@@ -1,3 +1,4 @@
+import {localProfile,localOptions} from "./local-profile";
 import {localDirectoryChat} from "./directory-chat";
 import {freeRequestAllowed,router} from "../../scripts/free-router.mjs";
 import { permitsPeer } from "./peer-policy";
@@ -66,11 +67,11 @@ export function createRuntimeGuard(nativeFetch: typeof fetch, siteOrigin: string
     const peer = peerMap.get(url.origin);
     const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
     const credentials = init?.credentials ?? (input instanceof Request ? input.credentials : "same-origin");
-    if (localAI && (method !== "GET" || url.origin === "http://127.0.0.1:18089" ||
+    if (localAI && (method !== "GET" || url.origin === localProfile.origin ||
         new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined)).has("authorization"))) {
       const request = new Request(input instanceof Request ? input : url,init);
       const auth = request.headers.get("authorization");
-      if (url.href === "http://127.0.0.1:18089/v1/chat/completions" && method === "POST" && auth === "Bearer local-only") {
+      if (url.href === localProfile.endpoint && method === "POST" && auth === "Bearer "+localOptions.byokKey) {
         return localDirectoryChat(request,nativeFetch);
       }
       throw Error("Only local inference is enabled in this session.");

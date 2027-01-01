@@ -62,6 +62,29 @@ try{
    assert.equal(await p.locator(".live-results").count(),0);
    assert(await button(p,"Искать публикации").isEnabled());
  });
+ await check("Opportunity history in directory and Scout",async p=>{
+   const first=p.locator(".opportunity-card .op-trail").first();
+   await first.locator("button").click();
+   assert.equal(await first.locator("li:visible").count(),6);
+   await p.locator(".side-nav button").nth(3).click();
+   const trail=p.locator('[data-scout-id="career-compass"] .op-trail');
+   await trail.locator("button").focus();
+   await p.keyboard.press("Enter");
+   assert.equal(await trail.locator("li:visible").count(),6);
+   assert.match(await trail.locator(".op-proof a").innerText(),/kursuok-career-compass/);
+   assert.equal(await trail.locator('[data-stage="registration"]').getAttribute("data-evidence"),"false");
+   for(const lang of ["en","ru"]){
+     if(lang==="ru") await p.locator(".language-switch").click();
+     for(const width of [320,390,1280]){
+       await p.setViewportSize({width,height:900});
+       await trail.locator("li").first().waitFor();
+       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+       if(width!==320) await trail.screenshot({path:dir+"/trail-"+lang+"-"+width+".png"});
+     }
+   }
+   await trail.locator("button").click();
+   assert.equal(await trail.locator("li:visible").count(),0);
+ });
  await check("Scout source evidence, bilingual search and saved list",async p=>{
    await p.locator(".runtime-toggle").click();
    await p.waitForFunction(()=>window.__nsweb?.engine.actions.entries.size>=4);
