@@ -77,9 +77,9 @@ async function intake(send,errors){
   return rows;
 }
 
-export async function scan(previous={},send=fetch){
+export async function scan(previous={},send=fetch,tedOnly=false){
   const errors=[],seen={...previous},changes=[];
-  for(const kind of ["tender","award","intake"]){
+  for(const kind of (tedOnly?["tender","award"]:["tender","award","intake"])){
     try{
       const rows=kind==="intake"?await intake(send,errors):await ted(kind,send);
       for(const row of rows){
@@ -104,7 +104,7 @@ async function run(){
       throw e;
     });
     if(!previous || typeof previous!=="object" || Array.isArray(previous)) throw Error("Invalid history");
-    const {seen,...report}=await scan(previous);
+    const {seen,...report}=await scan(previous,fetch,process.argv.includes("--ted-only"));
     await lock.writeFile(JSON.stringify(seen));
     await lock.close();
     await rename(temp,file);

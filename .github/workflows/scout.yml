@@ -43,11 +43,11 @@ jobs:
           fi
           export NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
           result=0
-          node tools/scout/radar.mjs > scout-report.json || result=$?
+          node tools/scout/radar.mjs --ted-only > scout-report.json || result=$?
           node --input-type=module <<'JS'
           import fs from "node:fs";
           const {errors,changes}=JSON.parse(fs.readFileSync("scout-report.json","utf8"));
-          for(const kind of ["tender","award","intake-lead"])
+          for(const kind of ["tender","award"])
             console.log(kind,changes.filter(row=>row.kind===kind).length);
           console.log("Source failures",errors.map(x=>x.startsWith("https:")?"intake detail":x));
           JS

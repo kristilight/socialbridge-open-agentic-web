@@ -33,3 +33,15 @@ test("partial failure preserves history and detects corrected winner",async()=>{
   assert.deepEqual(next.changes.map(x=>x.change),["updated"]);
   assert.deepEqual(next.seen[first.changes[0].url],first.seen[first.changes[0].url]);
 });
+
+test("TED job never contacts the municipal host",async()=>{
+  const send=source();
+  const calls=[];
+  const result=await scan({},(url,options)=>{
+    calls.push(new URL(url).hostname);
+    return send(url,options);
+  },true);
+  assert.deepEqual(calls,["api.ted.europa.eu","api.ted.europa.eu"]);
+  assert.deepEqual(result.errors,[]);
+  assert.deepEqual(result.changes.map(x=>x.kind),["tender","award"]);
+});
