@@ -1,3 +1,4 @@
+import {failureCode,rejectedResponse} from "../src/lib/source-failure.mjs";
 import {proposition} from "../src/lib/meaning.mjs";
 import {Parser} from "htmlparser2";
 import catalog from "../data/verified-opportunities.json" with {type:"json"};
@@ -28,16 +29,16 @@ export async function sourceProof(id,send=fetch){
   if(res.status!==200 || res.redirected || (res.url && res.url!==row.sourceUrl) ||
      !/^text\/html(?:;|$)/i.test(res.headers.get("content-type")||"") || Number(res.headers.get("content-length"))>limit){
     await res.body?.cancel();
-    throw Error("Source unavailable");
+    throw rejectedResponse(res,limit);
   }
   let size=0;
   const chunks=[];
   for await(const part of res.body){
-    if((size+=part.length)>limit)throw Error("Source too large");
+    if((size+=part.length)>limit)throw Error("source_too_large");
     chunks.push(part);
   }
   const lines=[...new Set(statements(visible(Buffer.concat(chunks).toString("utf8"))))];
-  if(!lines.length || lines.length>4000)throw Error("Unreadable source");
+  if(!lines.length || lines.length>4000)throw Error("empty_source");
   const words=s=>new Set(s.toLowerCase().match(/[\p{L}]{4,}/gu));
   const terms=words(row.title+" "+row.cost);
   const ranked=lines.filter(line=>line.length<=320)
@@ -60,5 +61,5 @@ export default async function handler(req,res){
   try{
     const proof=await sourceProof(id);
     res.statusCode=200;res.end(JSON.stringify(proof));
-  }catch{res.statusCode=503;res.end("{}");}
+  }catch(error){res.statusCode=503;res.end(JSON.stringify({reason:failureCode(error)}));}
 }

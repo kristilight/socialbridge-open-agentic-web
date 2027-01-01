@@ -1,3 +1,4 @@
+import {failureCode} from "./source-failure.mjs";
 import {parseDocument,DomUtils as dom} from "htmlparser2";
 
 const sources=[
@@ -76,6 +77,6 @@ export async function searchInstitutions(topic,match,read,options){
       const html=await read(response,options.maxBytes??524288,"text/html");
       const results=parseInstitution(html,source,url,pattern,lang,match,options.now);
       return {results,source:{source,status:"ok",count:results.length}};
-    }catch{return {results:[],source:{source,status:"unavailable",count:0}};}
+    }catch(error){return {results:[],source:{source,status:"unavailable",reason:failureCode(error),count:0}};}
   }));
 }

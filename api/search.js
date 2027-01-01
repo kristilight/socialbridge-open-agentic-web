@@ -1,3 +1,4 @@
+import {failureCode,rejectedResponse} from "../src/lib/source-failure.mjs";
 // Public, keyless search of official providers. Only a fixed topic is accepted;
 // no visitor utterance, location, profile, cookies or credentials go upstream.
 import {searchInstitutions} from "../src/lib/public-sources.mjs";
@@ -135,7 +136,7 @@ async function readBoundedText(response, maxBytes, mimeType) {
   if (!response.ok || !response.headers.get("content-type")?.toLowerCase().includes(mimeType) ||
       !response.body || Number(response.headers.get("content-length")) > maxBytes) {
     await response.body?.cancel();
-    throw new Error("source_unavailable");
+    throw rejectedResponse(response,maxBytes);
   }
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -184,8 +185,8 @@ export async function searchOfficialSources(topic, options = {}) {
       const items = provider.feed ? libraryFeedItems(body) : JSON.parse(body);
       const results = normalizeResults(items, provider, config.match);
       return { results, source: { source: provider.source, status: "ok", count: results.length } };
-    } catch {
-      return { results: [], source: { source: provider.source, status: "unavailable", count: 0 } };
+    } catch (error) {
+      return { results: [], source: { source: provider.source, status: "unavailable", reason: failureCode(error), count: 0 } };
     }
   }));
   return {
