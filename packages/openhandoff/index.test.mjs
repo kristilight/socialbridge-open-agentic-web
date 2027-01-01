@@ -312,3 +312,39 @@ for (const retry of [false,true]) test("reload preserves consent scope, retry="+
   const restored=new OperationLedger(storage,fixedClock);
   assert.equal((await restored.begin(op.id)).attempts,Number(retry)+1);
 });
+test("two ledgers can start only one replacement and retire the original", async () => {
+  const store = sharedStore();
+  const a = new OperationLedger(store);
+  const op = await a.create(request);
+  await a.confirm(op.id);
+  await a.begin(op.id);
+  const ids = [];
+  for (const provider of ["B","C"]) {
+    const row = await a.create({...request, provider, idempotencyKey:provider, metadata:{replacementFor:op.id}});
+    await a.confirm(row.id);
+    ids.push(row.id);
+  }
+  const unknown = await a.markUnknown(op.id);
+  await assert.rejects(a.begin(ids[0], unknown), {code:"STALE_OPERATION"});
+  const shared = sharedStore(); const safe = new OperationLedger(shared);
+  // Use a separate history for the proven non-transmission path.
+  const source = await safe.create(request);
+  await safe.confirm(source.id);
+  await safe.begin(source.id);
+  const original = await safe.markNotStarted(source.id, {...request, kind:"not_sent",
+    checkedAt:new Date().toISOString(), evidence:"Transmission never started"});
+  const replacements = [];
+  for (const provider of ["B","C"]) {
+    const row = await safe.create({...request, provider, idempotencyKey:provider, metadata:{replacementFor:source.id}});
+    await safe.confirm(row.id);
+    replacements.push(row.id);
+  }
+  const other = new OperationLedger(shared);
+  await other.ready();
+  const results = await Promise.allSettled([safe.begin(replacements[0],original), other.begin(replacements[1],original)]);
+  assert.equal(results.filter(r=>r.status==="fulfilled").length,1);
+  await other.refresh();
+  assert.equal(other.get(source.id).events.at(-1).type,"superseded");
+  await assert.rejects(other.approveRetry(source.id), {code:"INVALID_TRANSITION"});
+  assert.equal(other.all().filter(r=>r.state==="in_progress").length,1);
+});

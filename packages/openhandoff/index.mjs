@@ -92,7 +92,12 @@ export class OperationLedger {
   async begin(opId, replacementFor) {
     const original = copy(replacementFor);
     return this.#change(opId, ["awaiting_confirmation", "retryable"], (item, source) => {
-      if (original || item.metadata?.replacementFor) {
+      if (item.state === "retryable" && item.metadata?.replacementFor) {
+        if (source?.events?.at(-1)?.type !== "superseded" ||
+            source.events.at(-1).replacementId !== item.id || source.id !== item.metadata.replacementFor)
+          throw new HandoffError("STALE_OPERATION", "Missing replacement claim.");
+        validateHistory(source);
+      } else if (original || item.metadata?.replacementFor) {
         if (!source || !original || item.metadata?.replacementFor !== original.id ||
             source.id !== original.id || source.state !== "retryable" || source.proof?.kind !== "not_sent" ||
             source.provider === item.provider || source.idempotencyKey === item.idempotencyKey ||
@@ -101,6 +106,11 @@ export class OperationLedger {
         }
         validateHistory(source);
         validateRetry(source);
+        delete source.proof;
+        delete source.approvedIntent;
+        source.state = "failed";
+        this.#event(source, "superseded", "Retired before transmission in favor of a separately approved replacement.");
+        source.events.at(-1).replacementId = item.id;
       }
       const approval = item.state === "retryable" ? "retry_confirmed" : "user_confirmed";
       if (item.events.at(-1)?.type !== approval || item.approvedIntent !== intentSnapshot(item)) {
@@ -158,6 +168,9 @@ export class OperationLedger {
     await this.ready();
     // Event count is monotonic even when the clock is frozen or the state cycles.
     const expected = this.#items.get(opId);
+    let committedSource;
+    if (sourceId && this.#storage.transact && this.#storage.atomicReplacement !== true)
+      throw new HandoffError("STALE_OPERATION", "Storage cannot atomically retire the source.");
     const updated = await transact(this.#storage, { opId, sourceId }, (item, source) => {
       if (!item) throw new HandoffError("NOT_FOUND", "Operation not found.");
       this.#cache(item);
@@ -168,9 +181,11 @@ export class OperationLedger {
         throw new HandoffError("STALE_OPERATION", "Operation changed. Review the latest status.");
       }
       mutate(item, source);
+      committedSource = source;
       item.updatedAt = this.#now();
       return item;
     });
+    if (committedSource) this.#cache(committedSource);
     this.#cache(updated);
     return copy(updated);
   }
@@ -185,7 +200,7 @@ const transitions = {
   in_progress: { provider_receipt:"succeeded", not_sent:"retryable", outcome_unknown:"outcome_unknown", interrupted:"outcome_unknown" },
   outcome_unknown: { verification_started:"verifying", verified_present:"succeeded" },
   verifying: { verified_absent:"retryable", verified_present:"succeeded", interrupted:"outcome_unknown", verification_unavailable:"outcome_unknown" },
-  retryable: { retry_confirmed:"retryable", retry_revoked:"outcome_unknown", write_started:"in_progress" },
+  retryable: { retry_confirmed:"retryable", retry_revoked:"outcome_unknown", superseded:"failed", write_started:"in_progress" },
   succeeded: {}, failed: {},
 };
 function validateHistory(row) {
@@ -321,6 +336,7 @@ export function createIndexedDbStorage(name = "socialbridge-openhandoff", storeN
   }
 
   return {
+    atomicReplacement: true,
     load: () => run("readonly", store => ({ read: store.getAll(), apply: rows => rows })),
     // Read, validate and update one row under a single store write lock.
     // Never call a provider until the transaction's complete event fires.
@@ -328,7 +344,9 @@ export function createIndexedDbStorage(name = "socialbridge-openhandoff", storeN
       read: sourceId ? store.getAll() : scope ? store.index("idempotencyScope").get(scope) : store.get(opId),
       apply(result) {
         const existing = sourceId ? result.find(row=>row.id===opId) : result;
-        const row = change(existing, sourceId ? result.find(row=>row.id===sourceId) : undefined);
+        const source = sourceId ? result.find(row=>row.id===sourceId) : undefined;
+        const row = change(existing, source);
+        if (source) store.put(source);
         if (!existing) store.add(row);
         else if (!scope) store.put(row);
         return row;

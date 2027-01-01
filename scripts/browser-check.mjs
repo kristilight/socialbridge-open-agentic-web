@@ -581,6 +581,35 @@ try{
    assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),null);
    assert.equal(await p.evaluate(()=>window.socialBridgeDataset.operations.length),1);
  });
+ await check("IndexedDB replacement race retires the source across connections",async p=>{
+   const result=await p.evaluate(async()=>{
+     const {OperationLedger,createIndexedDbStorage}=await import("/packages/openhandoff/index.mjs");
+     const open=()=>new OperationLedger(createIndexedDbStorage("replacement-race"));
+     const ledger=open();
+     const request={provider:"original",serviceId:"course",request:{},idempotencyKey:"A"};
+     const a=await ledger.create(request);
+     await ledger.confirm(a.id);
+     await ledger.begin(a.id);
+     const source=await ledger.markNotStarted(a.id,{...request,kind:"not_sent",
+       checkedAt:new Date().toISOString(),evidence:"Transmission never started"});
+     const ids=[];
+     for(const provider of ["B","C"]){
+       const op=await ledger.create({...request,provider,idempotencyKey:provider,metadata:{replacementFor:a.id}});
+       ids.push(op.id);
+     }
+     const failure=await ledger.begin(ids[0],source).catch(e=>e.code);
+     for(const id of ids) await ledger.confirm(id);
+     const peers=[open(),open()];
+     await Promise.all(peers.map(peer=>peer.ready()));
+     const claims=await Promise.allSettled(peers.map((peer,i)=>peer.begin(ids[i],source)));
+     await ledger.refresh();
+     const winner=ledger.all().find(row=>row.state==="in_progress");
+     return [failure,claims.filter(r=>r.status==="fulfilled").length,
+       ledger.get(a.id).events.at(-1).replacementId===winner.id,ledger.safeToRetry(a.id),
+       ids.reduce((n,id)=>n+ledger.get(id).attempts,0)];
+   });
+   assert.deepEqual(result,["CONFIRMATION_REQUIRED",1,true,false,1]);
+ });
  await check("upgrade not sent and consent for alternative",async p=>{
    await p.locator("#scenario-select").selectOption("provider-offline");
    await button(p,"Run simulated handoff").click();
@@ -622,8 +651,14 @@ try{
    await p.locator(".success-receipt").first().waitFor();
    const after=await snapshot();
    assert.equal(after.length,2);
-   assert.deepEqual(after.find(op=>op.id===original.id),original);
+   const retired=after.find(op=>op.id===original.id);
    const next=after.find(op=>op.id!==original.id);
+   assert.equal(retired.state,"failed");
+   assert.deepEqual(retired.events.slice(0,-1),original.events);
+   assert.equal(retired.events.at(-1).type,"superseded");
+   assert.equal(retired.events.at(-1).replacementId,next.id);
+   assert.equal(retired.attempts,original.attempts);
+   assert.equal(retired.proof,undefined);
    assert.notEqual(next.provider,original.provider);
    assert.notEqual(next.idempotencyKey,original.idempotencyKey);
    assert.equal(next.state,"succeeded");

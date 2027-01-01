@@ -3,6 +3,7 @@ export type Proof = { kind: "receipt" | "absence" | "not_sent"; provider: string
 export type Operation = { id: string; idempotencyKey: string; idempotencyScope: string; provider: string; serviceId: string; request: Record<string, unknown>; metadata?: Record<string, unknown>; state: OperationState; createdAt: string; updatedAt: string; attempts: number; approvedIntent?: string; proof?: Proof; events: Array<{ at: string; type: string; detail: string }> };
 export class HandoffError extends Error { code: string }
 export interface AtomicStorage {
+  atomicReplacement?: boolean;
   load(): Promise<Operation[]>;
   transact(selector: { opId: string; scope?: string; sourceId?: string }, change: (item?: Operation, source?: Operation) => Operation): Promise<Operation>;
 }
