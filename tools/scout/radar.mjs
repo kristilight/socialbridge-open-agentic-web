@@ -7,8 +7,23 @@ import catalog from "../../data/verified-opportunities.json" with {type:"json"};
 const city="https://foreigners.vilnius.lt";
 const known=new Set(JSON.stringify([signals,catalog]).match(/https:[^" ]+/g));
 async function get(url,send,body){
-  const res=await send(url,{redirect:"error",credentials:"omit",signal:AbortSignal.timeout(20000),
+  const response=()=>send(url,{redirect:"error",credentials:"omit",signal:AbortSignal.timeout(20000),
     ...(body && {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})});
+  let res;
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      res=await response();
+      if(res.ok || ![408,502,503,504].includes(res.status) || attempt===2) break;
+      await res.body?.cancel();
+    }catch(error){
+      if(attempt===2){
+        console.error(new URL(url).hostname,"network error",error.cause?.code??error.name);
+        throw error;
+      }
+    }
+    await sleep(1000*(attempt+1));
+  }
+  if(!res.ok) console.error(new URL(url).hostname,"HTTP",res.status);
   if(!res.ok || res.redirected || (res.url && res.url!==url) ||
     res.headers.get("content-type")?.split(";")[0] !== (body?"application/json":"text/html"))
     throw Error("Unexpected source response");
@@ -62,9 +77,9 @@ async function intake(send,errors){
   return rows;
 }
 
-export async function scan(previous={},send=fetch){
+export async function scan(previous={},send=fetch,tedOnly=false){
   const errors=[],seen={...previous},changes=[];
-  for(const kind of ["tender","award","intake"]){
+  for(const kind of (tedOnly?["tender","award"]:["tender","award","intake"])){
     try{
       const rows=kind==="intake"?await intake(send,errors):await ted(kind,send);
       for(const row of rows){
@@ -89,7 +104,7 @@ async function run(){
       throw e;
     });
     if(!previous || typeof previous!=="object" || Array.isArray(previous)) throw Error("Invalid history");
-    const {seen,...report}=await scan(previous);
+    const {seen,...report}=await scan(previous,fetch,process.argv.includes("--ted-only"));
     await lock.writeFile(JSON.stringify(seen));
     await lock.close();
     await rename(temp,file);
