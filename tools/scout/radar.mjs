@@ -7,8 +7,23 @@ import catalog from "../../data/verified-opportunities.json" with {type:"json"};
 const city="https://foreigners.vilnius.lt";
 const known=new Set(JSON.stringify([signals,catalog]).match(/https:[^" ]+/g));
 async function get(url,send,body){
-  const res=await send(url,{redirect:"error",credentials:"omit",signal:AbortSignal.timeout(20000),
+  const response=()=>send(url,{redirect:"error",credentials:"omit",signal:AbortSignal.timeout(20000),
     ...(body && {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})});
+  let res;
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      res=await response();
+      if(res.ok || ![408,502,503,504].includes(res.status) || attempt===2) break;
+      await res.body?.cancel();
+    }catch(error){
+      if(attempt===2){
+        console.error(new URL(url).hostname,"network error",error.cause?.code??error.name);
+        throw error;
+      }
+    }
+    await sleep(1000*(attempt+1));
+  }
+  if(!res.ok) console.error(new URL(url).hostname,"HTTP",res.status);
   if(!res.ok || res.redirected || (res.url && res.url!==url) ||
     res.headers.get("content-type")?.split(";")[0] !== (body?"application/json":"text/html"))
     throw Error("Unexpected source response");
