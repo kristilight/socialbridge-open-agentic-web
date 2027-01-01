@@ -45,6 +45,22 @@ The app publishes `agent-manifest.json`, agent-network JSON documents, `links.js
 
 Separately, Social Helper publishes three cross-origin peer links for the Open Agentic Web protocol walkthrough. Those peer sites, their organizations and catalogues are fictional test fixtures. An explicit consent dialog precedes a bounded, read-only fetch of each peer's public manifest, exact network JSON and simulation-labelled catalogue. Reads omit cookies and credentials. Peer text is rendered as text and is never executed as code. Peer fixture results never replace or mix into the official-source directory.
 
+## Optional components
+
+App loads Scout, plan Radar and answer checks on demand. A component error is contained in its panel. The catalog and operation journal remain mounted. Opening a timeline builds its evidence rows at that point. The chat guard loads before runtime boot. Demo discovery loads its transport before rechecking the approved destinations. A failed import must stop the corresponding contact.
+
+## Request boundaries
+
+| User action | Data path | If the result is missing |
+| --- | --- | --- |
+| Find options | App → local directory matcher. Preferences can break ties. | Review filters and geographic scope. An empty list describes this directory only. |
+| Search by meaning | SemanticSearch → browser worker. The asset host receives model download requests. The query stays in the worker's browser. | Keep the standard cards. [Worker limits](interface.md#semantic-search-and-answer-checks) explain resets and cancellation. |
+| Search publications | LiveSearchPanel or a registered action → [topic API](publication-search.md#request-and-response) → preset public sources | Inspect each source status before interpreting an empty list. |
+| Check a directory answer | AnswerCheck → [catalog ID lookup](publication-search.md#source-excerpts) → listed provider page. The browser compares the text. | Open the source manually. A failed fetch leaves the claim unresolved. |
+| Send a chat message | Browser runtime → selected model provider. [Peer contact](runtime-check.md#three-different-peer-paths) has separate permissions. | Check the tool receipt and ledger before drawing conclusions about an operation. |
+
+The browser workers and the [local chat server](local-model.md) have separate lifecycles. Starting one does not provision the other.
+
 ## State ownership
 
 [main.tsx](../src/main.tsx) mounts [App](../src/App.tsx). Navigation switches React state within a single page. Directory and Scout JSON are bundled inputs. Replacing a source file on a server serving an old bundle will not refresh those cards.
@@ -72,7 +88,7 @@ Before launching the official runtime, the application installs a transport guar
 
 [Freshness](scout.md#source-review-pilot) affects the directory and Scout at query time. Private review observations do not update the application.
 
-The React UI stores saved public listing IDs, simulated receipt data and optional profile fields (`city`, `age range`, `preferred language`) in browser localStorage. They are not sent during source-index search or public file discovery. The app does not infer a real person's eligibility; it displays provider-published conditions and directs the visitor to the provider.
+The [state table](#state-ownership) distinguishes saved preferences and fixture evidence from the durable operation journal. Local directory matching and static peer discovery do not transmit those stores. The app does not infer a real person's eligibility; it displays provider-published conditions and directs the visitor to the provider.
 
 The [optional local mode](local-model.md) sends inference to loopback. In the standard deployment, live chat mounts the organizer's browser runtime. It loads the manifest/network from this site and uses user-selected BYOK settings. Alongside Scout and publication search, the runtime exposes `website_search_verified_opportunities` for the dated directory and `website_get_handoff_status` for read-only access to the IndexedDB-backed local demo ledger. Directory results include official source URLs and check dates. A status read returns local operation evidence without contacting the provider. The selected model provider receives the visitor's chat text. Persistent peer approvals may skip prompts. A preview can truncate a request. Never put sensitive information in a model turn.
 

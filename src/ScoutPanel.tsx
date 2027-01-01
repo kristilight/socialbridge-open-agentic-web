@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import {OpportunityTrail} from "./OpportunityTrail";
+import { useEffect, useRef, useState } from "react";
 import { scoutGroups, scoutSignals, searchScout, type ScoutGroup, type ScoutLanguage, type ScoutSignal } from "./lib/scout";
 import "./scout-design.css";
 
@@ -7,7 +8,7 @@ const copy = {
     title: "SocialBridge Scout", description: "Follow a project to its provider. Funding alone doesn’t confirm open places.",
     manual: "Manual review", reset: "Reset filters", savedEmpty: "Save a result to check it again later.", results: "Results",
     service: "Published service", planned: "Planned", announced: "Announced", closed: "Closed",
-    search: "Search the evidence", placeholder: "Try family, career or Lithuanian", all: "All stages", saved: "Saved",
+    search: "Search the evidence", placeholder: "Try career or PMIF-2.01-V-03-16", all: "All stages", saved: "Saved",
     act: "Services", watch: "Leads", clarify: "Check status",
     actHint: "Published services with a concrete next step. Confirm appointments with the provider.",
     watchHint: "Funding, procurement or announcements with no confirmed participant intake.",
@@ -23,7 +24,7 @@ const copy = {
     title: "SocialBridge Scout", description: "Проследите путь от проекта до исполнителя. Финансирование само по себе не подтверждает набор.",
     manual: "Ручная проверка", reset: "Сбросить фильтры", savedEmpty: "Сохраняйте находки, чтобы вернуться к ним позже.", results: "Найдено",
     service: "Услуга опубликована", planned: "В планах", announced: "Объявлено", closed: "Закрыто",
-    search: "Поиск по источникам", placeholder: "Например: семья, карьера, литовский", all: "Все этапы", saved: "Сохранённое",
+    search: "Поиск по источникам", placeholder: "Карьера или PMIF-2.01-V-03-16", all: "Все этапы", saved: "Сохранённое",
     act: "Услуги", watch: "На заметку", clarify: "Уточнить статус",
     actHint: "Опубликованные услуги с конкретным следующим шагом. Уточните запись у организации.",
     watchHint: "Финансирование, закупки и объявления без подтверждённого набора участников.",
@@ -68,6 +69,7 @@ export default function ScoutPanel({ language, query, filter, city, directoryIds
   language: ScoutLanguage; query: string; filter:string; city:string;
   onQuery:(query:string)=>void; onReset:()=>void; onDirectory:(id?:string)=>void
 }) {
+  useEffect(()=>{document.getElementById("scout-title")?.focus()},[]);
   const t = copy[language];
   const ru=language==="ru";
   const [group, setGroup] = useState<ScoutGroup | "all">("all");
@@ -150,6 +152,7 @@ export default function ScoutPanel({ language, query, filter, city, directoryIds
           <button className="outline-button" aria-pressed={saved.includes(item.id)} onClick={() => toggle(item.id)}
             aria-label={(saved.includes(item.id) ? t.remove : t.save) + " · " + item.title[language]}>{saved.includes(item.id) ? t.remove : t.save}</button>
           </div>
+          <OpportunityTrail signal={item} language={language}/>
         </article>)}
       </section>;
     })}

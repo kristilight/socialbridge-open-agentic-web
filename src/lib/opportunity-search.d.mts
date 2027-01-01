@@ -7,6 +7,7 @@ export type SearchIntent = {
   keywords: string[];
 };
 export function parseOpportunityQuery(query: string): SearchIntent;
+export function semanticCandidates<T extends Item>(offers:T[], query:string, filter:string, city:string, language:"en"|"ru"):(T & SearchMatch)[];
 export function matchesOpportunitySearch(offer: Item, query: string): boolean;
 export function matchesExactOpportunity(offer: Item, query: string): boolean;
 export function matchesOpportunityCategory(offer: Item, filter: string): boolean;

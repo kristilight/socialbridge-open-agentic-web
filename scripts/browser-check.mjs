@@ -4,7 +4,7 @@ import { chromium } from "playwright-core";
 import { createPeerServers } from "./peer-sites.mjs";
 import { createServer } from "vite";
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 const browser = await chromium.launch({channel:"chrome"});
 const server = await createServer({server:{port:5188}});
 const peers=createPeerServers();
@@ -13,8 +13,10 @@ const dir = "coverage/"+(process.argv[2] || "after");
 const key = "socialbridge:simulated-provider:v1";
 const button = (p,name)=>p.getByRole("button",{name,exact:true}).first();
 let failures=0;
+let selected=0;
 async function check(name,run){
  if (process.env.BROWSER_CASE && !name.includes(process.env.BROWSER_CASE)) return;
+ selected++;
  const context=await browser.newContext({reducedMotion:"reduce"});
  context.setDefaultTimeout(6500);
  context.setDefaultNavigationTimeout(20000);
@@ -31,6 +33,32 @@ try{
  await server.listen();
  await peers.listen();
  await mkdir(dir,{recursive:true});
+ await check("Private evidence stays outside the development server",async p=>{
+   const marker="synthetic-"+crypto.randomUUID();
+   const path="coverage/probe-"+crypto.randomUUID()+".json";
+   await writeFile(path,JSON.stringify({marker}),{flag:"wx"});
+   for(const route of ["/"+path,"/"+path+"?raw","/@fs/"+process.cwd().replaceAll("\\","/")+"/"+path]){
+     const response=await p.request.get(url+route);
+     assert.equal(response.status(),403);
+     assert.ok(!(await response.text()).includes(marker));
+   }
+ });
+ await check("Provider questions and temporary plan are available in both languages",async p=>{
+   await p.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error("disabled")}});
+   const card=p.locator(".opportunity-card").first();
+   await card.locator(".source-toggle").click();
+   const prompt=card.locator(".offer-details summary").first();
+   await prompt.focus();
+   await p.keyboard.press("Enter");
+   assert.ok(await card.locator(".offer-details details[open] li").count()>=2);
+   await card.locator(".save-offer").click();
+   await card.locator(".open-plan").click();
+   await p.getByText("Plan changes are available in this tab only.").waitFor();
+   await p.locator(".language-switch").click();
+   await p.getByText("Изменения плана видны только в этой вкладке.").waitFor();
+   await p.locator(".plan-step").getByText("Что уточнить у организатора").click();
+   assert.ok(await p.locator(".plan-step details[open] li").count()>=2);
+ });
  await check("Live search topic privacy, source status and cancellation",async p=>{
    const seen=[];
    await p.route("**/api/search?**",async route=>{
@@ -61,6 +89,29 @@ try{
    await p.waitForTimeout(500);
    assert.equal(await p.locator(".live-results").count(),0);
    assert(await button(p,"Искать публикации").isEnabled());
+ });
+ await check("Opportunity history in directory and Scout",async p=>{
+   const first=p.locator(".opportunity-card .op-trail").first();
+   await first.locator("button").click();
+   assert.equal(await first.locator("li:visible").count(),6);
+   await p.locator(".side-nav button").nth(3).click();
+   const trail=p.locator('[data-scout-id="career-compass"] .op-trail');
+   await trail.locator("button").focus();
+   await p.keyboard.press("Enter");
+   assert.equal(await trail.locator("li:visible").count(),6);
+   assert.match(await trail.locator(".op-proof a").innerText(),/kursuok-career-compass/);
+   assert.equal(await trail.locator('[data-stage="registration"]').getAttribute("data-evidence"),"false");
+   for(const lang of ["en","ru"]){
+     if(lang==="ru") await p.locator(".language-switch").click();
+     for(const width of [320,390,1280]){
+       await p.setViewportSize({width,height:900});
+       await trail.locator("li").first().waitFor();
+       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+       if(width!==320) await trail.screenshot({path:dir+"/trail-"+lang+"-"+width+".png"});
+     }
+   }
+   await trail.locator("button").click();
+   assert.equal(await trail.locator("li:visible").count(),0);
  });
  await check("Scout source evidence, bilingual search and saved list",async p=>{
    await p.locator(".runtime-toggle").click();
@@ -801,4 +852,5 @@ try{
   assert.deepEqual(calls,expected);
  });
 }finally{peers.close();await browser.close();await server.close()}
+assert(selected>0,"No browser scenarios matched BROWSER_CASE");
 process.exitCode=failures?1:0;

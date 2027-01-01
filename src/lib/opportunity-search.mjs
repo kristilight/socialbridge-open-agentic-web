@@ -1,7 +1,9 @@
+import {catalogArea,resolveLocation} from "./geography.mjs";
 import {freshness, deadlineMs} from "./freshness.mjs";
 // Match only published facets. A page mentioning English as an instruction
 // language, or "no fee stated", is not evidence of free English tuition.
 const patterns = {
+  dogCare: /^dogcare$/,
   employmentProgram: /^employmentprogram$/,
   employer: /^employerlinked$/,
   education: /^education$/,
@@ -67,7 +69,7 @@ const vocabulary = new Set((
   "английский английского английскому английском литовский литовского литовскому литовском " +
   "бесплатно бесплатный бесплатная бесплатные волонтер волонтерство " +
   "психолог психологическая психологическую юридическая юридическую юридический " +
-  "разговорный разговорная онлайн офлайн пособия переподготовка консультация консультации"
+  "разговорный разговорная онлайн офлайн дистанционно пособия переподготовка консультация консультации"
 ).split(" "));
 const repairs = new Map();
 for (const word of vocabulary) {
@@ -75,6 +77,7 @@ for (const word of vocabulary) {
     const prefix=word.slice(0,i);
     // A one-letter deletion in a short word can be another word (course → curse).
     const forms=word.length>=7 || ["онлайн","офлайн"].includes(word) ? [prefix+word.slice(i+1)] : [];
+    if(word.length>=7)forms.push(prefix+word[i]+word.slice(i));
     if(i+1<word.length) forms.push(prefix+word[i+1]+word[i]+word.slice(i+2));
     for (const form of forms) {
       if (form.length<4 || vocabulary.has(form) || patterns.lithuania.test(form)) continue;
@@ -132,8 +135,35 @@ for (const [replacement, terms] of Object.entries({
   for (const word of terms.split(" ")) aliases.set(normalize(word), replacement);
 }
 
+// Match complete lexical units, longest first, without discarding unknown filters.
+const phrases=new Map();
+for(const [term,variants] of Object.entries({
+  "european solidarity corps":"esc",
+  europe:"европа|європа|europa|in europa|en europa|en europe|w europie",
+  abroad:"im ausland|uzsienyje|a l’etranger|a l'etranger|za granica|en el extranjero|all’estero|all'estero|in strainatate|за кордоном|за рубежом",
+  "traineeship abroad":"auslandspraktikum",
+  traineeship:"internship|internships|praktika|praktikum|stage|staz|practicas|tirocinio|stagiu|стажування",
+  funded:"finansuojama|gefordertes|dofinansowany|financiadas|finanziato|finantat|фінансоване",
+  studentfunding:"scholarships|scholarship|стипендии|stipendijos|stipendien|bourses|stypendia|becas|borse di studio|burse|стипендії",
+  masters:"magistrantura|programme de master|studia magisterskie|masterat|магістратура",
+  joint:"совместный диплом|jungtinis laipsnis|gemeinsamer abschluss|diplome conjoint|wspolny dyplom|titulo conjunto|titolo congiunto|diploma comuna|спільний диплом",
+  profile:"профиль|профіль|profilis|mon profil|moj profil|perfil|profilo|profil personal",
+  cv:"gyvenimo aprasymas|lebenslauf|mon cv|moje cv|curriculum|il mio cv|cv personal|моє резюме",
+  online:"internetu|in rete|pe internet",
+  dog:"dogs|собаки|sunys|hunde|chiens|psy|perros|cani|caini",
+  "dog walking":"sunu vedziojimas|hunde ausfuhren|promener les chiens|wyprowadzanie psow|pasear perros|portare a spasso i cani|plimbat caini|вигул собак",
+  "dog dogcare":"догляд за собаками|dog care",
+  budgeting:"biudzetas|haushaltsbudget|budget|budzet|presupuesto|bilancio|buget|мій бюджет|personal finance|личные финансы|asmeniniai finansai|private finanzen|finances personnelles|finanse osobiste|finanzas personales|finanze personali|finante personale|особисті фінанси|money management|управление деньгами|pinigu valdymas|geld verwalten|gerer son argent|zarzadzanie pieniedzmi|gestion del dinero|gestione del denaro|gestionarea banilor|управління грошима",
+  digitalsafety:"безопасность онлайн|saugumas internete|internetsicherheit|securite en ligne|bezpieczenstwo online|seguridad en linea|sicurezza online|siguranta online|безпека онлайн|skaitmeninio saugumo|securite numerique|bezpieczenstwa cyfrowego|seguridad digital|sicurezza digitale|siguranta digitala|цифровоі безпеки|интернет-безопасность|interneto saugumas|netzsicherheit|securite internet|bezpieczenstwo w sieci|seguridad en internet|sicurezza in rete|siguranta pe internet|інтернет-безпека",
+  courses:"kurse fur|cours de|cursos de|corsi di|cursuri de",
+  psychological:"psichologine|psichologas|psicologica|psicologo|psicologia|psiholog|psihologie|psihologic",
+  legal:"teisine|rechtshilfe|rechtsberatung|juridique|prawna|juridica|legale|juridic|juridica|юридична",
+  consultation:"konsultacija|conseil|porada|consulta|consulenza|consiliere|консультація",
+  free:"безкоштовна|bezpłatna"
+}))for(const variant of variants.split("|"))phrases.set(normalize(variant),term);
+const phrasePattern=new RegExp("(?<![\\p{L}\\d])(?:"+[...phrases.keys()].sort((a,b)=>b.length-a.length).join("|")+")(?![\\p{L}\\d])","gu");
 function internationalTerms(query) {
-  return normalize(query)
+  return normalize(query).replace(phrasePattern,key=>phrases.get(key))
     .replace(/\b(?:ich suche|je cherche|szukam|busco|cerco|caut)\s+/g,"")
     .replace(/(?<!\p{L})шукаю\s+/gu,"")
     .replace(/\b(?:d['’ ]|de |di )(?=anglais\b|ingles\b|inglese\b|engleza\b|lituanien\b|lituano\b)/g,"")
@@ -204,9 +234,12 @@ function parse(query) {
     .replace(/не состою на учете в (?:uzt|службе занятости)/g, "nouzt")
     .replace(/не зарегистрирован[аы]? (?:в|на) uzt|(?:not|isn't) registered (?:with|at) uzt/g, "nouzt")
     .replace(/вечером или онлайн|онлайн или вечером|\bevenings? or online\b|\bonline or evenings?\b/g, "flexible")
-    .replace(/не онлайн|без онлайна|\b(?:not|no) online\b/g, "excludeonline")
+    .replace(/\b(?:face[- ]to[- ]face|on[- ]site)\b/g,"onsite")
+    .replace(/(?<!\p{L})(?:вживую|в классе)(?!\p{L})/gu,"очно")
+    .replace(/\bbez zajec online\b/g,"excludeonline")
+    .replace(/(?<!\p{L})(?:не онлайн|без онлайна?|(?:not|no|without|nicht|pas|bez|sin|senza|nie) (?:online|remote|virtual)|не дистанционно)(?!\p{L})/gu, "excludeonline")
     .replace(/не хочу (?:учиться )?онлайн|\bexclude online\b/g, "excludeonline")
-    .replace(/не очно|\b(?:not|no) in[- ]person\b/g, "excludeonsite")
+    .replace(/(?<!\p{L})(?:не очно|без очных занятий|(?:not|no|without|nicht|pas|bez|sin|senza|nie) (?:in[- ]person|onsite|offline))(?!\p{L})/gu, "excludeonsite")
     .replace(/для работы|\bfor work\b/g, " ")
     .replace(/\bi['’](m|d)\b/g, "i")
     .replace(/\b(live|living|based) in\b|(?<!\p{L})(живу|проживаю|живем) в(?!\p{L})/gu, " ")
@@ -267,6 +300,18 @@ function preferenceMet(f, tag) {
   if (tag === "evening") return f.eveningPublished === true;
   if (tag.startsWith("delivery")) return f.deliveryScope === "confirmed" && f.deliveryLanguages?.includes(tag.slice(8));
   return f.format === "both" || f.format === tag;
+}
+
+// Embeddings may broaden a topic, never an explicit cost, language or format.
+export function semanticCandidates(offers,query,filter,city,language){
+  const {required}=parseOpportunityQuery(query);
+  const tags=required.filter(t=>["free","onsite","online","evening","deliveryenglish","deliverylithuanian","deliveryrussian"].includes(t));
+  const excluded=required.includes("excludeOnline"),remote=required.includes("excludeOnsite");
+  if((excluded&&remote)||(excluded&&tags.includes("online"))||(remote&&tags.includes("onsite")))return [];
+  return searchOpportunities(offers,"",filter,city,language).results.filter(o=>
+    o.enrollment!=="CLOSED" && o.match!=="alternative" &&
+    (!excluded||preferenceMet(o.facets,"onsite")) && (!remote||preferenceMet(o.facets,"online")) &&
+    tags.every(tag=>preferenceMet(o.facets,tag)));
 }
 
 export function matchesOpportunityCategory(offer, filter) {
@@ -375,7 +420,8 @@ function profileScore(offer, profile) {
 function searchDirectory(offers, query, filter, city, language, reformulated, {confirmedOnly,profile}) {
   const { has: requested, subjects, topics, forOffer, keywordsFor, preferencesFor } = parse(query);
   const ru = language === "ru";
-  if ((requested("exclusive") && requested("online") && requested("onsite")) ||
+  if ((requested("excludeOnline") && requested("excludeOnsite")) ||
+      (requested("exclusive") && requested("online") && requested("onsite")) ||
       (requested("excludeOnline") && requested("online")) ||
       (requested("excludeOnsite") && requested("onsite"))) {
     return {results: [], summary: ru ? "Условия формата противоречат друг другу. Выберите один формат." : "Conflicting format requirements. Choose one format."};
@@ -386,7 +432,8 @@ function searchDirectory(offers, query, filter, city, language, reformulated, {c
   if (requested("alternative") && (!topics.length || /not eligible|несоответствии|neatitinku/.test(normalize(query)))) return {results: [], summary: ru
     ? "Что вы искали и какое условие помешало? Укажите цель и ограничения без личных данных."
     : "What was your goal and which condition ruled you out? Omit personal details."};
-  const local = !normalize(city) || patterns.vilnius.test(normalize(city)) || requested("vilnius");
+  const location = resolveLocation(city || "");
+  const local = !normalize(city) || requested("vilnius") || location?.city==="Vilnius";
   const results = [];
   const scores = new Map();
   const profileScores = new Map();
@@ -456,6 +503,7 @@ function searchDirectory(offers, query, filter, city, language, reformulated, {c
       "Уточните размер финансирования, непокрытые расходы и сроки подачи.");
     if (has("intakeOpen") && enrollment !== "OPEN") mark(enrollment === "CLOSED" ? "alternative" : "clarify",
       "Open enrollment is unconfirmed.", "Открытый набор не подтверждён.");
+    if (has("dogCare") && !text.includes("care")) mark("alternative", "Dog walking only. Other care tasks are unconfirmed.", "Только выгул собак. Другой уход не подтверждён.");
     if (reformulated) mark("clarify",
       "Related result. Confirm all requested conditions with the provider.",
       "Похожий результат. Уточните все условия у организатора.");
@@ -468,9 +516,11 @@ function searchDirectory(offers, query, filter, city, language, reformulated, {c
     if ((has("evening") || (has("flexible") && !["both","online"].includes(f.format))) && !f.eveningPublished)
       mark("clarify", "Confirm evening access.", "Уточните возможность заниматься вечером.");
     if (has("vilnius") && f.international) mark("alternative","International programme. No Vilnius placement confirmed.","Международная программа. Место в Вильнюсе не подтверждено.");
-    if (!local && f.format !== "online") {
+    const area=catalogArea(offer);
+    const nearby=area.city ? area.city===(requested("vilnius") ? "Vilnius" : location?.city) : local;
+    if (!nearby && normalize(city) && f.format !== "online") {
       if (f.international) mark("alternative", "International mobility. Check eligible destinations.", "Международная мобильность. Уточните доступные направления.");
-      else if (/^Vilnius\b/i.test(offer.place)) mark("alternative", "This listing is for Vilnius.", "Предложение для Вильнюса.");
+      else if (area.city==="Vilnius") mark("alternative", "This listing is for Vilnius.", "Предложение для Вильнюса.");
       else mark("alternative", "Availability in your city is unconfirmed.", "Доступность в вашем городе не подтверждена.");
     }
     if (has("onsite") && f.format === "online") mark("alternative", "Online only.", "Только онлайн.");

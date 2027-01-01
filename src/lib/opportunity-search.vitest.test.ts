@@ -448,3 +448,10 @@ it("does not claim exact current terms for expired or conflicting evidence",()=>
     expect(result.checkedAt).toBe(row.checkedAt);
   }
 });
+
+it("resolves multilingual municipal profiles without broadening unknown queries",()=>{
+  const search=(city:string)=>searchOpportunities(catalog.opportunities,"","all",city).results;
+  expect(search("Wilno, LT")).toEqual(search("Vilnius"));
+  expect(search("Warszawa, PL")).toEqual(search("Berlin"));
+  expect(search("Vilnius, DE")).toEqual(search("Berlin"));
+});

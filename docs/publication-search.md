@@ -19,10 +19,31 @@ Each source reports its name, `ok` or `unavailable`, and count. Zero matches fro
 
 ## Server constraints
 
-The handler queries Vilnius, Kursuok and Lithuanian Red Cross WordPress indexes concurrently. English and learning also include the National Library RSS feed. Each fetch has a 6.5 second timeout and a 128 KiB body limit. Redirects, invalid media and unreadable responses fail per source. Normalization checks the source origin, removes fragments, filters titles and returns at most four distinct URLs per source. Treat every title as untrusted text.
+The handler queries Vilnius, Kursuok and Lithuanian Red Cross WordPress indexes concurrently. English and learning also include the National Library RSS feed. These feeds have a 6.5 second timeout and a 128 KiB body limit. Redirects, invalid media and unreadable responses fail per source. Normalization checks the source origin, removes fragments, filters titles and returns at most four distinct URLs per source. Treat every title as untrusted text.
+
+[Institutional adapters](../src/lib/public-sources.mjs) also read the Vilnius municipal and Lithuanian social ministry news indexes. Career, learning and support include the Lithuanian employment service and EURES. HTML requests use a 512 KiB limit and the same timeout. Only fixed publisher paths are read. A title match is a lead.
+
+Volunteering checks four Lithuanian European Youth Portal records (49168, 53270, 47429, 46503). Each optional pathway binds one project code, one named organisation, travel coverage and application evidence from the same detail card. A future deadline and Apply control support a published window. Closure overrides Apply. Uncertain time zones, missing fields and duplicates cannot establish a current window. Funding means explicit participant reimbursement only. No award amount, contracting relationship, available seat or eligibility is inferred. [Regression tests](../scripts/public-sources.test.mjs) cover ambiguous projects and invalid dates.
 
 Pending calls for a topic share a promise in one process. Completed results, including outages, can be reused for 60 seconds despite HTTP `no-store`. Another process may observe different data. Cancelling the browser request prevents its stale response from updating the panel. It cannot guarantee cancellation of upstream work.
+
+## Source excerpts
+
+Use this route to check a **specific directory card** after a chat turn. The topic API above discovers publications. It cannot verify a claim against a chosen page.
+
+Send `GET /api/evidence?id=<catalog-id>` with the exact ID from the [directory](../data/verified-opportunities.json). The [handler](../api/evidence.js) selects the URL from the record. Keep the answer, profile, URL and credentials out of the request.
+
+| Response | Interpretation | Next action |
+| --- | --- | --- |
+| 200 JSON | The server extracted evidence from the listed page. | [Compare phrases in the browser](interface.md#comparing-answers-with-the-original-page) and read the original context. |
+| 400 with `{}` | Invalid method, unknown ID, extra parameters or a declared body. | Check the exact request and whether client and server use the same directory revision. |
+| 503 with `{}` | The source could not be retrieved or processed within the handler's constraints. | Leave the claim unresolved. Check the original link manually. |
+
+The client checks the returned ID and URL, bounds the hash and text lists, and verifies both excerpts and context against the supplied fingerprints. These checks detect inconsistent payloads. The same server supplies the hashes and text, so the original page remains the source of authority.
+
+The handler sets `Cache-Control: no-store`. A successful lookup does not refresh the directory's review date.
 
 ## Change checklist
 
 Update the server topic mapping and provider order together, the client topic list, inference rules and origin set, EN/RU panel labels and the [action contract](runtime-check.md#action-contracts). Check [server fixtures](../scripts/search-api.test.mjs) and [client validation](../src/lib/live-search.vitest.test.ts) before any live probe. Include an unexpected origin, a duplicate topic and an unavailable source. A new lead enters the curated data only through [manual review](scout.md#maintenance).
+When the server cannot reach an institution, the panel can display a fixed publisher link for manual inspection. An unavailable source has no result count. The client never marks a manual link as live evidence.

@@ -4,7 +4,15 @@ Use one file per substantial task that another session may need to resume. Name 
 
 ## Active and blocked
 
+- [Discovery and evidence quality](2027-01-01-discovery.md)
+
+- [Working tree stabilization](2027-01-01-stabilization.md)
+
 - [International search and model evaluation](2026-12-31-international-search.md)
+
+## Completed · 2027-01-01
+
+- [Documentation review](2027-01-01-documentation.md)
 
 ## Completed · 2026-12-31
 

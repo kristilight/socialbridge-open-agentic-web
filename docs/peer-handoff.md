@@ -1,5 +1,7 @@
 # Local partner handoff
 
+**Recovering an interrupted run?** Keep the original browser profile, origin and partner process. Read the [saved operation](runtime-check.md#reading-a-recovery-receipt) before doing anything else. Restarting the process loses its in-memory receipt. An empty store cannot establish absence. The fresh-profile instructions below start a new exercise.
+
 Follow the [Qwen setup](local-model.md) and run `npm run dev:local`. Open http://127.0.0.1:5173 in a fresh Chrome profile. Use fictional data only. Keep the same tab and profile for recovery.
 
 1. Select the Northstar example and send the draft. Allow the schedule lookup once. The model calls `language_programs` and reads the fictional NS-ENG-01 schedule at 18:30.

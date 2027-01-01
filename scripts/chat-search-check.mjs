@@ -1,9 +1,10 @@
+import {bundled} from "./model-profile.mjs";
 import {chromium} from "playwright-core";
 import {writeFileSync,mkdirSync} from "node:fs";
 import assert from "node:assert/strict";
 import cases from "./qwen-search.json" with {type:"json"};
 import {model,digest} from "./local-model.mjs";
-const origin="http://127.0.0.1:5173",endpoint="http://127.0.0.1:18089/v1/chat/completions";
+const origin="http://127.0.0.1:5173",endpoint=bundled.endpoint;
 const action="website_search_verified_opportunities";
 const out="coverage/chat100/"+(process.argv[2]??"run");
 mkdirSync(out,{recursive:true});

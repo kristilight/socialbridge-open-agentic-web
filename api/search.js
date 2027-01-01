@@ -1,5 +1,6 @@
 // Public, keyless search of official providers. Only a fixed topic is accepted;
 // no visitor utterance, location, profile, cookies or credentials go upstream.
+import {searchInstitutions} from "../src/lib/public-sources.mjs";
 const MAX_SOURCE_BYTES = 128 * 1024;
 const MAX_SOURCE_RESULTS = 4;
 const SOURCE_TIMEOUT_MS = 6500;
@@ -23,7 +24,7 @@ const topics = {
   },
   learning: {
     queries: ["language", "mokymai", "mokymai"],
-    match: /language|learn|education|course|training|english discussion club|mokym|kalb|kurs|šviet|образован|обуч|язык|курс|навчан/iu,
+    match: /language|learn|education|course|training|english discussion club|mokym|kalb|kurs(?!uo)|šviet|образован|обуч|язык|курс|навчан/iu,
   },
   support: {
     queries: ["integration", "finansavimas", "integracija"],
@@ -39,7 +40,7 @@ const topics = {
   },
   career: {
     queries: ["employment", "karjeros", "darbas"],
-    match: /career|job|employment|karjer|darb|работ|трудоустрой|карьер|робот/iu,
+    match: /career|job|employment|karjer|darb(?!ininkų g\.)|работ|трудоустрой|карьер|робот/iu,
   },
   family: {
     queries: ["family", "šeima", "šeima"],
@@ -194,6 +195,14 @@ export async function searchOfficialSources(topic, options = {}) {
   };
 }
 
+export async function searchPublications(topic,options={}){
+  if(typeof topic!=="string"||!Object.hasOwn(topics,topic))throw Error("invalid_topic");
+  const [base,more]=await Promise.all([searchOfficialSources(topic,options),
+    searchInstitutions(topic,topics[topic].match,readBoundedText,options)]);
+  return {...base,searchedAt:new Date().toISOString(),results:[...base.results,...more.flatMap(s=>s.results)],
+    sources:[...base.sources,...more.map(s=>s.source)]};
+}
+
 // Coalesce repeated topic requests and spare third-party public sites from
 // needless bursts. The cache is bounded by the fixed topic set, with no user keys.
 const cache = new Map();
@@ -201,7 +210,7 @@ async function cachedSearch(topic) {
   const previous = cache.get(topic);
   if (previous && (previous.pending || previous.expiresAt > Date.now())) return previous.promise;
   const entry = { pending: true, expiresAt: 0 };
-  entry.promise = searchOfficialSources(topic).finally(() => {
+  entry.promise = searchPublications(topic).finally(() => {
     entry.pending = false;
     entry.expiresAt = Date.now() + CACHE_MS;
   });

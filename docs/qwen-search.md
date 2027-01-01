@@ -1,5 +1,7 @@
 # Real-model directory stress test
 
+Use this procedure to examine a model turn. For matcher regressions, start with [directory checks](testing.md#select-checks-by-change). If the expected card is already absent from the deterministic results, inspect the query, filters and catalog revision before attributing the miss to Qwen.
+
 Use the [local Qwen setup](local-model.md). Run `npm run dev:local` in one terminal. With no other model jobs active, run these commands in order in another terminal.
 
 ```sh

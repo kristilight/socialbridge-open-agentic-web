@@ -1,3 +1,4 @@
+import {bundled,loopbackModel} from "./model-profile.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 import { model, startModel } from "./local-model.mjs";
@@ -50,15 +51,14 @@ export function messagesFor(item, examples) {
 
 export async function evaluate(candidate, send=fetch) {
   const {port,name} = candidate;
-  if (!Number.isInteger(port) || port<1 || port>65535 || !/^[\w./:-]{1,120}$/.test(name))
-    throw new Error("Expected a loopback port and model name");
+  const {endpoint}=loopbackModel(name,port??NaN);
   const rows=[];
   for (const item of cases) {
     const start=performance.now();
     let result="transport-error";
     let fields;
     try {
-      const response=await send(`http://127.0.0.1:${port}/v1/chat/completions`,{
+      const response=await send(endpoint,{
         method:"POST", redirect:"error", signal:AbortSignal.timeout(30000),
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({model:name,temperature:0,max_tokens:160,
@@ -97,7 +97,7 @@ async function main(args) {
     if(arg!=="--qwen" && !/^\d{1,5}=[\w./:-]+$/.test(arg)) throw new Error("Invalid candidate");
     const server=arg==="--qwen" ? await startModel(5173) : null;
     try {
-      const candidate=server ? {port:18089,name:model} : {port:Number(port),name};
+      const candidate=server ? {port:Number(new URL(bundled.router).port),name:model} : {port:Number(port),name};
       const rows=await evaluate({...candidate,examples});
       console.table(rows.map(({fields,...row})=>({...row,correctFields:fields?.join(", ")})));
       for (const field of ["intake","price","evidence"])

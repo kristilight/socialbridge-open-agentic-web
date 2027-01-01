@@ -1,3 +1,6 @@
+import {catalogProof,evidenceStages} from "../../src/lib/trail.mjs";
+import {catalogArea} from "../../src/lib/geography.mjs";
+import {schema} from "./timeline.mjs";
 import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { createHash } from "node:crypto";
@@ -23,7 +26,9 @@ export const hash = data=>createHash("sha256").update(data).digest("hex");
 
 export async function openStore(dataDir) {
   const db=new PGlite({dataDir,extensions:{vector}});
-  await db.exec(`
+  try {
+    await db.transaction(async tx=>{
+      await tx.exec(`
     CREATE EXTENSION IF NOT EXISTS vector;
     CREATE TABLE IF NOT EXISTS observations (
       url text PRIMARY KEY, title text NOT NULL, provider text NOT NULL,
@@ -38,7 +43,12 @@ export async function openStore(dataDir) {
       id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
       observed_at timestamptz DEFAULT now(), health jsonb NOT NULL
     );
-  `);
+    ${schema}
+      `);
+      await syncDirectory(tx,catalog.opportunities);
+      await syncSignals(tx,signals,catalog.opportunities);
+    });
+  } catch(error) { await db.close(); throw error; }
   return db;
 }
 
@@ -71,6 +81,8 @@ export async function record(db, items, health) {
         document_status=excluded.document_status, document_seen=coalesce(excluded.document_seen,observations.document_seen),
         revision=observations.revision+(observations.digest<>excluded.digest)::int`,
         [row.url,row.title,row.source,row.publishedAt??null,digest,labels,encode(labels),JSON.stringify(excerpts??[]),row.documentStatus??null]);
+      await tx.query(`INSERT INTO source_versions SELECT url,revision,digest,title,excerpts,last_seen
+        FROM observations WHERE url=$1 ON CONFLICT DO NOTHING`,[row.url]);
       counts[state]++;
     }
     await tx.query("INSERT INTO scans(health) VALUES($1)",[JSON.stringify({health,counts})]);
@@ -84,4 +96,65 @@ export async function list(db, labels=[]) {
   const {rows}=await db.query(`SELECT url,title,provider,labels,revision,first_seen,last_seen,published_at,excerpts,document_status,document_seen
     FROM observations ${order} last_seen DESC,url`,labels.length?[labels,encode(labels)]:[]);
   return rows.map(row=>({...row,knownUrl:known.has(row.url),status:"needs-review",intake:"unknown"}));
+}
+
+// Sync only the bundled snapshot. The caller owns the transaction.
+// Never convert a directory item into an observed publication or verified intake.
+export async function syncDirectory(tx,offers) {
+  const ids=new Set();
+  for(const row of offers) {
+    if(row.isSimulation!==false || !row.id?.trim() || ids.has(row.id)) throw Error("Invalid directory identity");
+    ids.add(row.id);
+    const trail="catalog:"+row.id;
+    const {scope,country,city,subdivision}=catalogArea(row);
+    await tx.query("INSERT INTO trails(id) VALUES ($1) ON CONFLICT DO NOTHING",[trail]);
+    await tx.query(`INSERT INTO directory_entries AS d
+      (id,trail,source_url,checked_at,title,provider,scope,country,city,snapshot,subdivision)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      ON CONFLICT(id) DO UPDATE SET active=true,source_url=excluded.source_url,
+        checked_at=excluded.checked_at,title=excluded.title,provider=excluded.provider,
+        scope=excluded.scope,country=excluded.country,city=excluded.city,subdivision=excluded.subdivision,snapshot=excluded.snapshot
+      WHERE NOT d.active OR d.subdivision IS DISTINCT FROM excluded.subdivision OR (d.snapshot,d.scope,d.country,d.city,d.source_url) IS DISTINCT FROM
+        (excluded.snapshot,excluded.scope,excluded.country,excluded.city,excluded.source_url)`,
+      [row.id,trail,canonical(row.sourceUrl),row.checkedAt,row.title,row.provider,scope,country,city,JSON.stringify(row),subdivision]);
+  }
+  if(!ids.size) throw Error("Empty directory snapshot");
+  await tx.query("UPDATE directory_entries SET active=false WHERE active AND NOT (id=ANY($1::text[]))",[[...ids]]);
+}
+
+export async function directory(db,id) {
+  return (await db.query(`SELECT d.id,d.trail,d.title,d.provider,d.source_url,
+    d.checked_at::text,d.scope,d.country,d.city,d.subdivision,d.active,o.revision AS observed_revision,
+    ARRAY(SELECT s.id FROM scout_entries s WHERE s.catalog_id=d.id AND s.active AND d.active ORDER BY s.id) AS signals,
+    (SELECT count(*)::int FROM milestones WHERE trail=d.trail) AS milestones
+    FROM directory_entries d LEFT JOIN observations o ON o.url=d.source_url
+    WHERE CASE WHEN $1::text IS NULL THEN d.active ELSE d.id=$1 END ORDER BY d.id`,[id??null])).rows;
+}
+
+export async function syncSignals(tx,records,offers) {
+  const ids=new Set();
+  for(const record of records) {
+    if(!record.id || ids.has(record.id)) throw Error("Invalid signal identity");
+    ids.add(record.id);
+    const proof=catalogProof(record,offers);
+    if(record.catalogId && !proof) throw Error("Unsubstantiated directory link: "+record.id);
+    const trail=proof ? "catalog:"+proof.id : "signal:"+record.id;
+    await tx.query("INSERT INTO trails(id) VALUES ($1) ON CONFLICT DO NOTHING",[trail]);
+    await tx.query(`INSERT INTO scout_entries AS s (id,trail,catalog_id,checked_at,proof_url,proof_kind,evidence)
+      VALUES ($1,$2,$3,$4,$5,$6,$7)
+      ON CONFLICT(id) DO UPDATE SET active=true,trail=excluded.trail,catalog_id=excluded.catalog_id,
+        checked_at=excluded.checked_at,proof_url=excluded.proof_url,proof_kind=excluded.proof_kind,evidence=excluded.evidence
+      WHERE NOT s.active OR (s.trail,s.checked_at,s.proof_url,s.proof_kind,s.evidence) IS DISTINCT FROM
+        (excluded.trail,excluded.checked_at,excluded.proof_url,excluded.proof_kind,excluded.evidence)`,
+      [record.id,trail,proof?.id??null,record.checkedAt,proof?.url??null,proof?.kind??null,JSON.stringify(evidenceStages(record))]);
+  }
+  await tx.query("UPDATE scout_entries SET active=false WHERE active AND NOT (id=ANY($1::text[]))",[[...ids]]);
+}
+
+export async function signalLinks(db) {
+  return (await db.query(`SELECT s.id,s.catalog_id,s.trail,s.checked_at::text AS signal_checked,
+    d.checked_at::text AS catalog_checked,s.proof_kind,s.proof_url,
+    coalesce(d.active AND d.snapshot->>'sourceUrl'=s.proof_url,false) AS matched
+    FROM scout_entries s LEFT JOIN directory_entries d ON d.id=s.catalog_id
+    WHERE s.active ORDER BY s.id`)).rows;
 }

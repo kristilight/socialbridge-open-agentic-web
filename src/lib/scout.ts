@@ -1,3 +1,4 @@
+import {catalogProof,fundingReference,projectPattern,procurementKeys} from "./trail.mjs";
 import {freshness} from "./freshness.mjs";
 import records from "../../data/scout-signals.json";
 import catalog from "../../data/verified-opportunities.json";
@@ -32,7 +33,9 @@ export type ScoutSignal = {
 };
 
 export const scoutGroups: ScoutGroup[] = ["act", "watch", "clarify"];
-export const scoutSignals = records as ScoutSignal[];
+export const scoutSignals = (records as ScoutSignal[]).map(signal=>
+  signal.catalogId && !catalogProof(signal,catalog.opportunities)
+    ? {...signal,catalogId:undefined,reviewRequired:true} : signal);
 // Project only reviewed facts into the directory matcher. A watch item
 // never becomes a directory offer and cannot inherit an open intake.
 function indexSignal(signal: ScoutSignal) {
@@ -64,9 +67,20 @@ const index = scoutSignals.flatMap(indexSignal);
 
 export function searchScout(query: string, group: ScoutGroup | "all" = "all", language: ScoutLanguage="en",
   filter="all", city="Vilnius") {
+  const notice=/(?<![\p{L}\d])(?:noticeId|resourceId|documentId)=\d{6,12}(?![\p{L}\d])/giu;
+  const keys=query.match(notice)??[];
+  if(keys.length>1)return [];
+  const requestedKey=keys[0]?.toLowerCase();
+  if(requestedKey)query=query.replace(notice," ").trim();
+  const codes=query.match(projectPattern)??[];
+  if(codes.length>1)return [];
+  const code=codes[0]?.toUpperCase();
+  if(code)query=query.replace(projectPattern," ").trim();
   const {required} = parseOpportunityQuery(query);
   const national = required.includes("lithuania");
   const scoped = index.filter(({signal})=>
+    (!requestedKey || procurementKeys(signal).some(key=>key.toLowerCase()===requestedKey)) &&
+    (!code || fundingReference(signal)?.id===code) &&
     (group==="all" || group===signal.group) &&
     (!required.includes("vilnius") || signal.region==="vilnius") &&
     (!national || required.includes("vilnius") || signal.region==="lithuania"));
@@ -81,7 +95,7 @@ export function searchScout(query: string, group: ScoutGroup | "all" = "all", la
       item.group!=="act" ? (ru?"Набор не подтверждён.":"Intake unconfirmed.") : "";
     const reason=[row.matchReason,note].filter(Boolean).join(" ") ||
       (ru?"Условия совпадают с описанием услуги. Уточните наличие мест.":"Service details match. Confirm availability.");
-    return {...item,match,matchReason:reason,reviewDue,intake:item.stage==="closed"?"CLOSED":"UNKNOWN"};
+    return {...item,fundingCode:fundingReference(item)?.id,procurementKeys:procurementKeys(item),match,matchReason:reason,reviewDue,intake:item.stage==="closed"?"CLOSED":"UNKNOWN"};
   }).sort((a,b)=>scoutGroups.indexOf(a.group)-scoutGroups.indexOf(b.group) ||
     Number(b.region==="vilnius")-Number(a.region==="vilnius"));
 }
@@ -105,7 +119,7 @@ export function scoutAction(args: Record<string, unknown>) {
   };
 }
 
-export function validateScout(signals: ScoutSignal[] = scoutSignals) {
+export function validateScout(signals: ScoutSignal[] = records as ScoutSignal[]) {
   const errors: string[] = [];
   const ids = new Set<string>();
   const projects = new Set<string>();
@@ -123,6 +137,7 @@ export function validateScout(signals: ScoutSignal[] = scoutSignals) {
     if (!scoutGroups.includes(signal.group)) fail("unknown group");
     if (!["online", "onsite", "both", "unknown"].includes(signal.format)) fail("unknown format");
     if (!date.test(signal.checkedAt) || !date.test(signal.reviewBy) || signal.reviewBy < signal.checkedAt) fail("invalid review dates");
+    if (signal.catalogId && !catalogProof(signal,catalog.opportunities)) fail("unsubstantiated directory link");
     if (!signal.evidence.length) fail("missing evidence");
     if (signal.group === "act" && (signal.stage !== "service" ||
       !signal.evidence.some(source => source.kind === "provider") ||

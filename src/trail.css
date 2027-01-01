@@ -1,0 +1,14 @@
+.op-trail { margin-top:12px; border-top:1px solid #ccdcd8; overflow-wrap:anywhere; min-width:0 }
+.op-trail > button { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:44px; padding:8px 2px; background:transparent; color:#155f53; font:inherit; font-weight:650; text-align:left; border:none; cursor:pointer }
+.op-trail > button:focus-visible { outline:3px solid #246a9b; outline-offset:-3px }
+.op-trail > button span:last-child { font-size:21px }
+.op-trail > div { background:#f6faf9; color:#183934; border-radius:12px; padding:14px; font-size:14px; line-height:1.55 }
+.op-trail ol { list-style:none; padding:0 0 0 7px; margin:16px 0 }
+.op-trail li { position:relative; padding:0 0 16px 20px; border-left:2px solid #b5cdca }
+.op-trail li:last-child { border-color:transparent; padding-bottom:0 }
+.op-trail li::before { content:""; position:absolute; left:-7px; top:5px; width:8px; height:8px; border:2px solid #647c79; border-radius:50%; background:#fff; box-sizing:content-box }
+.op-trail li[data-evidence=true]::before { background:#096854; border-color:#096854 }
+.op-trail p { margin:4px 0; color:#405955; line-height:1.55; font-size:14px }
+.op-trail a { color:#075d51; text-decoration:underline; text-underline-offset:3px }
+.op-trail .op-review { color:#854306; font-weight:600 }
+.op-trail .op-proof { border-bottom:1px solid #ccdcd8; padding:8px 0 }

@@ -1,7 +1,8 @@
+import {localProfile} from "./local-profile";
 // Local inference transport. One-shot Scout answers retain the original SSE.
 // Only the separate short directory flow renders a model-selected entry.
 const action = "website_search_verified_opportunities";
-const model = "Qwen3-1.7B-Q8_0";
+const {model}=localProfile;
 type Call = {id:string;function:{name:string;arguments:string}};
 type Message = {role:string;content:string;name?:string;tool_calls?:Call[];tool_call_id?:string};
 type Row = {title:string;provider:string;sourceUrl:string;checkedAt:string;matchLabel:string;matchReason:string;enrollment:string};

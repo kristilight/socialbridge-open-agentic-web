@@ -1,6 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { inferLiveTopic, liveTopics, searchOfficialSources, type LiveTopic, type LiveResult } from "./lib/live-search";
 
+// Fixed manual destinations remain usable if a publisher blocks server requests.
+function manualSource(source:string,topic:LiveTopic){
+  switch(source){
+    case "Vilnius": return "https://vilnius.lt/naujienos";
+    case "Socialinės apsaugos ir darbo ministerija": return "https://socmin.lrv.lt/lt/naujienos/";
+    case "Užimtumo tarnyba": return "https://uzt.lt/darbo-ieskantiems/"+(topic==="learning"?"parama-mokymuisi-1":
+      topic==="career"?"ieskau-darbo":"informavimas-ir-konsultavimas");
+    case "Foreigners in Vilnius": return "https://foreigners.vilnius.lt/";
+    case "EURES": return "https://eures.europa.eu/news_en";
+    default: return undefined;
+  }
+}
+
 const translations = {
   en: {
     title: "Search live official sources", description: "Retrieve current publications from official providers. Only a selected topic is sent, with no free-text query or profile.",
@@ -65,12 +78,30 @@ export default function LiveSearchPanel({ language, query }: { language: "en" | 
     {result && <div className="live-results">
       <p>{t.checked}: <time dateTime={result.searchedAt}>{new Date(result.searchedAt).toLocaleString(language === "ru" ? "ru-RU" : "en-GB")}</time> · {t[result.topic]}</p>
       <small>{t.duplicates}</small>
-      <ul className="live-source-status">{result.sources.map(source => <li key={source.source}>{source.source} — {t[source.status]} ({source.count})</li>)}</ul>
+      <ul className="live-source-status">{result.sources.map(source => {
+        const manual=source.status==="unavailable" && manualSource(source.source,result.topic);
+        return <li key={source.source}>{source.source} — {t[source.status]} {source.status==="ok" && "("+source.count+")"}
+          {manual && <a href={manual} target="_blank" rel="noreferrer">{language==="ru"?" Открыть источник ↗":" Open source ↗"}</a>}
+        </li>;
+      })}</ul>
       <p role="status">{result.sources.every(source => source.status === "unavailable") ? t.noSources :
         result.sources.some(source => source.status === "unavailable") ? t.partial : ""}
         {result.results.length === 0 && result.sources.some(source => source.status === "ok") ? " " + t.noMatches : ""}</p>
       {result.results.map(item => <article className="live-lead" key={item.url}>
-        <small>{item.source}{item.publishedAt && Number.isFinite(Date.parse(item.publishedAt)) ? " · " + t.published + " " + new Date(item.publishedAt).toLocaleDateString(language === "ru" ? "ru-RU" : "en-GB") : ""}</small><h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} ↗</a></h3><p>{t.lead}</p>
+        <small>{item.source}{item.publishedAt && Number.isFinite(Date.parse(item.publishedAt)) ? " · " + t.published + " " + new Date(item.publishedAt).toLocaleDateString(language === "ru" ? "ru-RU" : "en-GB") : ""}</small><h3><a href={item.url} target="_blank" rel="noreferrer">{item.title} ↗</a></h3>
+        {item.pathway && <div style={{overflowWrap:"anywhere"}}>
+          <small>{item.pathway.project}</small>
+          <p>{language==="ru"
+            ? (item.pathway.funding==="travel"?"Указано возмещение проезда":"Финансирование не подтверждено")
+            : (item.pathway.funding==="travel"?"Travel reimbursement listed":"Funding unconfirmed")}
+            {" → "}<strong>{item.pathway.organisation}</strong>{" → "}
+            {language==="ru"
+              ? {published:"Приём заявок объявлен, наличие мест неизвестно",closed:"Приём закрыт",unknown:"Статус набора неизвестен"}[item.pathway.window]
+              : {published:"Applications advertised, places unconfirmed",closed:"Applications closed",unknown:"Intake unknown"}[item.pathway.window]}
+          </p>
+          {item.pathway.deadline && <small>{language==="ru"?"Срок подачи":"Application deadline"} · <time dateTime={item.pathway.deadline}>{item.pathway.deadline}</time></small>}
+        </div>}
+        <p>{t.lead}</p>
       </article>)}
     </div>}
   </section>;

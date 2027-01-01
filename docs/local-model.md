@@ -1,5 +1,7 @@
 # Real local inference with SocialBridge
 
+For browser-only suggestions and answer comparison, use [browser models](interface.md#semantic-search-and-answer-checks). For chat, choose [bundled CPU setup](#setup), [an existing server](#existing-local-server) or [cloud preview](#contest-preview). Record the selected model and endpoint type with each result. Keep keys out of evidence.
+
 The optional Windows x64 development mode uses [Qwen3 1.7B Q8_0](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF) on the CPU through [llama.cpp b13733](https://github.com/ggml-org/llama.cpp/releases/tag/b13733). Inference has no API billing or provider account. You need disk space, RAM and CPU time. The first download requires internet access. This setup was tested on Windows with Node 22, PowerShell 7 and Chrome.
 
 ## Contest preview
@@ -59,6 +61,8 @@ With access to the four public publication sources, run `npm run test:model:live
 
 ## Evidence
 
+For a targeted check of funding without confirmed intake, run `node scripts/model-check.mjs --scout-project` separately from `npm run test:model`. The project turn checks the exact project, UNKNOWN intake, source date and provider URL. Inspect the returned evidence in the same session. These are bounded prompts. They cannot establish accuracy for arbitrary conversations.
+
 The structured `--scout-project` and `--scout-once` checks request a single Scout search and explicitly exclude other tools. Qwen receives the complete tool list and chooses the action. After one successful linked Scout receipt the local transport omits the tools and tool choice for the answer request. The messages, evidence, streamed model text and runtime stay intact. The checks require one model tool call, one matching successful runtime execution, one receipt and a final answer. Use a fresh private output directory per run.
 
 This narrow mode recognizes explicit English and Russian wording such as “Search Scout once for careers. Use no other tools.” It is a language heuristic. Repeated searches, comparisons and ordinary follow-ups should retain tool access. Avoid combining a one-search instruction with other tasks. An empty successful search is still complete. Failed or unlinked receipts remain with the normal runtime. A new user turn starts with the normal tools. No results are cached.
@@ -87,3 +91,36 @@ The separate [handoff test](peer-handoff.md) adds two local partner sites, an ex
 - The model server runs offline on loopback with its web UI disabled. Its browser origin is limited to the launcher's port. Local processes on the same machine can still reach it. Use a trusted machine. Do not expose or forward the port.
 - The separate publication lookup can contact public indexes using fixed topics. The fictional agent sites still require permission. The two example tests allow no external calls.
 - Ordinary `npm run dev` and production builds retain the normal provider setup. A hosted site cannot assume a visitor has this local server. No weights or executables belong in public or dist.
+
+## Existing local server
+
+Use `npm run dev:local -- --existing-model=MODEL_ID` for a trusted, already running OpenAI-compatible server on 127.0.0.1:18089. It must list the exact ID at /v1/models, accept the local-only bearer marker, permit the local Vite origin on port 5173, and support chat completions with streaming and tools. Startup checks discovery only. It never starts or stops that external process. Without this flag the default launcher still verifies and starts the bundled Qwen installation.
+
+[Connection profiles](../scripts/model-profile.mjs) are shared by development, browser checks and offline evaluation. Changing the local model does not authorize an external endpoint. The separate free cloud path retains its request restrictions. The directory needs no inference. Run `node --test scripts/foundation.test.mjs` for discovery and geography fixtures.
+
+## Second local candidate
+
+Compared the bundled Qwen3 1.7B Q8_0 and [SmolLM2 1.7B Instruct Q4_K_M](https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF/tree/2d4a76a30b4af41ecd395c35725ac11688d4cfe4) with llama.cpp b13733, one example, temperature 0 and seed 42. The SmolLM2 file SHA-256 was decd2598bc2c8ed08c19adc3c8fdd461ee19ed5708679d1c54ef54a5a30d4f33. Weights are separate from the application.
+
+Run the second server offline on 127.0.0.1:18091 with alias SmolLM2-1.7B-Instruct, context 4096 and one slot. Run `node scripts/model-evaluation.mjs --examples --qwen 18091=SmolLM2-1.7B-Instruct`. Both models answered all 14 synthetic prompts. Each returned an evaluation exit code of 1 for incorrect responses.
+
+| Candidate | Queries | Intake | Price | Exact evidence | Complete notices |
+|---|---:|---:|---:|---:|---:|
+| Qwen3 | 9/10 | 4/4 | 1/4 | 1/4 | 0/4 |
+| SmolLM2 | 7/10 | 4/4 | 2/4 | 1/4 | 0/4 |
+
+The deterministic parser matched 10/10 queries. Keep search independent of inference and review claims manually. This small direct benchmark does not test browser tool calling or prove real-world accuracy.
+
+## Stage two model comparison
+
+The Windows [Scout launcher](../tools/scout/local.mjs) accepts 4b and 8b. Set SCOUT_WEIGHTS to the absolute path of [Qwen3 4B Q4_K_M](https://huggingface.co/Qwen/Qwen3-4B-GGUF) or [Qwen3 8B Q4_K_M](https://huggingface.co/bartowski/Qwen_Qwen3-8B-GGUF). Run node tools/scout/local.mjs 4b or node tools/scout/local.mjs 8b respectively. Use node scripts/model-evaluation.mjs --examples --qwen for the baseline.
+
+All three CPU runs used the same 14 synthetic tasks with one example, seed 42, temperature zero and reasoning off. Context limits were 8192 for the baseline and 4096 for both larger candidates.
+
+| Model | Queries | Intake | Price | Evidence | Complete notices | Overall |
+|---|---:|---:|---:|---:|---:|---:|
+| Qwen3 1.7B Q8 | 9/10 | 4/4 | 1/4 | 1/4 | 0/4 | 9/14 |
+| Qwen3 4B Q4 | 9/10 | 4/4 | 2/4 | 3/4 | 2/4 | 11/14 |
+| Qwen3 8B Q4 | 10/10 | 4/4 | 3/4 | 4/4 | 3/4 | 13/14 |
+
+Each evaluation exited 1 because at least one answer was incorrect. The 8B model missed the price in the untrusted notice despite copying the expected evidence. Keep the deterministic parser (10/10), require source review and retain the current chat default.

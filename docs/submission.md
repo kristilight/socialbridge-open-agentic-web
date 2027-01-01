@@ -2,6 +2,8 @@
 
 Working copy for the entrant. Resolve the [checklist](#submission-checklist) before submitting.
 
+For each claim, identify the [candidate revision](deployment.md#check-the-candidate), environment and supporting scene. Remove claims that rely on a different build. Keep [pilot goals](pilot.md) separate from measured outcomes and [scripted checks](runtime-check.md#scripted-browser-checks) separate from model evidence.
+
 ## Project title
 
 **SocialBridge: Real local resources, safer agent handoffs**

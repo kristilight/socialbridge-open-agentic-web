@@ -99,3 +99,35 @@ it("keeps a dated service visible without an exact match when its review falls d
     }
   } finally {vi.useRealTimers()}
 });
+
+describe("exact funding references",()=>{
+  it("keeps the five PMIF activities separate",()=>{
+    const rows=searchScout("pmif-2.01-v-03-16");
+    expect(rows).toHaveLength(5);
+    expect(rows.every(x=>x.intake==="UNKNOWN" && x.match!=="exact")).toBe(true);
+    expect(rows.filter(x=>x.evidence.some(e=>e.kind==="award"))).toHaveLength(1);
+    expect(searchScout("PMIF-2.01-V-03-16","act")).toEqual([]);
+    expect(searchScout("PMIF-2.01-V-03-16 free job")).toEqual([]);
+    expect(searchScout("PMIF-2.01-V-03-160")).toEqual([]);
+    expect(searchScout("11-586-K-0006 11-585-K-0008")).toEqual([]);
+    expect(scoutAction({query:"07-007-P-0001"}).results.map(x=>x.id)).toEqual(["kopa-family-support"]);
+  });
+  it("does not propagate an award or link conflicting evidence",async()=>{
+    const {projectRoutes,fundingReference}=await import("./trail.mjs");
+    const a=scoutSignals.find(s=>s.id==="vilnius-job-training-tender")!;
+    expect(projectRoutes(a,scoutSignals)).toHaveLength(4);
+    expect(fundingReference({...a,projectId:"11-585-K-0008"})).toBeNull();
+    expect(projectRoutes(a,[{...a,id:"other",evidence:a.evidence.map(e=>({...e,url:"https://example.org/"}))}])).toEqual([]);
+  });
+});
+
+it("resolves official procurement keys without conflating notices with awards",()=>{
+  const results=scoutAction({query:"noticeId=9861533 PMIF-2.01-V-03-16"}).results;
+  expect(results.map(x=>x.id)).toEqual(["vilnius-job-training-tender"]);
+  expect(results[0].intake).toBe("UNKNOWN");
+  expect(searchScout("documentId=9969473").map(x=>x.id)).toEqual(["vilnius-literacy-training-tender"]);
+  expect(searchScout("resourceId=7691421").map(x=>x.id)).toEqual(["vilnius-lithuanian-january-2027"]);
+  expect(searchScout("noticeId=7691421")).toEqual([]);
+  expect(searchScout("noticeId=9861533 07-007-P-0001")).toEqual([]);
+  expect(searchScout("noticeId=9861533 free job")).toEqual([]);
+});
