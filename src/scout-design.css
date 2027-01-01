@@ -1,0 +1,204 @@
+.scout-panel {
+  --scout-muted: #50655f;
+  container: scout / inline-size;
+  color: var(--ink, #123e38);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.scout-panel .scout-header {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  gap: 12px;
+}
+.scout-masthead, .scout-summary, .scout-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.scout-masthead, .scout-card-actions { justify-content: space-between }
+.scout-panel .scout-masthead h1 {
+  font: normal clamp(30px, 5cqi, 50px)/1.08 Georgia, serif;
+  letter-spacing: -.025em;
+}
+.scout-panel :is(.scout-masthead span, .scout-summary small, .scout-meta) {
+  color: var(--scout-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.scout-panel .scout-header label { margin-top: 6px }
+.scout-panel #scout-query {
+  font: inherit;
+  color: inherit;
+  min-height: 48px;
+  background: var(--surface, #fff);
+  border-radius: 10px;
+}
+.scout-panel #scout-query::placeholder { color: var(--scout-muted) }
+.scout-panel .scout-header .filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.scout-panel .scout-header .filter-tabs button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #d7e1da);
+  background: var(--surface, #fff);
+  color: inherit;
+  font-size: 14px;
+}
+.scout-panel .scout-header .filter-tabs button:hover { border-color: var(--primary, #126553) }
+.scout-panel .scout-header .filter-tabs .selected,
+.scout-panel .scout-card-actions button[aria-pressed=true] {
+  background: var(--ink, #123e38);
+  color: white;
+}
+.scout-panel .scout-header .filter-tabs span { margin-inline-start: 4px }
+.scout-panel .scout-summary { min-height: 40px }
+.scout-panel .scout-summary p { font-weight: bold; color: inherit }
+.scout-panel .scout-summary button {
+  padding: 6px 0;
+  min-height: 40px;
+  background: transparent;
+  color: var(--primary, #126553);
+  margin-inline-start: auto;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.scout-panel .scout-group {
+  padding-top: 20px;
+  border-top: 1px solid var(--line, #d7e1da);
+  gap: 10px 24px;
+  align-items: start;
+}
+.scout-panel .scout-group h3 {
+  font: normal 28px/1.1 Georgia, serif;
+  color: inherit;
+}
+.scout-panel .scout-intro p { margin: 8px 0 6px }
+.scout-panel .scout-card {
+  padding: clamp(14px, 2cqi, 24px);
+  border-radius: 12px;
+  border: 1px solid var(--line, #d7e1da);
+  gap: 12px;
+  color: inherit;
+  background: var(--surface, #fff);
+}
+.scout-panel .scout-card h4 { font-size: clamp(18px, 2.4cqi, 22px); margin: 0 }
+.scout-panel .scout-card p { color: #344f48 }
+.scout-panel .scout-next {
+  padding: 0 0 0 14px;
+  border-left: 3px solid var(--accent, #e97645);
+  border-radius: 0;
+  background: transparent;
+}
+.scout-panel .scout-next strong { color: var(--ink, #123e38) }
+.scout-panel .scout-card-actions {
+  border-top: 1px solid var(--line, #d7e1da);
+  padding-top: 10px;
+  align-items: flex-start;
+}
+.scout-panel .scout-card-actions > button {
+  max-width: 100%;
+  white-space: normal;
+  min-height: 44px;
+}
+.scout-panel .scout-evidence {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.scout-panel .scout-evidence[open] { width: 100% }
+.scout-panel .scout-evidence summary {
+  min-height: 44px;
+  line-height: 1.5;
+  color: var(--primary, #126553);
+}
+.scout-panel .scout-evidence ol {
+  margin: 12px 0;
+  padding-left: 0;
+  list-style: none;
+  gap: 0;
+  counter-reset: source;
+}
+.scout-panel .scout-evidence li {
+  --marker: 26px;
+  counter-increment: source;
+  padding-left: calc(var(--marker) + 12px);
+  position: relative;
+}
+.scout-panel .scout-evidence li:not(:last-child) { padding-bottom: 20px }
+.scout-panel .scout-evidence li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  width: 2px;
+  inset-block: var(--marker) 0;
+  background: #bbd2c8;
+}
+.scout-panel .scout-evidence li::before {
+  content: counter(source);
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--marker);
+  height: var(--marker);
+  border-radius: 50%;
+  font-size: 14px;
+  color: white;
+  background: var(--primary, #126553);
+}
+.scout-panel .scout-evidence a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 26px;
+  gap: 4px 12px;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--primary, #126553);
+  text-underline-offset: 3px;
+}
+.scout-panel .scout-evidence a span:last-child { font-size: 14px; font-weight: normal }
+.scout-panel .scout-evidence li p { margin-top: 6px }
+.scout-panel :is(a, summary):hover { text-decoration-thickness: 2px; text-decoration-line: underline }
+@container scout (min-width: 880px) {
+  .scout-panel .scout-group { grid-template-columns: minmax(200px, 24%) minmax(0, 1fr) }
+  .scout-panel .scout-card { grid-column: 2 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scout-panel .scout-evidence[open] ol { animation: scout-expand 170ms ease-out }
+  .scout-panel .scout-card-actions button { transition: background-color 140ms, color 140ms }
+}
+@keyframes scout-expand {
+  from { opacity: .3; transform: translateY(-4px) }
+  to { opacity: 1; transform: translateY(0) }
+}
+
+.scout-panel .scout-summary button { border:0; border-radius:6px }
+.scout-panel .scout-header {
+  background:#e7f1e9;
+  border-radius:18px;
+  padding:clamp(14px,2.4cqi,32px);
+  gap:8px;
+}
+.scout-panel .scout-masthead h1 { margin:0 }
+.scout-panel .scout-header p { margin:0; line-height:1.45 }
+.scout-panel .scout-summary { gap:4px 12px; font-size:14px }
+.scout-panel .scout-header .filter-tabs button { border-radius:20px; padding:6px 12px }
+.scout-panel .scout-trail { display:flex; align-items:center; flex-wrap:wrap; gap:5px 10px; font-size:14px; font-weight:600; color:var(--primary) }
+.scout-trail span+span::before { content:"→"; margin-right:10px }
+@container scout (max-width:540px) {
+  .scout-panel .scout-header { margin-bottom:12px }
+  .scout-panel .scout-header .filter-tabs button { padding:5px 9px }
+  .scout-panel .scout-summary button { margin:0; min-height:32px; padding:2px 0 }
+  .scout-panel .scout-group { padding-top:12px }
+}

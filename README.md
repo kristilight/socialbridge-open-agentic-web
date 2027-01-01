@@ -4,22 +4,29 @@
 
 SocialBridge searches a source-linked directory researched from official public pages. Each card shows the publisher, the date we checked its page, published eligibility information, and a direct link. It does not claim that a place is currently available or decide whether someone qualifies. Current intake and eligibility must be confirmed with the provider.
 
-The catalog includes free British Council materials and USA Learns English courses, a Vilnius library English conversation club (ask about its next date and price), municipal social-benefit guidance, Lithuanian Red Cross integration services and volunteering, and Vilnius-funded Lithuanian courses (check the current intake call). The source list and research date are in [`data/verified-opportunities.json`](data/verified-opportunities.json).
+| Where to look | What you get |
+|---|---|
+| [Directory](data/verified-opportunities.json) | Dated provider terms and links, searchable locally in English and Russian. |
+| [Scout](docs/scout.md) | Funding and procurement trails, including leads with no confirmed intake. Some services also appear in the directory. |
+| [Publication search](api/search.js) | A fixed topic sent to official indexes and a library feed. During outages you can still use the local data. |
+| [OpenHandoff](packages/openhandoff/README.md) | Fictional providers, simulated requests and recovery after a lost response. No real applications are submitted. |
 
-> **What is real and what is simulated:** the listed public resources and source pages are real. The three Open Agentic Web peer sites, their machine-readable catalogs, and all OpenHandoff booking records are fictional test systems. SocialBridge does not contact these providers or submit real applications/bookings. The source search is a local, curated index—not live web crawling—and availability can change after the displayed research date.
+**New to the codebase?** Start with the [agent and contributor map](docs/README.md) for product decisions, source ownership, failure cases and [task handoffs](docs/plans/README.md).
 
 ## Run locally
 
-Requirements: Node.js 22 or newer and npm. No model key or paid service is required for catalog search and the deterministic handoff demo.
+Requirements: Node.js 22.12 or newer and npm (verified with Node.js 22.16.0 and npm 10.9.2). No model key or paid service is required for catalog search and the deterministic handoff demo.
 
 ```bash
 npm ci
 npm run dev
 ```
 
+Use a separate working copy if you have custom peer settings. The development and build scripts regenerate peer configuration. See [test setup](docs/testing.md) before running checks.
+
 Open `http://127.0.0.1:5173`. The command also serves three isolated fictional peer-agent sites at ports 4174–4176. The catalog search is available immediately and sends no personal data. Use **Test demo agent sites** to separately exercise consent-based, read-only Open Agentic Web discovery. Use **Run simulated handoff** for OpenHandoff scenarios; these actions never contact a listed real organization.
 
-To try a live language-model turn, expand **Open Agentic Web runtime** and configure your own provider and key in its settings. The selected model provider receives the text you send. Peer requests have their own consent prompts. Do not enter real personal data in the simulated peer chat.
+To try a live language-model turn, expand **Open Agentic Web runtime** and configure your own provider and key in its settings. The selected model provider receives the text you send. Peer requests require consent. Remembered approvals can skip later prompts. Do not enter real personal data in the simulated peer chat.
 
 ## Reliability scenarios
 
@@ -34,37 +41,25 @@ Choose a path under **Demo scenario**, then open **Run simulated handoff**:
 
 These are deterministic test fixtures, not production reliability statistics. A real integration may recover only when the provider supports trustworthy status lookup, receipts, or idempotency.
 
-## Commands
+## Documentation
 
-```bash
-npm run test              # Vitest handoff, peer-boundary, and source-search tests
-npm run test:node         # Node integration tests across three local peer origins
-npm run build             # TypeScript check and Vite production build
-npm run conformance       # Organizer checker, including scripted browser checks
-npm run conformance:files # Public artifact checks only
-```
-
-## Project map
-
-- `src/` — React/TypeScript experience, bilingual UI, source search and peer boundary.
-- `data/verified-opportunities.json` — curated official-source directory with research date and uncertainty notes.
-- `public/agent-manifest.json` and `public/*.network.json` — published SocialBridge agent networks.
-- `public/runtime/` — organizer browser runtime and license.
-- `sites/` — three independent fictional agent sites, clearly labeled as simulations.
-- `packages/openhandoff/` — standalone reliability state machine, TypeScript declarations, and tests.
-- `docs/` — architecture, competition research, testing, submission draft, and deployment guide.
-
-## Architecture, safety and deployment
-
-See [Architecture](docs/architecture.md), [Competition research](docs/competition-research.md), [Testing](docs/testing.md), [Submission draft and video script](docs/submission.md), and [Deployment](docs/deployment.md).
-
-The OpenHandoff package records confirmation, idempotency keys, provider evidence and recovery steps in IndexedDB (with browser-storage fallback). Unknown outcomes cannot be retried until the provider confirms an exact receipt or exact absence. The simulator demonstrates these states without contacting real providers; it cannot guarantee recovery where an external provider lacks verification or idempotency support.
+| Task | Guide |
+|---|---|
+| Understand the app | [Architecture and data boundaries](docs/architecture.md) · [Interface](docs/interface.md) |
+| Maintain sources | [Scout and review queue](docs/scout.md#source-review-pilot) |
+| Test a change | [Commands and manual checks](docs/testing.md) · [Scripted runtime](docs/runtime-check.md) |
+| Use optional local AI | [Windows CPU setup](docs/local-model.md) · [Search regressions](docs/qwen-search.md) · [Partner handoff](docs/peer-handoff.md) |
+| Run a usability study | [EN/RU pilot](docs/pilot.md) |
+| Prepare a release | [Deployment and demo URLs](docs/deployment.md) · [Challenge requirements](docs/competition-research.md) |
+| Prepare a presentation | [Family walkthrough](docs/rehearsal.md) · [Submission draft](docs/submission.md) |
+| Review earlier work | [Source reviews](docs/history/scout.md) · [Market snapshot](docs/market.md) · [Earlier replay](docs/history/replay.md) · [Alternative storyboard](docs/history/storyboard.md) |
 
 ## Public demo
 
-- App: <https://socialbridge-open-agentic-web.vercel.app/>
-- Simulated education peer: <https://socialbridge-open-agentic-web-langu.vercel.app/>
-- Simulated community peer: <https://socialbridge-open-agentic-web-commu.vercel.app/>
-- Simulated alternate peer: <https://socialbridge-open-agentic-web-alter.vercel.app/>
+[Open SocialBridge](https://socialbridge-open-agentic-web.vercel.app/). Verify the [hosted revision](docs/deployment.md) before attributing local features to it. Local Qwen and the two local partner write endpoints require the development setup.
 
-The app and peers are static free-tier deployments. The real-resource directory is read-only. No API keys, personal data or paid services are required.
+### A quick check for judges
+
+Search for **Free in-person English practice in Vilnius**. Review the price caveat on the library club and compare it with online alternatives. Save a link, switch languages and revisit **My plan**. Search uses deterministic language rules and evidence fields. A match concerns published details only. Eligibility, intake and unknown conditions are shown separately. Use Radar in My plan to compare local snapshots manually. Choose **Search publications** to retrieve current official publication leads. Age and language preferences are reminders, with no automated eligibility decision.
+
+Use a fresh Chrome profile for the simulated handoff. Choose **Provider accepted · response lost**, select **Run simulated handoff**, confirm once and reload. Check the provider record and verify the receipt and single attempt. Compare this with the no-verifier scenario. See [the standalone module](packages/openhandoff/README.md) and [runtime checks](docs/runtime-check.md).

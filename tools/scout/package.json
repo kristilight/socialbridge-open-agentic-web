@@ -1,0 +1,16 @@
+{
+  "name": "socialbridge-scout-review",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "test": "node --test review.test.mjs",
+    "scan": "node review.mjs scan",
+    "list": "node review.mjs list"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@electric-sql/pglite-pgvector": "0.2.0",
+    "pdfjs-dist": "6.5.438"
+  }
+}

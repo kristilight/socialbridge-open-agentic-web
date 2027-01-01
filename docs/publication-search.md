@@ -1,0 +1,28 @@
+# Publication search contract
+
+A visitor chooses a topic in [LiveSearchPanel](../src/LiveSearchPanel.tsx). Editing a directory query changes the suggested topic locally. Only an explicit publication lookup or a runtime action starts the request. The [client](../src/lib/live-search.ts) and [server](../api/search.js) each define the topic set.
+
+## Request and response
+
+On HTTP failure the action reports an unavailable search. Whether publications exist and whether enrollment is open both remain unknown. The live model regression checks that an outage does not become an empty search result.
+
+`GET /api/search?topic=english` is a real external lookup on a cache miss. Supported values are `english`, `learning`, `support`, `volunteering`, `russian`, `career` and `family`. Send exactly one topic and no body. The browser omits credentials and rejects redirects. The function maps that topic to preset search strings by provider. No free-text query, chat, user profile or model key goes to the indexes.
+
+| Observation | Meaning and handling |
+| --- | --- |
+| 405, `method_not_allowed` | Use GET. |
+| 400, `invalid_topic` | Check topic spelling, duplicate or extra parameters, body headers and route. The Vite middleware passes other paths to Vite. |
+| 200 | Inspect `liveWebSearch: true`, `simulated: false`, `topic`, `searchedAt`, `sources` and `results`. A successful API response can contain only unavailable sources. |
+| HTTP failure, invalid response or transport error | Show the error and keep the local directory usable. [Vite](../vite.config.ts) maps an unhandled search exception to 503. A static dist alone supplies no Node handler. |
+
+Each source reports its name, `ok` or `unavailable`, and count. Zero matches from available sources, a partial outage and total unavailability are separate UI states. Results carry title, URL, source, status `lead` and optional publication date or source language. `searchedAt` describes retrieval. Neither timestamp determines intake or the event date. A language edition can duplicate another result.
+
+## Server constraints
+
+The handler queries Vilnius, Kursuok and Lithuanian Red Cross WordPress indexes concurrently. English and learning also include the National Library RSS feed. Each fetch has a 6.5 second timeout and a 128 KiB body limit. Redirects, invalid media and unreadable responses fail per source. Normalization checks the source origin, removes fragments, filters titles and returns at most four distinct URLs per source. Treat every title as untrusted text.
+
+Pending calls for a topic share a promise in one process. Completed results, including outages, can be reused for 60 seconds despite HTTP `no-store`. Another process may observe different data. Cancelling the browser request prevents its stale response from updating the panel. It cannot guarantee cancellation of upstream work.
+
+## Change checklist
+
+Update the server topic mapping and provider order together, the client topic list, inference rules and origin set, EN/RU panel labels and the [action contract](runtime-check.md#action-contracts). Check [server fixtures](../scripts/search-api.test.mjs) and [client validation](../src/lib/live-search.vitest.test.ts) before any live probe. Include an unexpected origin, a duplicate topic and an unavailable source. A new lead enters the curated data only through [manual review](scout.md#maintenance).

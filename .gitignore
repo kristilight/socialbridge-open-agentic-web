@@ -5,3 +5,25 @@ dist/
 .env.local
 coverage/
 *.tsbuildinfo
+
+# Private local Codex configuration and reports
+/AGENTS*.md
+/MASTER_PROMPT*.md
+/docs/competition-plan*.md
+/competition-plan*.md
+/.agents/
+/SocialBridge-Codex*.zip
+/SocialBridge-audit*.md
+/SocialBridge-review*.md
+/TASKS.md
+/PROGRESS.md
+/DECISIONS.md
+/BUGS.md
+/TEST_REPORT.md
+/HACKATHON_SCORE.md
+/.work-reliability/
+.env.*
+!.env.example
+!.env.*.example
+!.env.template
+!.env.*.template

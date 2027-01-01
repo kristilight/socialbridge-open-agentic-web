@@ -1,0 +1,602 @@
+[
+  {
+    "id": "en1",
+    "language": "en",
+    "query": "British Council materials for self study in English",
+    "target": "british-council-free-english"
+  },
+  {
+    "id": "ru1",
+    "language": "ru",
+    "query": "Материалы British Council для самостоятельного английского",
+    "target": "british-council-free-english"
+  },
+  {
+    "id": "en2",
+    "language": "en",
+    "query": "USA Learns classes for an adult beginner",
+    "target": "usa-learns-free-english-courses"
+  },
+  {
+    "id": "ru2",
+    "language": "ru",
+    "query": "Уроки USA Learns для взрослого новичка",
+    "target": "usa-learns-free-english-courses"
+  },
+  {
+    "id": "en3",
+    "language": "en",
+    "query": "Is there an English chat group at a library?",
+    "target": "adomas-mickevicius-english-club"
+  },
+  {
+    "id": "ru3",
+    "language": "ru",
+    "query": "Где поболтать по-английски в библиотеке?",
+    "target": "adomas-mickevicius-english-club"
+  },
+  {
+    "id": "en4",
+    "language": "en",
+    "query": "Municipal advice about social payments",
+    "target": "vilnius-social-welfare-guidance"
+  },
+  {
+    "id": "ru4",
+    "language": "ru",
+    "query": "Разъяснения мэрии по социальным выплатам",
+    "target": "vilnius-social-welfare-guidance"
+  },
+  {
+    "id": "en5",
+    "language": "en",
+    "query": "Red Cross social consultations on integration",
+    "target": "lithuanian-red-cross-integration"
+  },
+  {
+    "id": "ru5",
+    "language": "ru",
+    "query": "Консультации Красного Креста по интеграции",
+    "target": "lithuanian-red-cross-integration"
+  },
+  {
+    "id": "en6",
+    "language": "en",
+    "query": "Help newcomers as a Red Cross volunteer",
+    "target": "lithuanian-red-cross-volunteer"
+  },
+  {
+    "id": "ru6",
+    "language": "ru",
+    "query": "Хочу стать волонтёром Красного Креста для помощи приезжим",
+    "target": "lithuanian-red-cross-volunteer"
+  },
+  {
+    "id": "en7",
+    "language": "en",
+    "query": "City Lithuanian lessons without tuition fees",
+    "target": "vilnius-free-lithuanian-courses"
+  },
+  {
+    "id": "ru7",
+    "language": "ru",
+    "query": "Бесплатные уроки литовского от города",
+    "target": "vilnius-free-lithuanian-courses"
+  },
+  {
+    "id": "en8",
+    "language": "en",
+    "query": "Remote career guidance at Kursuok",
+    "target": "kursuok-career-compass"
+  },
+  {
+    "id": "ru8",
+    "language": "ru",
+    "query": "Профориентация дистанционно через Kursuok",
+    "target": "kursuok-career-compass"
+  },
+  {
+    "id": "en9",
+    "language": "en",
+    "query": "KOPA services for parents and families",
+    "target": "vilnius-kopa-family-support"
+  },
+  {
+    "id": "ru9",
+    "language": "ru",
+    "query": "Услуги KOPA для родителей и семей",
+    "target": "vilnius-kopa-family-support"
+  },
+  {
+    "id": "en10",
+    "language": "en",
+    "query": "MiCenter advice for a newly arrived migrant",
+    "target": "iom-micenter-integration"
+  },
+  {
+    "id": "ru10",
+    "language": "ru",
+    "query": "Консультация MiCenter для недавно прибывшего мигранта",
+    "target": "iom-micenter-integration"
+  },
+  {
+    "id": "en11",
+    "language": "en",
+    "query": "Help polishing my CV at International House Vilnius",
+    "target": "ihv-career"
+  },
+  {
+    "id": "ru11",
+    "language": "ru",
+    "query": "Помогите улучшить резюме в International House Vilnius",
+    "target": "ihv-career"
+  },
+  {
+    "id": "en12",
+    "language": "en",
+    "query": "Can I talk to a psychologist at MiCenter?",
+    "target": "micenter-psychology"
+  },
+  {
+    "id": "ru12",
+    "language": "ru",
+    "query": "Есть ли психолог в MiCenter для приезжих?",
+    "target": "micenter-psychology"
+  },
+  {
+    "id": "en13",
+    "language": "en",
+    "query": "Competitive adult training grants via Kursuok",
+    "target": "kursuok-imp"
+  },
+  {
+    "id": "ru13",
+    "language": "ru",
+    "query": "Конкурсное финансирование курсов для взрослых Kursuok",
+    "target": "kursuok-imp"
+  },
+  {
+    "id": "en14",
+    "language": "en",
+    "query": "Employer linked vocational retraining",
+    "target": "kursuok-uzt"
+  },
+  {
+    "id": "ru14",
+    "language": "ru",
+    "query": "Профессиональная переподготовка с работодателем",
+    "target": "kursuok-uzt"
+  },
+  {
+    "id": "en15",
+    "language": "en",
+    "query": "StartLT Lithuanian lessons at B2 level",
+    "target": "startlt-courses"
+  },
+  {
+    "id": "ru15",
+    "language": "ru",
+    "query": "Занятия литовским уровня B2 в StartLT",
+    "target": "startlt-courses"
+  },
+  {
+    "id": "en16",
+    "language": "en",
+    "query": "Caritas advice on renting a flat",
+    "target": "caritas-integration"
+  },
+  {
+    "id": "ru16",
+    "language": "ru",
+    "query": "Поможет ли Каритас снять квартиру?",
+    "target": "caritas-integration"
+  },
+  {
+    "id": "en17",
+    "language": "en",
+    "query": "Make a Europass resume from my skills",
+    "target": "europass-profile"
+  },
+  {
+    "id": "ru17",
+    "language": "ru",
+    "query": "Создать резюме по навыкам в Europass",
+    "target": "europass-profile"
+  },
+  {
+    "id": "en18",
+    "language": "en",
+    "query": "First legal consultation from the city",
+    "target": "vilnius-primary-legal-aid"
+  },
+  {
+    "id": "ru18",
+    "language": "ru",
+    "query": "Первая консультация юриста в муниципалитете",
+    "target": "vilnius-primary-legal-aid"
+  },
+  {
+    "id": "en19",
+    "language": "en",
+    "query": "Practise spoken Lithuanian in a conversation group",
+    "target": "ivaigo-lithuanian-club"
+  },
+  {
+    "id": "ru19",
+    "language": "ru",
+    "query": "Практика разговорного литовского в группе",
+    "target": "ivaigo-lithuanian-club"
+  },
+  {
+    "id": "en20",
+    "language": "en",
+    "query": "Take shelter dogs out for a stroll",
+    "target": "lese-walks"
+  },
+  {
+    "id": "ru20",
+    "language": "ru",
+    "query": "Гулять с собаками из приюта по выходным",
+    "target": "lese-walks"
+  },
+  {
+    "id": "en21",
+    "language": "en",
+    "query": "Care for shelter kittens as a volunteer",
+    "target": "tautmile-care"
+  },
+  {
+    "id": "ru21",
+    "language": "ru",
+    "query": "Хочу ухаживать за котятами в приюте",
+    "target": "tautmile-care"
+  },
+  {
+    "id": "en22",
+    "language": "en",
+    "query": "OpenLearn Everyday English part 1",
+    "target": "openlearn-english-1"
+  },
+  {
+    "id": "ru22",
+    "language": "ru",
+    "query": "Первая часть Everyday English на OpenLearn",
+    "target": "openlearn-english-1"
+  },
+  {
+    "id": "en23",
+    "language": "en",
+    "query": "Everyday English 2 on OpenLearn please",
+    "target": "openlearn-english-2"
+  },
+  {
+    "id": "ru23",
+    "language": "ru",
+    "query": "Ищу Everyday English 2 от OpenLearn",
+    "target": "openlearn-english-2"
+  },
+  {
+    "id": "en24",
+    "language": "en",
+    "query": "How to manage household finances on OpenLearn",
+    "target": "openlearn-money"
+  },
+  {
+    "id": "ru24",
+    "language": "ru",
+    "query": "Семейные финансы на OpenLearn",
+    "target": "openlearn-money"
+  },
+  {
+    "id": "en25",
+    "language": "en",
+    "query": "OpenLearn course on staying safe online",
+    "target": "openlearn-digital-safety"
+  },
+  {
+    "id": "ru25",
+    "language": "ru",
+    "query": "Курс OpenLearn о безопасности в интернете",
+    "target": "openlearn-digital-safety"
+  },
+  {
+    "id": "en26",
+    "language": "en",
+    "query": "European Solidarity Corps team placement",
+    "target": "esc-volunteering"
+  },
+  {
+    "id": "ru26",
+    "language": "ru",
+    "query": "Командное волонтёрство в Европейском корпусе солидарности",
+    "target": "esc-volunteering"
+  },
+  {
+    "id": "en27",
+    "language": "en",
+    "query": "University semester abroad through Erasmus",
+    "target": "erasmus-study"
+  },
+  {
+    "id": "ru27",
+    "language": "ru",
+    "query": "Семестр за рубежом по обмену Erasmus",
+    "target": "erasmus-study"
+  },
+  {
+    "id": "en28",
+    "language": "en",
+    "query": "Erasmus work placement in another country",
+    "target": "erasmus-traineeship"
+  },
+  {
+    "id": "ru28",
+    "language": "ru",
+    "query": "Практика за границей через Эразмус",
+    "target": "erasmus-traineeship"
+  },
+  {
+    "id": "en29",
+    "language": "en",
+    "query": "Joint master's degree under Erasmus Mundus",
+    "target": "erasmus-mundus"
+  },
+  {
+    "id": "ru29",
+    "language": "ru",
+    "query": "Совместная магистратура Эразмус Мундус",
+    "target": "erasmus-mundus"
+  },
+  {
+    "id": "en30",
+    "language": "en",
+    "query": "DiscoverEU train ticket for spring 2027",
+    "target": "discovereu-spring-2027"
+  },
+  {
+    "id": "ru30",
+    "language": "ru",
+    "query": "Билет на поезд DiscoverEU весной 2027",
+    "target": "discovereu-spring-2027"
+  },
+  {
+    "id": "en31",
+    "language": "en",
+    "query": "Municipal leagl advice for a tenant",
+    "target": "vilnius-primary-legal-aid"
+  },
+  {
+    "id": "ru31",
+    "language": "ru",
+    "query": "Нужна юрдическая консультация для арендатора",
+    "target": "vilnius-primary-legal-aid"
+  },
+  {
+    "id": "en32",
+    "language": "en",
+    "query": "Psycholgical support for a migrant",
+    "target": "micenter-psychology"
+  },
+  {
+    "id": "ru32",
+    "language": "ru",
+    "query": "Психолгическая помощь мигранту дистанционно",
+    "target": "micenter-psychology"
+  },
+  {
+    "id": "en33",
+    "language": "en",
+    "query": "Europas CV creation online",
+    "target": "europass-profile"
+  },
+  {
+    "id": "ru33",
+    "language": "ru",
+    "query": "Составить резюме в Europas онлайн",
+    "target": "europass-profile"
+  },
+  {
+    "id": "en34",
+    "language": "en",
+    "query": "Volunteering to walk shelter dgos",
+    "target": "lese-walks"
+  },
+  {
+    "id": "ru34",
+    "language": "ru",
+    "query": "Выгул соабк из приюта",
+    "target": "lese-walks"
+  },
+  {
+    "id": "en35",
+    "language": "en",
+    "query": "Free Lithunian courses in Vilnius city",
+    "target": "vilnius-free-lithuanian-courses"
+  },
+  {
+    "id": "ru35",
+    "language": "ru",
+    "query": "Вильнюс бесплатные курсы литоского языка",
+    "target": "vilnius-free-lithuanian-courses"
+  },
+  {
+    "id": "en36",
+    "language": "en",
+    "query": "Englsh conversation club at the library",
+    "target": "adomas-mickevicius-english-club"
+  },
+  {
+    "id": "ru36",
+    "language": "ru",
+    "query": "Клуб англиского языка при библиотеке",
+    "target": "adomas-mickevicius-english-club"
+  },
+  {
+    "id": "en37",
+    "language": "en",
+    "query": "Course in personal budgting",
+    "target": "openlearn-money"
+  },
+  {
+    "id": "ru37",
+    "language": "ru",
+    "query": "Курс ведения личного бюждета",
+    "target": "openlearn-money"
+  },
+  {
+    "id": "en38",
+    "language": "en",
+    "query": "Traineesihp abroad for a university student",
+    "target": "erasmus-traineeship"
+  },
+  {
+    "id": "ru38",
+    "language": "ru",
+    "query": "Стажирвка за рубежом для студента",
+    "target": "erasmus-traineeship"
+  },
+  {
+    "id": "en39",
+    "language": "en",
+    "query": "KOPA famliy support free of charge",
+    "target": "vilnius-kopa-family-support"
+  },
+  {
+    "id": "ru39",
+    "language": "ru",
+    "query": "Бесплатная поддеркжа семей KOPA",
+    "target": "vilnius-kopa-family-support"
+  },
+  {
+    "id": "en40",
+    "language": "en",
+    "query": "Learn about internet saftey online",
+    "target": "openlearn-digital-safety"
+  },
+  {
+    "id": "ru40",
+    "language": "ru",
+    "query": "Изучить безопаснсоть в интернете",
+    "target": "openlearn-digital-safety"
+  },
+  {
+    "id": "en41",
+    "language": "en",
+    "query": "I need CV feedback, not a CV builder",
+    "target": "ihv-career"
+  },
+  {
+    "id": "ru41",
+    "language": "ru",
+    "query": "Нужна консультация по резюме, а не конструктор",
+    "target": "ihv-career"
+  },
+  {
+    "id": "en42",
+    "language": "en",
+    "query": "Lithuanian speaking club, no formal courses",
+    "target": "ivaigo-lithuanian-club"
+  },
+  {
+    "id": "ru42",
+    "language": "ru",
+    "query": "Клуб литовского языка без формальных курсов",
+    "target": "ivaigo-lithuanian-club"
+  },
+  {
+    "id": "en43",
+    "language": "en",
+    "query": "Feed cats in a shelter, no dog walking",
+    "target": "tautmile-care"
+  },
+  {
+    "id": "ru43",
+    "language": "ru",
+    "query": "Кормить кошек в приюте без выгула собак",
+    "target": "tautmile-care"
+  },
+  {
+    "id": "en44",
+    "language": "en",
+    "query": "Online career counselling for free after work",
+    "target": "kursuok-career-compass"
+  },
+  {
+    "id": "ru44",
+    "language": "ru",
+    "query": "Бесплатная профориентация онлайн после работы",
+    "target": "kursuok-career-compass"
+  },
+  {
+    "id": "en45",
+    "language": "en",
+    "query": "StartLT Lithuanian at A1, price unknown is OK",
+    "target": "startlt-courses"
+  },
+  {
+    "id": "ru45",
+    "language": "ru",
+    "query": "Литовский A1 StartLT, цена не важна",
+    "target": "startlt-courses"
+  },
+  {
+    "id": "en46",
+    "language": "en",
+    "query": "Buy a second hand telescope near my home",
+    "target": null
+  },
+  {
+    "id": "ru46",
+    "language": "ru",
+    "query": "Купить подержанный телескоп рядом с домом",
+    "target": null
+  },
+  {
+    "id": "en47",
+    "language": "en",
+    "query": "Recipe for vegan raspberry cake",
+    "target": null
+  },
+  {
+    "id": "ru47",
+    "language": "ru",
+    "query": "Рецепт веганского малинового торта",
+    "target": null
+  },
+  {
+    "id": "en48",
+    "language": "en",
+    "query": "Fix a leaking kitchen tap tomorrow",
+    "target": null
+  },
+  {
+    "id": "ru48",
+    "language": "ru",
+    "query": "Починить кран на кухне завтра",
+    "target": null
+  },
+  {
+    "id": "en49",
+    "language": "en",
+    "query": "Book two cinema tickets for Saturday",
+    "target": null
+  },
+  {
+    "id": "ru49",
+    "language": "ru",
+    "query": "Два билета в кино на субботу",
+    "target": null
+  },
+  {
+    "id": "en50",
+    "language": "en",
+    "query": "Where can I rent a mountain bike?",
+    "target": null
+  },
+  {
+    "id": "ru50",
+    "language": "ru",
+    "query": "Где арендовать горный велосипед?",
+    "target": null
+  }
+]

@@ -1,0 +1,780 @@
+[
+  {
+    "id": "EN1",
+    "group": "typo",
+    "query": "Free Engilsh courses for adults",
+    "targets": {
+      "usa-learns-free-english-courses": "exact"
+    }
+  },
+  {
+    "id": "RU1",
+    "group": "typo",
+    "query": "Бесплатный курс ангийского для взрослых",
+    "targets": {
+      "usa-learns-free-english-courses": "exact"
+    }
+  },
+  {
+    "id": "EN2",
+    "group": "typo",
+    "query": "Vilnius Lithunian courses for foreigners",
+    "targets": {
+      "vilnius-free-lithuanian-courses": "exact"
+    }
+  },
+  {
+    "id": "RU2",
+    "group": "typo",
+    "query": "Бесплатные курсы лтовского для иностранцев",
+    "targets": {
+      "vilnius-free-lithuanian-courses": "exact"
+    }
+  },
+  {
+    "id": "EN3",
+    "group": "typo",
+    "query": "Red Cross voluntering Vilnius",
+    "targets": {
+      "lithuanian-red-cross-volunteer": "exact"
+    }
+  },
+  {
+    "id": "RU3",
+    "group": "typo",
+    "query": "Волонтрство Красного Креста в Вильнюсе",
+    "targets": {
+      "lithuanian-red-cross-volunteer": "exact"
+    }
+  },
+  {
+    "id": "EN4",
+    "group": "typo",
+    "query": "Free psychlogy support for migrants",
+    "targets": {
+      "micenter-psychology": "exact"
+    }
+  },
+  {
+    "id": "RU4",
+    "group": "typo",
+    "query": "Бесплатная псиологическая помощь мигрантам",
+    "targets": {
+      "micenter-psychology": "exact"
+    }
+  },
+  {
+    "id": "EN5",
+    "group": "typo",
+    "query": "Free famliy support Vilnius",
+    "targets": {
+      "vilnius-kopa-family-support": "exact"
+    }
+  },
+  {
+    "id": "RU5",
+    "group": "typo",
+    "query": "Беспалтная поддержка семьи в Вильнюсе",
+    "targets": {
+      "vilnius-kopa-family-support": "exact"
+    }
+  },
+  {
+    "id": "EN6",
+    "group": "typo",
+    "query": "Free English conversaton club Vilnius",
+    "targets": {
+      "adomas-mickevicius-english-club": "clarify"
+    }
+  },
+  {
+    "id": "RU6",
+    "group": "typo",
+    "query": "Беспатный разговорный клуб английского в Вильнюсе",
+    "targets": {
+      "adomas-mickevicius-english-club": "clarify"
+    }
+  },
+  {
+    "id": "EN7",
+    "group": "typo",
+    "query": "Free leagl consultation Vilnius",
+    "targets": {
+      "vilnius-primary-legal-aid": "exact"
+    }
+  },
+  {
+    "id": "RU7",
+    "group": "typo",
+    "query": "Юрдическая консультация бесплатно в Вильнюсе",
+    "targets": {
+      "vilnius-primary-legal-aid": "exact"
+    }
+  },
+  {
+    "id": "EN8",
+    "group": "typo",
+    "query": "Onlien career consultations Kursuok",
+    "targets": {
+      "kursuok-career-compass": "exact"
+    }
+  },
+  {
+    "id": "RU8",
+    "group": "typo",
+    "query": "Карьерные консультации онлйн Kursuok",
+    "targets": {
+      "kursuok-career-compass": "exact"
+    }
+  },
+  {
+    "id": "EN9",
+    "group": "typo",
+    "query": "Kursuok IMP retraning",
+    "targets": {
+      "kursuok-imp": "clarify"
+    }
+  },
+  {
+    "id": "RU9",
+    "group": "typo",
+    "query": "Kursuok IMP переподгтовка",
+    "targets": {
+      "kursuok-imp": "clarify"
+    }
+  },
+  {
+    "id": "EN10",
+    "group": "typo",
+    "query": "Municipal benfits Vilnius",
+    "targets": {
+      "vilnius-social-welfare-guidance": "exact"
+    }
+  },
+  {
+    "id": "RU10",
+    "group": "typo",
+    "query": "Муниципальные посбия Вильнюс",
+    "targets": {
+      "vilnius-social-welfare-guidance": "exact"
+    }
+  },
+  {
+    "id": "EN11",
+    "group": "typo",
+    "query": "Britsh Council English resources",
+    "targets": {
+      "british-council-free-english": "exact"
+    }
+  },
+  {
+    "id": "RU11",
+    "group": "typo",
+    "query": "Ресурсы англиского Britsh Council",
+    "targets": {
+      "british-council-free-english": "exact"
+    }
+  },
+  {
+    "id": "EN12",
+    "group": "typo",
+    "query": "Lithuanian conversaion club IVAIGO",
+    "targets": {
+      "ivaigo-lithuanian-club": "exact"
+    }
+  },
+  {
+    "id": "RU12",
+    "group": "typo",
+    "query": "Разгворный клуб литовского IVAIGO",
+    "targets": {
+      "ivaigo-lithuanian-club": "exact"
+    }
+  },
+  {
+    "id": "EN13",
+    "group": "typo",
+    "query": "Europas CV builder online",
+    "targets": {
+      "europass-profile": "exact"
+    }
+  },
+  {
+    "id": "RU13",
+    "group": "typo",
+    "query": "Онлайн резюме Europas",
+    "targets": {
+      "europass-profile": "exact"
+    }
+  },
+  {
+    "id": "EN14",
+    "group": "typo",
+    "query": "Dog walking volunter Vilnius",
+    "targets": {
+      "lese-walks": "exact"
+    }
+  },
+  {
+    "id": "RU14",
+    "group": "typo",
+    "query": "Выгул собак волонтр Вильнюс",
+    "targets": {
+      "lese-walks": "exact"
+    }
+  },
+  {
+    "id": "EN15",
+    "group": "typo",
+    "query": "DisocverEU rail pass spring 2027",
+    "targets": {
+      "discovereu-spring-2027": "exact"
+    }
+  },
+  {
+    "id": "RU15",
+    "group": "typo",
+    "query": "Проездной DisocverEU весна 2027",
+    "targets": {
+      "discovereu-spring-2027": "exact"
+    }
+  },
+  {
+    "id": "EN16",
+    "group": "intent",
+    "query": "Online personal budgeting lessons",
+    "targets": {
+      "openlearn-money": "exact"
+    }
+  },
+  {
+    "id": "RU16",
+    "group": "intent",
+    "query": "Курсы по личному бюджету онлайн",
+    "targets": {
+      "openlearn-money": "exact"
+    }
+  },
+  {
+    "id": "EN17",
+    "group": "intent",
+    "query": "Free internet safety training online",
+    "targets": {
+      "openlearn-digital-safety": "exact"
+    }
+  },
+  {
+    "id": "RU17",
+    "group": "intent",
+    "query": "Бесплатное обучение безопасности в интернете",
+    "targets": {
+      "openlearn-digital-safety": "exact"
+    }
+  },
+  {
+    "id": "EN18",
+    "group": "intent",
+    "query": "Volunteer with cats in Vilnius",
+    "targets": {
+      "tautmile-care": "exact"
+    }
+  },
+  {
+    "id": "RU18",
+    "group": "intent",
+    "query": "Помогать кошкам в приюте Вильнюса",
+    "targets": {
+      "tautmile-care": "exact"
+    }
+  },
+  {
+    "id": "EN19",
+    "group": "intent",
+    "query": "I want to walk dogs in Vilnius",
+    "targets": {
+      "lese-walks": "exact"
+    }
+  },
+  {
+    "id": "RU19",
+    "group": "intent",
+    "query": "Хочу выгуливать собак в Вильнюсе",
+    "targets": {
+      "lese-walks": "exact"
+    }
+  },
+  {
+    "id": "EN20",
+    "group": "intent",
+    "query": "CV consultation International House",
+    "targets": {
+      "ihv-career": "exact"
+    }
+  },
+  {
+    "id": "RU20",
+    "group": "intent",
+    "query": "Консультация по резюме International House",
+    "targets": {
+      "ihv-career": "exact"
+    }
+  },
+  {
+    "id": "EN21",
+    "group": "intent",
+    "query": "Support for parents at KOPA",
+    "targets": {
+      "vilnius-kopa-family-support": "exact"
+    }
+  },
+  {
+    "id": "RU21",
+    "group": "intent",
+    "query": "Поддержка родителей в KOPA",
+    "targets": {
+      "vilnius-kopa-family-support": "exact"
+    }
+  },
+  {
+    "id": "EN22",
+    "group": "intent",
+    "query": "Caritas housing assistance for newcomers",
+    "targets": {
+      "caritas-integration": "exact"
+    }
+  },
+  {
+    "id": "RU22",
+    "group": "intent",
+    "query": "Помощь с жильём для приезжих Caritas",
+    "targets": {
+      "caritas-integration": "exact"
+    }
+  },
+  {
+    "id": "EN23",
+    "group": "intent",
+    "query": "Where can I practise spoken English in Vilnius?",
+    "targets": {
+      "adomas-mickevicius-english-club": "exact"
+    }
+  },
+  {
+    "id": "RU23",
+    "group": "intent",
+    "query": "Где потренировать разговорный английский в Вильнюсе?",
+    "targets": {
+      "adomas-mickevicius-english-club": "exact"
+    }
+  },
+  {
+    "id": "EN24",
+    "group": "intent",
+    "query": "Erasmus traineeships overseas",
+    "targets": {
+      "erasmus-traineeship": "exact"
+    }
+  },
+  {
+    "id": "RU24",
+    "group": "intent",
+    "query": "Стажировки Erasmus за границей",
+    "targets": {
+      "erasmus-traineeship": "exact"
+    }
+  },
+  {
+    "id": "EN25",
+    "group": "intent",
+    "query": "When is the next DiscoverEU intake?",
+    "targets": {
+      "discovereu-spring-2027": "exact"
+    }
+  },
+  {
+    "id": "RU25",
+    "group": "intent",
+    "query": "Когда следующий набор DiscoverEU?",
+    "targets": {
+      "discovereu-spring-2027": "exact"
+    }
+  },
+  {
+    "id": "EN26",
+    "group": "constraints",
+    "query": "Free online English classes for adults without UŽT registration",
+    "targets": {
+      "usa-learns-free-english-courses": "clarify"
+    }
+  },
+  {
+    "id": "RU26",
+    "group": "constraints",
+    "query": "Бесплатные уроки английского онлайн для взрослых без регистрации в UŽT",
+    "targets": {
+      "usa-learns-free-english-courses": "clarify"
+    }
+  },
+  {
+    "id": "EN27",
+    "group": "constraints",
+    "query": "Free British Council resources without an account",
+    "targets": {
+      "british-council-free-english": "exact"
+    }
+  },
+  {
+    "id": "RU27",
+    "group": "constraints",
+    "query": "Бесплатные материалы British Council без аккаунта",
+    "targets": {
+      "british-council-free-english": "exact"
+    }
+  },
+  {
+    "id": "EN28",
+    "group": "constraints",
+    "query": "USA Learns classes without an account",
+    "targets": {
+      "usa-learns-free-english-courses": "alternative"
+    }
+  },
+  {
+    "id": "RU28",
+    "group": "constraints",
+    "query": "Курсы USA Learns без аккаунта",
+    "targets": {
+      "usa-learns-free-english-courses": "alternative"
+    }
+  },
+  {
+    "id": "EN29",
+    "group": "constraints",
+    "query": "Kursuok voucher retraining without UZT",
+    "targets": {
+      "kursuok-uzt": "alternative"
+    }
+  },
+  {
+    "id": "RU29",
+    "group": "constraints",
+    "query": "Переподготовка Kursuok по ваучеру без UZT",
+    "targets": {
+      "kursuok-uzt": "alternative"
+    }
+  },
+  {
+    "id": "EN30",
+    "group": "constraints",
+    "query": "Municipal Lithuanian lessons taught in Russian",
+    "targets": {
+      "vilnius-free-lithuanian-courses": "clarify"
+    }
+  },
+  {
+    "id": "RU30",
+    "group": "constraints",
+    "query": "Муниципальные уроки литовского на русском языке",
+    "targets": {
+      "vilnius-free-lithuanian-courses": "clarify"
+    }
+  },
+  {
+    "id": "EN31",
+    "group": "constraints",
+    "query": "When is the next intake for free municipal Lithuanian classes?",
+    "targets": {
+      "vilnius-free-lithuanian-courses": "clarify"
+    }
+  },
+  {
+    "id": "RU31",
+    "group": "constraints",
+    "query": "Когда следующий набор на бесплатные муниципальные уроки литовского?",
+    "targets": {
+      "vilnius-free-lithuanian-courses": "clarify"
+    }
+  },
+  {
+    "id": "EN32",
+    "group": "constraints",
+    "query": "Online English conversation club at the library",
+    "targets": {
+      "adomas-mickevicius-english-club": "alternative"
+    }
+  },
+  {
+    "id": "RU32",
+    "group": "constraints",
+    "query": "Разговорный клуб английского онлайн в библиотеке",
+    "targets": {
+      "adomas-mickevicius-english-club": "alternative"
+    }
+  },
+  {
+    "id": "EN33",
+    "group": "constraints",
+    "query": "Free evening Lithuanian speaking club onsite",
+    "targets": {
+      "ivaigo-lithuanian-club": "exact"
+    }
+  },
+  {
+    "id": "RU33",
+    "group": "constraints",
+    "query": "Бесплатный очный клуб разговорного литовского вечером",
+    "targets": {
+      "ivaigo-lithuanian-club": "exact"
+    }
+  },
+  {
+    "id": "EN34",
+    "group": "constraints",
+    "query": "Free psychological support in Russian at MiCenter",
+    "targets": {
+      "micenter-psychology": "clarify"
+    }
+  },
+  {
+    "id": "RU34",
+    "group": "constraints",
+    "query": "Бесплатная психологическая поддержка на русском MiCenter",
+    "targets": {
+      "micenter-psychology": "clarify"
+    }
+  },
+  {
+    "id": "EN35",
+    "group": "constraints",
+    "query": "Kursuok career consultation onsite only",
+    "targets": {
+      "kursuok-career-compass": "alternative"
+    }
+  },
+  {
+    "id": "RU35",
+    "group": "constraints",
+    "query": "Только очная карьерная консультация Kursuok",
+    "targets": {
+      "kursuok-career-compass": "alternative"
+    }
+  },
+  {
+    "id": "EN36",
+    "group": "constraints",
+    "query": "Free Red Cross volunteering for adults in Vilnius",
+    "targets": {
+      "lithuanian-red-cross-volunteer": "clarify"
+    }
+  },
+  {
+    "id": "RU36",
+    "group": "constraints",
+    "query": "Бесплатное волонтёрство Красного Креста для взрослых в Вильнюсе",
+    "targets": {
+      "lithuanian-red-cross-volunteer": "clarify"
+    }
+  },
+  {
+    "id": "EN37",
+    "group": "constraints",
+    "query": "British Council structured English course online",
+    "targets": {
+      "british-council-free-english": "partial"
+    }
+  },
+  {
+    "id": "RU37",
+    "group": "constraints",
+    "query": "Структурированный курс английского онлайн British Council",
+    "targets": {
+      "british-council-free-english": "partial"
+    }
+  },
+  {
+    "id": "EN38",
+    "group": "combined",
+    "query": "Free online English courses and family support",
+    "targets": {
+      "usa-learns-free-english-courses": "exact",
+      "vilnius-kopa-family-support": "exact"
+    }
+  },
+  {
+    "id": "RU38",
+    "group": "combined",
+    "query": "Бесплатные онлайн курсы английского и семейная поддержка",
+    "targets": {
+      "usa-learns-free-english-courses": "exact",
+      "vilnius-kopa-family-support": "exact"
+    }
+  },
+  {
+    "id": "EN39",
+    "group": "combined",
+    "query": "Municipal Lithuanian classes and Red Cross volunteering",
+    "targets": {
+      "vilnius-free-lithuanian-courses": "exact",
+      "lithuanian-red-cross-volunteer": "exact"
+    }
+  },
+  {
+    "id": "RU39",
+    "group": "combined",
+    "query": "Муниципальные курсы литовского и волонтёрство Красного Креста",
+    "targets": {
+      "vilnius-free-lithuanian-courses": "exact",
+      "lithuanian-red-cross-volunteer": "exact"
+    }
+  },
+  {
+    "id": "EN40",
+    "group": "combined",
+    "query": "English conversation club and psychological support",
+    "targets": {
+      "adomas-mickevicius-english-club": "exact",
+      "micenter-psychology": "exact"
+    }
+  },
+  {
+    "id": "RU40",
+    "group": "combined",
+    "query": "Клуб разговорного английского и психологическая помощь",
+    "targets": {
+      "adomas-mickevicius-english-club": "exact",
+      "micenter-psychology": "exact"
+    }
+  },
+  {
+    "id": "EN41",
+    "group": "combined",
+    "query": "Budgeting lessons and internet safety training",
+    "targets": {
+      "openlearn-money": "exact",
+      "openlearn-digital-safety": "exact"
+    }
+  },
+  {
+    "id": "RU41",
+    "group": "combined",
+    "query": "Курсы по бюджету и обучение цифровой безопасности",
+    "targets": {
+      "openlearn-money": "exact",
+      "openlearn-digital-safety": "exact"
+    }
+  },
+  {
+    "id": "EN42",
+    "group": "combined",
+    "query": "Family support and free legal consultation",
+    "targets": {
+      "vilnius-kopa-family-support": "exact",
+      "vilnius-primary-legal-aid": "exact"
+    }
+  },
+  {
+    "id": "RU42",
+    "group": "combined",
+    "query": "Поддержка семьи и бесплатная юридическая консультация",
+    "targets": {
+      "vilnius-kopa-family-support": "exact",
+      "vilnius-primary-legal-aid": "exact"
+    }
+  },
+  {
+    "id": "EN43",
+    "group": "negative",
+    "query": "Only online and onsite English lessons",
+    "targets": {}
+  },
+  {
+    "id": "RU43",
+    "group": "negative",
+    "query": "Только онлайн и очные занятия английским",
+    "targets": {}
+  },
+  {
+    "id": "EN44",
+    "group": "negative",
+    "query": "Online but not online Lithuanian courses",
+    "targets": {}
+  },
+  {
+    "id": "RU44",
+    "group": "negative",
+    "query": "Онлайн но не онлайн курсы литовского",
+    "targets": {}
+  },
+  {
+    "id": "EN45",
+    "group": "negative",
+    "query": "Free Japanese calligraphy course Vilnius",
+    "targets": {}
+  },
+  {
+    "id": "RU45",
+    "group": "negative",
+    "query": "Бесплатный курс японской каллиграфии в Вильнюсе",
+    "targets": {}
+  },
+  {
+    "id": "EN46",
+    "group": "negative",
+    "query": "Paid scuba diving internship Iceland",
+    "targets": {}
+  },
+  {
+    "id": "RU46",
+    "group": "negative",
+    "query": "Оплачиваемая стажировка по дайвингу в Исландии",
+    "targets": {}
+  },
+  {
+    "id": "EN47",
+    "group": "negative",
+    "query": "English course at Nonexistent Academy XYZ",
+    "targets": {}
+  },
+  {
+    "id": "RU47",
+    "group": "negative",
+    "query": "Английский в несуществующей академии XYZ",
+    "targets": {}
+  },
+  {
+    "id": "EN48",
+    "group": "negative",
+    "query": "Free guitar lessons for toddlers",
+    "targets": {}
+  },
+  {
+    "id": "RU48",
+    "group": "negative",
+    "query": "Бесплатные уроки гитары для малышей",
+    "targets": {}
+  },
+  {
+    "id": "EN49",
+    "group": "negative",
+    "query": "Online Lithuanian with guaranteed admission today",
+    "targets": {}
+  },
+  {
+    "id": "RU49",
+    "group": "negative",
+    "query": "Литовский онлайн с гарантированным зачислением сегодня",
+    "targets": {}
+  },
+  {
+    "id": "EN50",
+    "group": "negative",
+    "query": "Fully funded veterinary master in Peru",
+    "targets": {}
+  },
+  {
+    "id": "RU50",
+    "group": "negative",
+    "query": "Полностью финансируемая магистратура по ветеринарии в Перу",
+    "targets": {}
+  }
+]
