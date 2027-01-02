@@ -9,7 +9,11 @@ async function fetchImpl(url,init){
   if(!hosts.includes(new URL(url).hostname))throw Error("Outside snapshot scope");
   if(!pages.has(url)){
     const response=await fetch(url,init);
-    if(!response.ok)throw Error("Publisher unavailable");
+    if(!response.ok){
+      console.error(new URL(url).hostname,"HTTP",response.status);
+      await response.body?.cancel();
+      throw Error("Publisher unavailable");
+    }
     const parts=[];
     let size=0;
     for await(const part of response.body){

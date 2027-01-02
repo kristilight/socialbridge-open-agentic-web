@@ -30,6 +30,12 @@ The isolated Windows copy used Node 22.16.0 and npm 10.9.2. Both locked installa
 
 ## Resume
 
+### Daily fallback and hosted inference · January 2
+
+Use the [refresh runbook](../publication-search.md#scheduled-fallback-refresh) to check the workflow and the timestamps actually served. A successful local capture cannot establish hosted publisher access. Recheck before the seven-day publication limit.
+
+Hosted build 15e2db5 ran an English directory query in Chrome against local Qwen3 1.7B Q8_0. The test allowed local network access in a disposable browser context and restricted the temporary loopback model server to the exact production origin. The model called the directory, received its receipt and included the British Council URL and catalog date. Its generic enrollment advice is unnecessary for self-study. This run does not establish organizer P2 or provide hosted inference to other visitors.
+
 ### January 2 follow-up from 35cfd67
 
 - Explicit standalone materials now rank ahead of courses in the EN/RU/PL/FR regression cases. For structured course requests the reverse still applies. The original holdout remains 14/16 with British Council fourth behind three courses for PL and FR. Keep the original assertion until independent relevance review.

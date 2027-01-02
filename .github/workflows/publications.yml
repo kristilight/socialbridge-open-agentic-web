@@ -1,0 +1,61 @@
+name: Refresh publication cache
+on:
+  schedule:
+    - cron: '37 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publications.yml
+      - scripts/capture-publications.mjs
+      - scripts/publish-publications.mjs
+      - src/lib/publication-feed.mjs
+
+permissions:
+  contents: read
+concurrency:
+  group: publication-cache
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main' && github.repository == 'kristilight/socialbridge-open-agentic-web'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      candidate: ${{ steps.capture.outputs.candidate }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - id: capture
+        run: |
+          node scripts/capture-publications.mjs
+          node scripts/publish-publications.mjs
+          echo "candidate=$(base64 -w0 coverage/publication-candidate.json)" >> "$GITHUB_OUTPUT"
+  publish:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - env:
+          CANDIDATE: ${{ needs.collect.outputs.candidate }}
+        run: |
+          mkdir -p coverage
+          printf '%s' "$CANDIDATE" | base64 -d > coverage/publication-candidate.json
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-publications.mjs --publish

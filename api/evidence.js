@@ -1,4 +1,5 @@
 import {evidenceBackup} from "../src/lib/publication-backup.mjs";
+import {latestSnapshot} from "../src/lib/publication-feed.mjs";
 import {failureCode,rejectedResponse} from "../src/lib/source-failure.mjs";
 import {proposition} from "../src/lib/meaning.mjs";
 import {Parser} from "htmlparser2";
@@ -71,7 +72,7 @@ export default async function handler(req,res){
   }catch(error){
     const reason=failureCode(error);
     const row=catalog.opportunities.find(o=>o.id===id && o.isSimulation===false);
-    const saved=row && evidenceBackup(id,row.sourceUrl);
+    const saved=row && evidenceBackup(id,row.sourceUrl,Date.now(),await latestSnapshot());
     res.statusCode=saved?200:503;
     res.end(JSON.stringify({...saved,reason,stage}));
   }
