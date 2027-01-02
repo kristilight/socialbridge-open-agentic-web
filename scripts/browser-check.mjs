@@ -581,6 +581,27 @@ try{
    assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),null);
    assert.equal(await p.evaluate(()=>window.socialBridgeDataset.operations.length),1);
  });
+ await check("IndexedDB replacement cannot lose its source after consent",async p=>{
+   const result=await p.evaluate(async()=>{
+     const {OperationLedger,createIndexedDbStorage}=await import("/packages/openhandoff/index.mjs");
+     const store=createIndexedDbStorage("replacement-consent");
+     const ledger=new OperationLedger(store);
+     const request={provider:"original",serviceId:"course",request:{},idempotencyKey:"A"};
+     const source=await ledger.create(request);
+     await ledger.confirm(source.id);
+     await ledger.begin(source.id);
+     await ledger.markUnknown(source.id);
+     const backup=await ledger.create({...request,provider:"backup",idempotencyKey:"B",
+       metadata:{replacementFor:source.id}});
+     await ledger.confirm(backup.id);
+     await store.transact({opId:backup.id},row=>{delete row.metadata;return row});
+     const restored=new OperationLedger(createIndexedDbStorage("replacement-consent"));
+     const error=await restored.begin(backup.id).then(()=>null,e=>e.code);
+     await restored.refresh();
+     return [error,restored.get(backup.id).attempts,restored.get(source.id).state];
+   });
+   assert.deepEqual(result,["CONFIRMATION_REQUIRED",0,"outcome_unknown"]);
+ });
  await check("IndexedDB replacement race retires the source across connections",async p=>{
    const result=await p.evaluate(async()=>{
      const {OperationLedger,createIndexedDbStorage}=await import("/packages/openhandoff/index.mjs");

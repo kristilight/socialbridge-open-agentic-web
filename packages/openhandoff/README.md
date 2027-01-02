@@ -16,7 +16,7 @@ const claimed = await ledger.begin(op.id);
 // Only this successful caller may dispatch claimed.request with claimed.idempotencyKey.
 ```
 
-The example shows the first attempt for a fictional intent. If `create()` returns an existing operation, inspect its state and approval history before proceeding. Reusing the same provider and key with a different service or request raises `IDEMPOTENCY_CONFLICT`.
+The example shows the first attempt for a fictional intent. If `create()` returns an existing operation, inspect its state and approval history before proceeding. Reusing the same provider and key with a different service, request or replacement source raises `IDEMPOTENCY_CONFLICT`.
 
 ## Storage and consent
 
@@ -61,5 +61,7 @@ Run `node --test index.test.mjs` from this directory. See the [package declarati
 Each refresh replaces the cached snapshot. Inconsistent event sequences, attempt counts and unsubstantiated success receipts invalidate the snapshot. Handle a rejected read as an unknown outcome. Retry evidence is revalidated separately before approval and claim.
 
 For a separately authorized replacement after proven non-transmission, set `metadata.replacementFor` to the original ID on the new operation and call `begin(newId, reviewedOriginal)`. The original must still match the reviewed snapshot. The transaction retires it in terminal state `failed` with a `superseded` event pointing to the replacement. For an approved retry of that replacement, pass the retired source as the second argument.
+
+Replacement approvals bind the source ID. If this link changes or disappears after consent, stop and reconcile the original operation before requesting fresh consent. Pending replacement approvals saved by older versions require a new review. Ordinary approvals keep their existing format.
 
 Custom transactional adapters must declare `atomicReplacement: true`, read both rows under the same lock using `selector.sourceId`, pass the mutable source as the second callback argument, and commit both rows together or roll back both on any error. Missing support blocks replacement. Devices with separate stores need a shared authority for claims. Integrators must coordinate idempotency across providers and devices.

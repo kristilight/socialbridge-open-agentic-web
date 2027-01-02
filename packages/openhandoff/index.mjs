@@ -6,8 +6,11 @@ export class HandoffError extends Error {
 
 // Bind consent to the JSON request even when no previous in-memory copy survives.
 function intentSnapshot(item) {
-  return JSON.stringify([item.id, item.provider, item.serviceId, item.idempotencyKey,
-    item.idempotencyScope, item.attempts, item.request]);
+  const intent = [item.id, item.provider, item.serviceId, item.idempotencyKey,
+    item.idempotencyScope, item.attempts, item.request];
+  // Keep existing ordinary approvals compatible. A replacement must bind its source.
+  if (item.metadata?.replacementFor !== undefined) intent.push(item.metadata.replacementFor);
+  return JSON.stringify(intent);
 }
 
 export class OperationLedger {
@@ -63,6 +66,9 @@ export class OperationLedger {
     if (typeof key !== "string" || !key.trim() || key.length > 200 || /\u001f/.test(key + input.provider)) {
       throw new HandoffError("INVALID_REQUEST", "The idempotency key must be nonempty and scope fields must exclude the unit separator.");
     }
+    const sourceId = input.metadata?.replacementFor;
+    if (sourceId !== undefined && (typeof sourceId !== "string" || !sourceId.trim() || sourceId === input.id))
+      throw new HandoffError("INVALID_REQUEST", "Expected a distinct source operation ID.");
     let requestJson;
     try { requestJson = JSON.stringify(input.request); } catch { throw new HandoffError("INVALID_REQUEST", "The request must be JSON serializable."); }
     const scope = `${input.provider}\u001f${key}`;
@@ -72,7 +78,8 @@ export class OperationLedger {
     const item = { id: opId, idempotencyKey: key, idempotencyScope: scope, provider: input.provider, serviceId: input.serviceId, request: structuredClone(input.request), ...(input.metadata && typeof input.metadata === "object" ? { metadata: structuredClone(input.metadata) } : {}), state: "awaiting_confirmation", createdAt: now, updatedAt: now, attempts: 0, events: [{ at: now, type: "prepared", detail: "Request prepared locally. No information has been sent." }] };
     const stored = await transact(this.#storage, { scope, opId }, (existing) => {
       if (!existing) return item;
-      if (existing.provider !== input.provider || existing.idempotencyKey !== key || existing.serviceId !== input.serviceId || JSON.stringify(existing.request) !== requestJson) {
+      if (existing.metadata?.replacementFor !== sourceId || existing.provider !== input.provider ||
+          existing.idempotencyKey !== key || existing.serviceId !== input.serviceId || JSON.stringify(existing.request) !== requestJson) {
         throw new HandoffError("IDEMPOTENCY_CONFLICT", "The key already identifies another request.");
       }
       return existing;
@@ -176,6 +183,7 @@ export class OperationLedger {
       this.#cache(item);
       if (!allowed.includes(item.state)) throw new HandoffError("INVALID_TRANSITION", `Cannot continue an operation in state '${item.state}'.`);
       if (!expected || expected.events.length !== item.events.length || expected.idempotencyScope !== item.idempotencyScope ||
+          expected.metadata?.replacementFor !== item.metadata?.replacementFor ||
           expected.provider !== item.provider || expected.serviceId !== item.serviceId ||
           expected.idempotencyKey !== item.idempotencyKey || JSON.stringify(expected.request) !== JSON.stringify(item.request)) {
         throw new HandoffError("STALE_OPERATION", "Operation changed. Review the latest status.");
