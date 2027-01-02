@@ -10,4 +10,4 @@
 
 ## Pending verification
 
-Windows denied workspace link creation. The local application used a matching copy in node_modules. The lockfile dry run passed. Verify the actual workspace link in the [Linux job](../../.github/workflows/openhandoff.yml) on an authorized pull request. No registry publication.
+The later isolated Windows run installed a real npm workspace junction to the package. The archive passed 33 installed tests, NodeNext and Bundler. Chrome ran 40 browser and 23 runtime scenarios. Two tabs produced one successful claim, one send and one accepted simulated record. Verify Linux separately in the [workspace job](../../.github/workflows/openhandoff.yml). No registry publication.
