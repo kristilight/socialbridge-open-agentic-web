@@ -25,3 +25,26 @@ jobs:
       - run: npm run build
       - run: npm run conformance:dist
       - run: npm run test:browser
+  hosted-dist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit
+      - name: Build with public peer origins and verify the same dist locally
+        env:
+          VERCEL_ENV: production
+          SOCIALBRIDGE_LANGUAGE_ORIGIN: https://socialbridge-open-agentic-web-langu.vercel.app
+          SOCIALBRIDGE_SUPPORT_ORIGIN: https://socialbridge-open-agentic-web-commu.vercel.app
+          SOCIALBRIDGE_BACKUP_ORIGIN: https://socialbridge-open-agentic-web-alter.vercel.app
+        run: |
+          git rev-parse HEAD HEAD^{tree}
+          npm run build
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum
+          npm run conformance:dist -- --hosted
