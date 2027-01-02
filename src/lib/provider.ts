@@ -1,4 +1,4 @@
-import type { Operation } from "../../packages/openhandoff/index.mjs";
+import type { Operation } from "@socialbridge/openhandoff";
 
 const key = "socialbridge:simulated-provider:v1";
 type RecordRow = Pick<Operation, "provider" | "serviceId" | "idempotencyKey"> &

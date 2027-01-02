@@ -1,5 +1,5 @@
 import { permitsPeer } from "./peer-policy";
-import type { Operation } from "../../packages/openhandoff/index.mjs";
+import type { Operation } from "@socialbridge/openhandoff";
 
 // Only these two synthetic sessions exist in the local receipt demo.
 // Neither model prose nor partner files can set the recipient, path or request.

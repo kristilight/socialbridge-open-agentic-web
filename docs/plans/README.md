@@ -4,6 +4,8 @@ Use one file per substantial task that another session may need to resume. Name 
 
 ## Active and blocked
 
+- [Standalone OpenHandoff](2027-01-02-openhandoff.md)
+
 - [Audit follow-up](2027-01-02-audit.md)
 
 - [Discovery and evidence quality](2027-01-01-discovery.md)

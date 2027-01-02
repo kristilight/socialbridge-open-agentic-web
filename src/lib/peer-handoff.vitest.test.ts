@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {OperationLedger} from "../../packages/openhandoff/index.mjs";
+import {OperationLedger} from "@socialbridge/openhandoff";
 import {intent,proposal,sessions,sessionFor,verifyReceipt} from "./peer-handoff";
 
 describe("local peer handoff",()=>{

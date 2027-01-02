@@ -8,7 +8,7 @@ import { allowed, exchange, intent, isPeerOperation, proposal, sessionFor, type 
 import { AgentActivity } from "./AgentActivity";
 import { Component, lazy, Suspense, type ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createIndexedDbStorage, OperationLedger, type Proof } from "../packages/openhandoff/index.mjs";
+import { createIndexedDbStorage, OperationLedger, type Proof } from "@socialbridge/openhandoff";
 import catalogData from "../data/verified-opportunities.json";
 import { searchOpportunities, type SearchMatch, type DirectoryProfile } from "./lib/opportunity-search.mjs";
 import { localizeOffer } from "./lib/localize";

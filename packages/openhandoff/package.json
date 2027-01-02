@@ -4,7 +4,27 @@
   "description": "A small browser-side state machine for safe, idempotent agent handoffs.",
   "type": "module",
   "exports": {
-    ".": { "types": "./index.d.ts", "import": "./index.mjs" }
+    ".": {
+      "types": "./index.d.mts",
+      "import": "./index.mjs"
+    }
   },
-  "license": "MIT"
+  "license": "MIT",
+  "private": true,
+  "types": "./index.d.mts",
+  "files": [
+    "index.mjs",
+    "index.d.mts",
+    "index.d.ts",
+    "example.mjs"
+  ],
+  "scripts": {
+    "test": "node --test index.test.mjs",
+    "example": "node example.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kristilight/socialbridge-open-agentic-web.git",
+    "directory": "packages/openhandoff"
+  }
 }

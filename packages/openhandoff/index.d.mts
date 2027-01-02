@@ -1,7 +1,8 @@
 export type OperationState = "awaiting_confirmation" | "in_progress" | "outcome_unknown" | "verifying" | "retryable" | "succeeded" | "failed";
 export type Proof = { kind: "receipt" | "absence" | "not_sent"; provider: string; serviceId: string; idempotencyKey: string; checkedAt: string; attempt?: number; reference?: string; evidence: string };
-export type Operation = { id: string; idempotencyKey: string; idempotencyScope: string; provider: string; serviceId: string; request: Record<string, unknown>; metadata?: Record<string, unknown>; state: OperationState; createdAt: string; updatedAt: string; attempts: number; approvedIntent?: string; proof?: Proof; events: Array<{ at: string; type: string; detail: string }> };
-export class HandoffError extends Error { code: string }
+export type Operation = { id: string; idempotencyKey: string; idempotencyScope: string; provider: string; serviceId: string; request: Record<string, unknown>; metadata?: Record<string, unknown>; state: OperationState; createdAt: string; updatedAt: string; attempts: number; approvedIntent?: string; proof?: Proof; events: Array<{ at: string; type: string; detail: string; replacementId?: string }> };
+export class HandoffError extends Error { constructor(code: string, message: string); code: string }
+export type CreateOperation = { id?: string; idempotencyKey?: string; provider: string; serviceId: string; request: Record<string, unknown>; metadata?: Record<string, unknown> };
 export interface AtomicStorage {
   atomicReplacement?: boolean;
   load(): Promise<Operation[]>;
@@ -15,7 +16,7 @@ export class OperationLedger {
   ready(): Promise<void>;
   all(): Operation[];
   get(id: string): Operation | undefined;
-  create(input: { id?: string; idempotencyKey?: string; provider: string; serviceId: string; request: Record<string, unknown>; metadata?: Record<string, unknown> }): Promise<Operation>;
+  create(input: CreateOperation): Promise<Operation>;
   confirm(id: string): Promise<Operation>;
   approveRetry(id: string): Promise<Operation>;
   begin(id: string, replacementFor?: Operation): Promise<Operation>;

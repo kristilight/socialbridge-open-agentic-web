@@ -824,7 +824,7 @@ try{
    assert.equal(result.receipt.result,undefined);
    assert.deepEqual(result.after,result.before);
  });
- for(const mode of ["broken","denied","mismatch","missing","empty","attempt","date","absent","no-verifier"])await check("H2 "+mode,async p=>{
+ for(const mode of ["accepted","double-click","broken","denied","mismatch","missing","empty","attempt","date","absent","no-verifier"])await check((mode==="accepted" || mode==="double-click" ? "H1 " : "H2 ")+mode,async p=>{
   // Count adapter entries before deduplication, across reloads, in the test page only.
   const calls=[];
   await p.exposeFunction("observeOutcome",(id,attempt)=>calls.push([id,attempt]));
@@ -851,7 +851,9 @@ try{
   });
   await p.locator("#scenario-select").selectOption(mode==="absent"?"lost-before-commit":mode==="no-verifier"?mode:"lost-after-commit");
   await button(p,"Run simulated handoff").click();
-  await button(p,"Confirm demo booking").click();
+  const confirm=button(p,"Confirm demo booking");
+  if(mode==="double-click")await confirm.dblclick();
+  else await confirm.click();
   const verify=button(p,"Check provider record");
   await verify.waitFor();
   const saved=await p.evaluate(k=>localStorage.getItem(k),key);
@@ -859,6 +861,7 @@ try{
   assert.deepEqual([initial.state,initial.claims,initial.attempts],["outcome_unknown",1,1]);
   const expected=mode==="no-verifier"?[]:[[initial.id,1]];
   assert.deepEqual(calls,expected);
+  assert.equal(await button(p,"Retry same request safely").count(),0);
   if(mode==="denied")await p.addInitScript(k=>{
    const read=Storage.prototype.getItem;
    Storage.prototype.getItem=function(id){if(id===k && !window.restored)throw Error("denied");return read.call(this,id)};
@@ -892,13 +895,15 @@ try{
    assert.deepEqual(calls,[[initial.id,1],[initial.id,2]]);
    return;
   }
-  await p.locator('[data-state="outcome_unknown"][data-event="verification_unavailable"]').first().waitFor();
-  assert.equal(await retry.count(),0);
-  assert.deepEqual(await inspect(),initial);
-  assert.deepEqual(calls,expected);
-  if(mode==="no-verifier")return;
-  await p.evaluate(([k,value])=>{window.restored=true;localStorage.setItem(k,value)},[key,saved]);
-  await verify.click();
+  if(mode!=="accepted" && mode!=="double-click"){
+   await p.locator('[data-state="outcome_unknown"][data-event="verification_unavailable"]').first().waitFor();
+   assert.equal(await retry.count(),0);
+   assert.deepEqual(await inspect(),initial);
+   assert.deepEqual(calls,expected);
+   if(mode==="no-verifier")return;
+   await p.evaluate(([k,value])=>{window.restored=true;localStorage.setItem(k,value)},[key,saved]);
+   await verify.click();
+  }
   await p.locator(".success-receipt").first().waitFor();
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),saved);
   const records=JSON.parse(saved);

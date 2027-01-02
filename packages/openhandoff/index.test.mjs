@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { OperationLedger, HandoffError, createIndexedDbStorage } from "./index.mjs";
+import { OperationLedger, HandoffError, createIndexedDbStorage } from "@socialbridge/openhandoff";
 
 function sharedStore() {
   let rows = [];
@@ -286,15 +286,23 @@ test("revoked absence blocks even a previously approved retry", async () => {
 test("each retry requires fresh consent after the latest absence check", async () => {
   const { ledger, op } = await prepared();
   await ledger.confirm(op.id);
-  await ledger.begin(op.id);
+  const sends = [];
+  const dispatch = async () => {
+    const claimed = await ledger.begin(op.id);
+    sends.push([claimed.idempotencyKey, claimed.attempts]);
+  };
+  await dispatch();
   for (const attempt of [2, 3]) {
     await ledger.markUnknown(op.id);
     await ledger.startVerification(op.id);
     await ledger.verifyAbsent(op.id, proof("absence", op, { attempt: attempt - 1 }));
-    await assert.rejects(ledger.begin(op.id), { code: "CONFIRMATION_REQUIRED" });
+    await assert.rejects(dispatch(), { code: "CONFIRMATION_REQUIRED" });
     assert.equal(ledger.get(op.id).attempts, attempt - 1);
     await ledger.approveRetry(op.id);
-    assert.equal((await ledger.begin(op.id)).attempts, attempt);
+    await dispatch();
+    await assert.rejects(dispatch(), { code: "INVALID_TRANSITION" });
+    assert.equal(sends.length, attempt);
+    assert.deepEqual(sends.at(-1), [op.idempotencyKey, attempt]);
   }
 });
 
@@ -354,6 +362,11 @@ for (const retry of [false,true]) test("reload preserves consent scope, retry="+
     else changed[0][field]=field==="request"?{session:"evening"}:"different";
     await storage.save(changed);
     const restored=new OperationLedger(storage,fixedClock);
+    if (field === "provider" || field === "idempotencyKey") {
+      await assert.rejects(restored.ready(), {code:"INVALID_HISTORY"});
+      await assert.rejects(restored.begin(op.id), {code:"INVALID_HISTORY"});
+      continue;
+    }
     await restored.ready();
     await assert.rejects(restored.begin(op.id),{code:"CONFIRMATION_REQUIRED"});
     assert.equal((await storage.load())[0].attempts,Number(retry));
@@ -397,4 +410,20 @@ test("two ledgers can start only one replacement and retire the original", async
   assert.equal(other.get(source.id).events.at(-1).type,"superseded");
   await assert.rejects(other.approveRetry(source.id), {code:"INVALID_TRANSITION"});
   assert.equal(other.all().filter(r=>r.state==="in_progress").length,1);
+});
+
+test("a damaged scope cannot hide an unknown operation during preparation", async () => {
+  const storage = sharedStore();
+  const ledger = new OperationLedger(storage);
+  const op = await ledger.create(request);
+  await ledger.confirm(op.id);
+  await ledger.begin(op.id);
+  await ledger.markUnknown(op.id);
+  const [row] = await storage.load();
+  await storage.save([{ ...row, idempotencyScope: "damaged" }]);
+  await assert.rejects(ledger.create(request), { code: "INVALID_HISTORY" });
+  await assert.rejects(new OperationLedger(storage).create(request), { code: "INVALID_HISTORY" });
+  assert.equal((await storage.load()).length, 1);
+  await storage.save([row, { ...row, id: "another" }]);
+  await assert.rejects(new OperationLedger(storage).ready(), { code: "INVALID_HISTORY" });
 });

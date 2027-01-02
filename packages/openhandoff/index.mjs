@@ -33,6 +33,7 @@ export class OperationLedger {
       try {
         const rows = await this.#storage.load();
         if (revision !== this.#revision) continue;
+        validateScopes(rows);
         for (const row of rows) {
           validateHistory(row);
           if (snapshot.has(row.id)) throw new HandoffError("INVALID_HISTORY", "Duplicate operation.");
@@ -211,7 +212,24 @@ const transitions = {
   retryable: { retry_confirmed:"retryable", retry_revoked:"outcome_unknown", superseded:"failed", write_started:"in_progress" },
   succeeded: {}, failed: {},
 };
+// A broken index entry must never make an existing intent look new.
+function validateScope(row) {
+  if (!row || row.idempotencyScope !== row.provider + "\u001f" + row.idempotencyKey ||
+      /\u001f/.test(row.provider + row.idempotencyKey))
+    throw new HandoffError("INVALID_HISTORY", "Invalid intent scope.");
+}
+
+function validateScopes(rows) {
+  const seen = new Set();
+  for (const row of rows) {
+    validateScope(row);
+    if (seen.has(row.idempotencyScope)) throw new HandoffError("INVALID_HISTORY", "Duplicate intent.");
+    seen.add(row.idempotencyScope);
+  }
+}
+
 function validateHistory(row) {
+  validateScope(row);
   const invalid = () => { throw new HandoffError("INVALID_HISTORY", "Inconsistent operation history."); };
   if (!row || !Array.isArray(row.events) || !row.events.length ||
       ![row.id,row.provider,row.serviceId,row.idempotencyKey].every(x=>typeof x==="string" && x.length) ||
@@ -232,7 +250,7 @@ function validateHistory(row) {
   if (state === "succeeded") {
     const receipt = row.events.at(-1);
     validateProof(row.proof,"receipt",row,receipt.at,row.events.at(-2).at);
-    if (row.proof.evidence !== receipt.detail || row.idempotencyScope !== row.provider+"\u001f"+row.idempotencyKey) invalid();
+    if (row.proof.evidence !== receipt.detail) invalid();
   } else if (state !== "retryable" && row.proof != null) invalid();
 }
 
@@ -286,6 +304,7 @@ function transact(storage, selector, change) {
   const work = previous.then(async () => {
     const rows = copy(await storage.load());
     const { scope, opId } = selector;
+    if (scope) validateScopes(rows);
     const existing = rows.find(row => scope ? row.idempotencyScope === scope : row.id === opId);
     const next = change(existing, selector.sourceId ? rows.find(row=>row.id===selector.sourceId) : undefined);
     if (!existing) {
@@ -349,9 +368,10 @@ export function createIndexedDbStorage(name = "socialbridge-openhandoff", storeN
     // Read, validate and update one row under a single store write lock.
     // Never call a provider until the transaction's complete event fires.
     transact: ({ scope, opId, sourceId }, change) => run("readwrite", store => ({
-      read: sourceId ? store.getAll() : scope ? store.index("idempotencyScope").get(scope) : store.get(opId),
+      read: sourceId || scope ? store.getAll() : store.get(opId),
       apply(result) {
-        const existing = sourceId ? result.find(row=>row.id===opId) : result;
+        if (scope) validateScopes(result);
+        const existing = scope ? result.find(row => row.idempotencyScope === scope) : sourceId ? result.find(row=>row.id===opId) : result;
         const source = sourceId ? result.find(row=>row.id===sourceId) : undefined;
         const row = change(existing, source);
         if (source) store.put(source);

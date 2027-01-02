@@ -13,6 +13,10 @@ SocialBridge searches a source-linked directory researched from official public 
 
 **New to the codebase?** Start with the [agent and contributor map](docs/README.md) for product decisions, source ownership, failure cases and [task handoffs](docs/plans/README.md).
 
+## Reuse OpenHandoff
+
+SocialBridge imports the local npm workspace `@socialbridge/openhandoff`. Follow the [standalone installation guide](packages/openhandoff/README.md#install-from-a-local-archive) or run `npm run check:openhandoff` after `npm ci`. The [example](packages/openhandoff/example.mjs) needs no application server.
+
 ## Try a search
 
 1. In **Discover**, enter **Free in-person English practice in Vilnius**. In Russian, try **Бесплатная разговорная практика английского в Вильнюсе**.

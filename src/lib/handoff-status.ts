@@ -1,4 +1,4 @@
-import { createIndexedDbStorage, OperationLedger, type Operation, type Proof } from "../../packages/openhandoff/index.mjs";
+import { createIndexedDbStorage, OperationLedger, type Operation, type Proof } from "@socialbridge/openhandoff";
 import { evidence } from "./provider";
 
 export function stamp(kind: Proof["kind"], operation: Operation, evidence: string, reference?: string): Proof { return { kind, attempt: operation.attempts, provider: operation.provider, serviceId: operation.serviceId, idempotencyKey: operation.idempotencyKey, checkedAt: new Date().toISOString(), evidence, reference }; }

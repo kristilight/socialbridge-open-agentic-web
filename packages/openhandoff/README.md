@@ -1,6 +1,29 @@
 # OpenHandoff
 
-A browser ledger for confirmed writes with uncertain outcomes. Import from `./packages/openhandoff/index.mjs` in a source checkout or install the local package with `npm install ./packages/openhandoff`. There are no runtime dependencies.
+A dependency-free ESM ledger for user-approved writes. It separates permission to send from evidence that a provider accepted a request. Bring your own UI, transport and trusted verifier. The library never contacts a provider.
+
+## Install from a local archive
+
+With Node.js 22 and npm 10, run the first command in the repository root. Copy the resulting archive into your own project and run the next two commands there.
+
+```sh
+npm pack --workspace @socialbridge/openhandoff --ignore-scripts
+# In the consuming project
+npm install --ignore-scripts ./socialbridge-openhandoff-0.1.0.tgz
+node node_modules/@socialbridge/openhandoff/example.mjs
+```
+
+The [example](example.mjs) simulates two competing submissions, a lost response and a reload. Expect `succeeded` with one claim, one send and one accepted record. It uses a shared in-memory test store. The browser integration below uses IndexedDB. Use a modern browser with structuredClone and IndexedDB, and an ESM bundler or import map for the package name. There is no CommonJS entry. The package is [MIT licensed](LICENSE) and marked private to prevent accidental registry publication.
+
+## Public API
+
+Import from `@socialbridge/openhandoff`. The [declarations](index.d.mts) describe the method signatures and the types `CreateOperation`, `Operation`, `OperationState`, `Proof` and `AtomicStorage`.
+
+| Export | Responsibility |
+| --- | --- |
+| `OperationLedger` | Prepare, confirm, claim and reconcile operations. Methods return promises except `get`, `all` and `safeToRetry`. |
+| `createIndexedDbStorage(name?, storeName?)` | Coordinate tabs on the same origin. Give each application a stable, dedicated database name. The default remains `socialbridge-openhandoff` with store `operations` for existing users. |
+| `HandoffError` | Inspect `code` for rejected transitions, invalid evidence or stale state. Storage errors can also propagate. On failure stop dispatch and refresh before deciding what to do. |
 
 ```js
 import { OperationLedger, createIndexedDbStorage } from "@socialbridge/openhandoff";
@@ -36,11 +59,11 @@ Before showing a retry button, distinguish what the application observed from wh
 
 A provider change requires a separate operation and approval. See [replacement constraints](#restoring-a-journal-and-changing-providers) before implementing that path. Browser coordination alone cannot guarantee exactly-once delivery across providers.
 
-Keep network calls outside the storage transaction. Count claims, dispatches and accepted records separately. If the adapter proves that nothing was sent, use `markNotStarted` with a `not_sent` proof. Changing provider requires that proof or confirmed absence, a separate operation and fresh consent.
+Keep network calls outside the storage transaction. Count claims, dispatches and accepted records separately. If the adapter proves that nothing was sent, use `markNotStarted` with a `not_sent` proof. The built-in replacement path accepts only proven non-transmission. Verified absence permits a same-key retry.
 
 Record a receipt with `markSucceeded`, or use `markUnknown` after loss of contact. On reload, establish that any previous adapter has stopped (for example via a Web Lock covering the whole adapter call) before using `recoverInterrupted` for an interrupted send or lookup. It returns the operation to unknown. Never infer absence from a timeout, missing local data or a pending provider write.
 
-Use `startVerification`, followed by `verifyPresent`, `verifyAbsent` or `verificationUnavailable`. Evidence must identify the provider, service, idempotency key, ISO check time (`checkedAt`), kind and descriptive `evidence`. Use the ledger clock for the check time, between the latest event and now. Include `attempt` for the current attempt, mandatory for repeat absence or non-transmission evidence. If the evidence no longer holds, call `revokeRetry` to return to unknown. Receipts require a nonempty `reference`. The adapter must authenticate evidence and establish final absence before supplying it. After confirmed absence or proven non-transmission, collect fresh consent via `approveRetry` before calling `begin` again. `markFailed` is limited to pre-confirmation state.
+Use `startVerification`, followed by `verifyPresent`, `verifyAbsent` or `verificationUnavailable`. Evidence must identify the provider, service, idempotency key, ISO check time (`checkedAt`), kind and descriptive `evidence`. Use the ledger clock for the check time, between the latest event and now. Include `attempt` for the current attempt, mandatory for repeat absence or non-transmission evidence. If the evidence no longer holds, call `revokeRetry` to return to unknown. Receipts require a nonempty `reference`. The adapter must authenticate evidence and establish final absence before supplying it. After confirmed absence or proven non-transmission, collect fresh consent via `approveRetry` before calling `begin` again. `markFailed` is limited to the awaiting_confirmation state before the first claim.
 
 The default memory adapter is ephemeral. Legacy load/save adapters serialize only within a single JavaScript realm and shared adapter instance. For custom multi-tab adapters, implement the AtomicStorage interface. Run the callback synchronously on the latest isolated row inside a write transaction, abort on exceptions, and atomically enforce unique IDs and provider scopes. Resolve after commit.
 
@@ -52,13 +75,33 @@ The operation ID identifies a row. The provider plus key identifies an intent. I
 
 A confirmation event leaves the state unchanged until `begin` succeeds. Count the resulting attempt separately from transport dispatch and provider acceptance. A preflight failure can consume an attempt without sending. `safeToRetry` checks ledger evidence. Revalidate it against the adapter before collecting a new approval. Closing a dialog is an application decision and does not automatically call `markFailed`.
 
+## Cancellation and retention
+
+Before dispatch, use `markFailed(id, "Cancelled")` while the operation is still
+`awaiting_confirmation`. If a competing claim won, stop and inspect the latest
+state. Aborting a connection cannot undo a provider write. After interruption,
+use `recoverInterrupted(id)` for a stopped worker and verify the outcome before
+considering another attempt.
+
+The host controls retention. Keep unresolved records and the original intent
+keys available for reconciliation. The ledger has no automatic expiry. Before
+retiring a database, reconcile open operations and preserve any identifiers
+needed for provider-side deduplication. Never use a cleared store as evidence
+that a write failed.
+
+## Migration to the workspace
+
+Replace relative source imports with `@socialbridge/openhandoff`. Keep the same
+database name, store and intent keys. The IndexedDB version remains 2. If an
+older journal fails the stricter scope checks, reconcile it before resuming.
+
 ## Checks
 
-Run `node --test index.test.mjs` from this directory. See the [package declarations](index.d.ts), [direct ESM declarations](index.d.mts) and [implementation](index.mjs) for the exported methods.
+From a source checkout, run `node --test index.test.mjs` in the package directory. From the repository root after installing development dependencies, run `npm run check:openhandoff` to test the ledger, pack and install an archive offline, repeat the ledger suite against the installed package, run the external example and check TypeScript resolution.
 
 ## Restoring a journal and changing providers
 
-Each refresh replaces the cached snapshot. Inconsistent event sequences, attempt counts and unsubstantiated success receipts invalidate the snapshot. Handle a rejected read as an unknown outcome. Retry evidence is revalidated separately before approval and claim.
+Each refresh replaces the cached snapshot. A damaged or duplicate provider/key scope invalidates the load. The built-in adapters also scan scopes on creation to avoid duplicating a hidden operation. Budget for a linear scan of a small local journal. Custom adapters must enforce the same checks. Inconsistent event sequences, attempt counts and unsubstantiated success receipts invalidate the snapshot. Handle a rejected read as an unknown outcome. Retry evidence is revalidated separately before approval and claim.
 
 For a separately authorized replacement after proven non-transmission, set `metadata.replacementFor` to the original ID on the new operation and call `begin(newId, reviewedOriginal)`. The original must still match the reviewed snapshot. The transaction retires it in terminal state `failed` with a `superseded` event pointing to the replacement. For an approved retry of that replacement, pass the retired source as the second argument.
 
