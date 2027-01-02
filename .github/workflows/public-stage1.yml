@@ -1,0 +1,68 @@
+name: Public Stage 1 verification
+on:
+  push:
+    branches: [verify/stage1-15e2db5]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      SITE: https://socialbridge-open-agentic-web.vercel.app/
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          ref: e6dff3da8360aa374c775ca04c8e79b584e14475
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Official public checker
+        run: |
+          git rev-parse HEAD
+          node conformance/check_site.mjs "$SITE"
+      - name: Compare release files with hosted-dist from run 53298466503
+        if: always()
+        run: |
+          mkdir -p dist/assets
+          cat > expected <<'EOF'
+          e57d8191193533c4ad7786f63998f70155859c683ec2a219440d6bdaaa1cbc4c  dist/agent-manifest.json
+          a409eafc3ee5ddde26f46ebb16687e9ec305cfe24aa206f9a31d9b2c67b4cfd9  dist/assets/index-CjRvRdOX.js
+          e22ea9cd9de285b954b09969d704cc7c648f375fb24ee5e49020f87064e976d9  dist/index.html
+          74f7bfb7c13e7277f4320219af278107bea332ef7f80afebe067a836468341bc  dist/links.json
+          066e6f4c6f831bda801ad3ad955a380ce0e2762f10226d67dcab5f662f5fc1f6  dist/openhandoff_demo.network.json
+          97b8bd2e578a3019d2ef7517e93c54f6a0c42500b67075822d687971751206c6  dist/social_helper.network.json
+          EOF
+          while read -r hash file; do
+            path=${file#dist/}
+            if [[ "$path" = index.html ]]; then path=""; fi
+            curl -fsS --max-time 25 "$SITE$path" -o "$file"
+          done < expected
+          sha256sum -c expected
+      - name: Verify peer sites and public API routing
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          def check(url, code=200, cors=False, page=False):
+              try: r=urllib.request.urlopen(url,timeout=35)
+              except urllib.error.HTTPError as e: r=e
+              print(url,r.status)
+              assert r.status==code and r.geturl()==url
+              if cors: assert r.headers.get('Access-Control-Allow-Origin')=='*'
+              if page: assert 'simulat' in r.read().decode().lower()
+              else:
+                  assert r.headers.get_content_type()=='application/json'
+                  data=json.load(r)
+                  if code==200: assert data
+                  if isinstance(data,dict): print('fields',list(data)[:15], 'snapshot',data.get('snapshot'))
+          for sub,network in [('langu','language_programs'),('commu','community_support'),('alter','backup_courses')]:
+              root='https://socialbridge-open-agentic-web-'+sub+'.vercel.app/'
+              check(root,page=True)
+              for f in ['agent-manifest.json',network+'.network.json','catalog.json']: check(root+f,cors=True)
+          for path, code in [('search?topic=invalid',400),('evidence?id=unknown-id',400),('search?topic=english&extra=1',400),('search?topic=english',200),('evidence?id=british-council-free-english',200)]:
+              check(os.environ['SITE']+'api/'+path,code)
+          PY
