@@ -28,6 +28,56 @@ test("replacement claim rechecks original inside the transaction", async () => {
   await assert.rejects(ledger.begin(next.id,original), {code:"STALE_OPERATION"});
   assert.equal(ledger.get(next.id).attempts,0);
 });
+test("losing the replacement link after consent cannot authorize an independent dispatch", async () => {
+  const store = sharedStore();
+  const ledger = new OperationLedger(store);
+  const source = await ledger.create(request);
+  await ledger.confirm(source.id);
+  await ledger.begin(source.id);
+  await ledger.markUnknown(source.id);
+  const backup = await ledger.create({...request, provider:"backup", idempotencyKey:"new",
+    metadata:{replacementFor:source.id}});
+  await ledger.confirm(backup.id);
+  const rows = await store.load();
+  delete rows.find(row => row.id === backup.id).metadata;
+  await store.save(rows);
+  const restored = new OperationLedger(store);
+  await assert.rejects(restored.begin(backup.id), {code:"CONFIRMATION_REQUIRED"});
+  assert.equal(restored.get(backup.id).attempts, 0);
+  assert.equal(restored.get(source.id).state, "outcome_unknown");
+});
+test("a fresh claim cannot reuse an unrelated operation as a replacement", async () => {
+  const ledger = new OperationLedger();
+  await ledger.create(request);
+  await assert.rejects(ledger.create({...request, metadata:{replacementFor:"other"}}),
+    {code:"IDEMPOTENCY_CONFLICT"});
+});
+test("a replacement can retry with fresh approval and its retired source after reload", async () => {
+  const store = sharedStore();
+  const ledger = new OperationLedger(store);
+  const source = await ledger.create(request);
+  await ledger.confirm(source.id);
+  await ledger.begin(source.id);
+  const notSent = op => ledger.markNotStarted(op.id, {provider:op.provider, serviceId:op.serviceId,
+    idempotencyKey:op.idempotencyKey, kind:"not_sent", checkedAt:new Date().toISOString(),
+    evidence:"Transmission never started"});
+  const reviewed = await notSent(source);
+  const backup = await ledger.create({...request, provider:"backup", idempotencyKey:"new",
+    metadata:{replacementFor:source.id}});
+  await ledger.confirm(backup.id);
+  await ledger.begin(backup.id, reviewed);
+  await notSent(backup);
+  const restored = new OperationLedger(store);
+  await restored.ready();
+  const retired = restored.get(source.id);
+  await assert.rejects(restored.begin(backup.id, retired), {code:"CONFIRMATION_REQUIRED"});
+  await restored.approveRetry(backup.id);
+  await assert.rejects(restored.begin(backup.id), {code:"STALE_OPERATION"});
+  const retry = await restored.begin(backup.id, retired);
+  assert.equal(retry.attempts, 2);
+  assert.equal(retry.idempotencyKey, backup.idempotencyKey);
+  assert.deepEqual(restored.get(source.id), retired);
+});
 test("refresh drops disappeared rows and rejects a fabricated success", async () => {
   const store = sharedStore();
   const ledger = new OperationLedger(store);
@@ -311,4 +361,40 @@ for (const retry of [false,true]) test("reload preserves consent scope, retry="+
   await storage.save(original);
   const restored=new OperationLedger(storage,fixedClock);
   assert.equal((await restored.begin(op.id)).attempts,Number(retry)+1);
+});
+test("two ledgers can start only one replacement and retire the original", async () => {
+  const store = sharedStore();
+  const a = new OperationLedger(store);
+  const op = await a.create(request);
+  await a.confirm(op.id);
+  await a.begin(op.id);
+  const ids = [];
+  for (const provider of ["B","C"]) {
+    const row = await a.create({...request, provider, idempotencyKey:provider, metadata:{replacementFor:op.id}});
+    await a.confirm(row.id);
+    ids.push(row.id);
+  }
+  const unknown = await a.markUnknown(op.id);
+  await assert.rejects(a.begin(ids[0], unknown), {code:"STALE_OPERATION"});
+  const shared = sharedStore(); const safe = new OperationLedger(shared);
+  // Use a separate history for the proven non-transmission path.
+  const source = await safe.create(request);
+  await safe.confirm(source.id);
+  await safe.begin(source.id);
+  const original = await safe.markNotStarted(source.id, {...request, kind:"not_sent",
+    checkedAt:new Date().toISOString(), evidence:"Transmission never started"});
+  const replacements = [];
+  for (const provider of ["B","C"]) {
+    const row = await safe.create({...request, provider, idempotencyKey:provider, metadata:{replacementFor:source.id}});
+    await safe.confirm(row.id);
+    replacements.push(row.id);
+  }
+  const other = new OperationLedger(shared);
+  await other.ready();
+  const results = await Promise.allSettled([safe.begin(replacements[0],original), other.begin(replacements[1],original)]);
+  assert.equal(results.filter(r=>r.status==="fulfilled").length,1);
+  await other.refresh();
+  assert.equal(other.get(source.id).events.at(-1).type,"superseded");
+  await assert.rejects(other.approveRetry(source.id), {code:"INVALID_TRANSITION"});
+  assert.equal(other.all().filter(r=>r.state==="in_progress").length,1);
 });

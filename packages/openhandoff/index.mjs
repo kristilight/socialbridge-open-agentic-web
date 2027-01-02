@@ -6,8 +6,11 @@ export class HandoffError extends Error {
 
 // Bind consent to the JSON request even when no previous in-memory copy survives.
 function intentSnapshot(item) {
-  return JSON.stringify([item.id, item.provider, item.serviceId, item.idempotencyKey,
-    item.idempotencyScope, item.attempts, item.request]);
+  const intent = [item.id, item.provider, item.serviceId, item.idempotencyKey,
+    item.idempotencyScope, item.attempts, item.request];
+  // Keep existing ordinary approvals compatible. A replacement must bind its source.
+  if (item.metadata?.replacementFor !== undefined) intent.push(item.metadata.replacementFor);
+  return JSON.stringify(intent);
 }
 
 export class OperationLedger {
@@ -63,6 +66,9 @@ export class OperationLedger {
     if (typeof key !== "string" || !key.trim() || key.length > 200 || /\u001f/.test(key + input.provider)) {
       throw new HandoffError("INVALID_REQUEST", "The idempotency key must be nonempty and scope fields must exclude the unit separator.");
     }
+    const sourceId = input.metadata?.replacementFor;
+    if (sourceId !== undefined && (typeof sourceId !== "string" || !sourceId.trim() || sourceId === input.id))
+      throw new HandoffError("INVALID_REQUEST", "Expected a distinct source operation ID.");
     let requestJson;
     try { requestJson = JSON.stringify(input.request); } catch { throw new HandoffError("INVALID_REQUEST", "The request must be JSON serializable."); }
     const scope = `${input.provider}\u001f${key}`;
@@ -72,7 +78,8 @@ export class OperationLedger {
     const item = { id: opId, idempotencyKey: key, idempotencyScope: scope, provider: input.provider, serviceId: input.serviceId, request: structuredClone(input.request), ...(input.metadata && typeof input.metadata === "object" ? { metadata: structuredClone(input.metadata) } : {}), state: "awaiting_confirmation", createdAt: now, updatedAt: now, attempts: 0, events: [{ at: now, type: "prepared", detail: "Request prepared locally. No information has been sent." }] };
     const stored = await transact(this.#storage, { scope, opId }, (existing) => {
       if (!existing) return item;
-      if (existing.provider !== input.provider || existing.idempotencyKey !== key || existing.serviceId !== input.serviceId || JSON.stringify(existing.request) !== requestJson) {
+      if (existing.metadata?.replacementFor !== sourceId || existing.provider !== input.provider ||
+          existing.idempotencyKey !== key || existing.serviceId !== input.serviceId || JSON.stringify(existing.request) !== requestJson) {
         throw new HandoffError("IDEMPOTENCY_CONFLICT", "The key already identifies another request.");
       }
       return existing;
@@ -92,7 +99,12 @@ export class OperationLedger {
   async begin(opId, replacementFor) {
     const original = copy(replacementFor);
     return this.#change(opId, ["awaiting_confirmation", "retryable"], (item, source) => {
-      if (original || item.metadata?.replacementFor) {
+      if (item.state === "retryable" && item.metadata?.replacementFor) {
+        if (source?.events?.at(-1)?.type !== "superseded" ||
+            source.events.at(-1).replacementId !== item.id || source.id !== item.metadata.replacementFor)
+          throw new HandoffError("STALE_OPERATION", "Missing replacement claim.");
+        validateHistory(source);
+      } else if (original || item.metadata?.replacementFor) {
         if (!source || !original || item.metadata?.replacementFor !== original.id ||
             source.id !== original.id || source.state !== "retryable" || source.proof?.kind !== "not_sent" ||
             source.provider === item.provider || source.idempotencyKey === item.idempotencyKey ||
@@ -101,6 +113,11 @@ export class OperationLedger {
         }
         validateHistory(source);
         validateRetry(source);
+        delete source.proof;
+        delete source.approvedIntent;
+        source.state = "failed";
+        this.#event(source, "superseded", "Retired before transmission in favor of a separately approved replacement.");
+        source.events.at(-1).replacementId = item.id;
       }
       const approval = item.state === "retryable" ? "retry_confirmed" : "user_confirmed";
       if (item.events.at(-1)?.type !== approval || item.approvedIntent !== intentSnapshot(item)) {
@@ -158,19 +175,25 @@ export class OperationLedger {
     await this.ready();
     // Event count is monotonic even when the clock is frozen or the state cycles.
     const expected = this.#items.get(opId);
+    let committedSource;
+    if (sourceId && this.#storage.transact && this.#storage.atomicReplacement !== true)
+      throw new HandoffError("STALE_OPERATION", "Storage cannot atomically retire the source.");
     const updated = await transact(this.#storage, { opId, sourceId }, (item, source) => {
       if (!item) throw new HandoffError("NOT_FOUND", "Operation not found.");
       this.#cache(item);
       if (!allowed.includes(item.state)) throw new HandoffError("INVALID_TRANSITION", `Cannot continue an operation in state '${item.state}'.`);
       if (!expected || expected.events.length !== item.events.length || expected.idempotencyScope !== item.idempotencyScope ||
+          expected.metadata?.replacementFor !== item.metadata?.replacementFor ||
           expected.provider !== item.provider || expected.serviceId !== item.serviceId ||
           expected.idempotencyKey !== item.idempotencyKey || JSON.stringify(expected.request) !== JSON.stringify(item.request)) {
         throw new HandoffError("STALE_OPERATION", "Operation changed. Review the latest status.");
       }
       mutate(item, source);
+      committedSource = source;
       item.updatedAt = this.#now();
       return item;
     });
+    if (committedSource) this.#cache(committedSource);
     this.#cache(updated);
     return copy(updated);
   }
@@ -185,7 +208,7 @@ const transitions = {
   in_progress: { provider_receipt:"succeeded", not_sent:"retryable", outcome_unknown:"outcome_unknown", interrupted:"outcome_unknown" },
   outcome_unknown: { verification_started:"verifying", verified_present:"succeeded" },
   verifying: { verified_absent:"retryable", verified_present:"succeeded", interrupted:"outcome_unknown", verification_unavailable:"outcome_unknown" },
-  retryable: { retry_confirmed:"retryable", retry_revoked:"outcome_unknown", write_started:"in_progress" },
+  retryable: { retry_confirmed:"retryable", retry_revoked:"outcome_unknown", superseded:"failed", write_started:"in_progress" },
   succeeded: {}, failed: {},
 };
 function validateHistory(row) {
@@ -321,6 +344,7 @@ export function createIndexedDbStorage(name = "socialbridge-openhandoff", storeN
   }
 
   return {
+    atomicReplacement: true,
     load: () => run("readonly", store => ({ read: store.getAll(), apply: rows => rows })),
     // Read, validate and update one row under a single store write lock.
     // Never call a provider until the transaction's complete event fires.
@@ -328,7 +352,9 @@ export function createIndexedDbStorage(name = "socialbridge-openhandoff", storeN
       read: sourceId ? store.getAll() : scope ? store.index("idempotencyScope").get(scope) : store.get(opId),
       apply(result) {
         const existing = sourceId ? result.find(row=>row.id===opId) : result;
-        const row = change(existing, sourceId ? result.find(row=>row.id===sourceId) : undefined);
+        const source = sourceId ? result.find(row=>row.id===sourceId) : undefined;
+        const row = change(existing, source);
+        if (source) store.put(source);
         if (!existing) store.add(row);
         else if (!scope) store.put(row);
         return row;

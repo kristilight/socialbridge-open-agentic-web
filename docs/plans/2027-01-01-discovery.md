@@ -1,6 +1,6 @@
 # Discovery and evidence quality
 
-Status — local changes verified, independent evaluation open · 2027-01-01
+Status — local follow-up verified, independent evaluation open · 2027-01-02
 
 Baseline — 318 files matching the standalone snapshot 20afbfc, based on 1045de0. Use the same public catalog. Preserve the original holdout and keep observations out of the directory.
 
@@ -29,5 +29,12 @@ The isolated Windows copy used Node 22.16.0 and npm 10.9.2. Both locked installa
 - Public page, manifest and social_helper network returned HTTP 200 on 2027-01-01. The page referenced index-B24Fhees.js, while the local build referenced index-CjAvvJ9Y.js. No deployment, submission or live provider action was performed.
 
 ## Resume
+
+### January 2 follow-up from 35cfd67
+
+- Explicit standalone materials now rank ahead of courses in the EN/RU/PL/FR regression cases. For structured course requests the reverse still applies. The original holdout remains 14/16 with British Council fourth behind three courses for PL and FR. Keep the original assertion until independent relevance review.
+- English publication lookup returned 6/6 locally and 3/6 on the hosted baseline. The three HTTP 403 responses persisted. The local British Council read succeeded while the hosted evidence API returned a snapshot with reason network. Refreshed the seven-topic snapshot after verifying all non-time fields matched. Recheck before its seven-day limit using the [capture procedure](../publication-search.md). No publisher restriction was removed.
+- Local Chrome with Qwen3 1.7B Q8_0 passed the English directory turn and Russian Scout turn. The first supplied the British Council link and catalog date. The second returned UNKNOWN for Career Compass intake. These two observations do not establish hosted model compatibility or general accuracy.
+- Vitest 146/146, Node 136/136, browser search 114/114 and multilingual regression 500/500. Recheck the [demo](../submission.md#short-demo-for-the-entrant) on the final candidate before recording.
 
 Get independent labels for the two course queries, validate new notice links at lot level and conduct the [pilot](../pilot.md) with consent. A public release still needs a matching hosted candidate, authorized real integration checks and the [submission checklist](../submission.md#submission-checklist). Keep the original snapshot separate. The updated source archive includes the working files without Git metadata.

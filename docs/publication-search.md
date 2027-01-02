@@ -52,7 +52,9 @@ Unavailable sources and evidence HTTP 503 responses include a bounded reason cod
 
 ## Dated source fallback
 
-The functions always request the source first. A publisher HTTP 403 can add a separate `snapshot` object with the affected names, saved result links for that exact topic and the time of collection. Empty saved results only describe that earlier index. Live counts, unavailable flags and directory rankings do not include saved links. The browser checks the publisher and date before offering them. Publication snapshots expire after seven days.
+On a cache miss the search handler requests the live source first. HTTP 502, 503 or 504 allows one extra GET after 250 ms within the original timeout. A Retry-After header, a redirect or a changed URL suppresses the retry. Access denials and rate limits receive no automatic retry. Concurrent requests for the same topic share a lookup. A rejected lookup is evicted.
+
+HTTP 403, 429, 502, 503 or 504, a timeout, a closed connection, DNS failure or a failed connection can add a separate `snapshot` object with the affected names, saved result links for that exact topic and the time of collection. Empty saved results only describe that earlier index. Live counts, unavailable flags and directory rankings do not include saved links. The browser checks the publisher and date before offering them. Publication snapshots expire after seven days. TLS errors, redirects and malformed responses cannot trigger this publication fallback.
 
 For the British Council directory entry, a failed live check can return HTTP 200 with `snapshot: true`, the original checkedAt, one sentence and fingerprints for exact comparisons. It is bound to the same entry and URL, expires after 30 days and is labelled in English and Russian. Beyond that limit the endpoint returns 503 when the live page cannot be read. Redirects are never followed.
 

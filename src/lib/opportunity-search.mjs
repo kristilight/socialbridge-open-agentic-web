@@ -96,6 +96,11 @@ function parseClause(clause) {
   const keywords = [];
   const preferred = new Set();
   for (const [index, word] of tokens.entries()) {
+    if (word === "studymaterials") {
+      wants.add("learning");
+      wants.add("materials");
+      continue;
+    }
     if (preferenceMarker.test(word)) continue;
     if (ignored.test(word) || /^(kalbos|какие|новые|программ[ыеу]|пройти|профессиональн\p{L}*|vocational|program(?:me)?s?|new)$/u.test(word)) continue;
     const tag = Object.keys(patterns).find(key => patterns[key].test(word));
@@ -119,6 +124,7 @@ for (const [replacement, terms] of Object.entries({
   free: "kostenlos kostenlose kostenlosen kostenloser gratis gratuit gratuits gratuite gratuites gratuito gratuitos gratuita gratuitas bezpłatne darmowe безкоштовні безкоштовно безоплатні gratuiti gratuite",
   "english courses": "englischkurs englischkurse englischkursen",
   courses: "kurs kurse kursen cours kursy cursos corso corsi курси курсів cursuri",
+  studymaterials: "materials materiały materialy ressources ressource materialien materiales materiali матеріали материалы материалов",
   english: "englisch anglais ingles angielski angielskiego inglese англійської англійська engleza",
   lithuanian: "litauisch lituanien lituano litewskiego литовської",
   "lithuanian courses": "litauischkurs litauischkurse",
@@ -139,7 +145,7 @@ for (const [replacement, terms] of Object.entries({
 const phrases=new Map();
 for(const [term,variants] of Object.entries({
   "european solidarity corps":"esc",
-  europe:"европа|європа|europa|in europa|en europa|en europe|w europie",
+  europe:"европа|европе|європа|europa|in europa|en europa|en europe|w europie",
   abroad:"im ausland|uzsienyje|a l’etranger|a l'etranger|za granica|en el extranjero|all’estero|all'estero|in strainatate|за кордоном|за рубежом",
   "traineeship abroad":"auslandspraktikum",
   traineeship:"internship|internships|praktika|praktikum|stage|staz|practicas|tirocinio|stagiu|стажування",
@@ -393,6 +399,14 @@ function relatedQuery(query) {
 }
 
 export function searchOpportunities(offers, query, filter = "all", city = "Vilnius", language = "en", options = {}) {
+  const agePhrase = /(?<!\p{L})(?:i am|i['’]m|мне)\s+(\d{1,3})(?:\s+(?:years? old|лет|год[а]?))?(?![\p{L}\d])/iu;
+  query = String(query ?? "");
+  const age = query.match(agePhrase);
+  if (age) {
+    options = {...options, statedAge:Number(age[1])};
+    query = query.replace(agePhrase," ");
+  }
+  query = query.replace(/\bgive me\b/gi," ");
   const original = normalize(query);
   const direct = searchDirectory(offers, query, filter, city, language, "", options);
   if (direct.results.length || !query) return direct;
@@ -417,7 +431,7 @@ function profileScore(offer, profile) {
   return ageScore + languageScore;
 }
 
-function searchDirectory(offers, query, filter, city, language, reformulated, {confirmedOnly,profile}) {
+function searchDirectory(offers, query, filter, city, language, reformulated, {confirmedOnly,profile,statedAge}) {
   const { has: requested, subjects, topics, forOffer, keywordsFor, preferencesFor } = parse(query);
   const ru = language === "ru";
   if ((requested("excludeOnline") && requested("excludeOnsite")) ||
@@ -489,6 +503,12 @@ function searchDirectory(offers, query, filter, city, language, reformulated, {c
       if (priority[status] > priority[match]) match = status;
       reasons.push(ru ? translation : en);
     }
+    if (statedAge !== undefined) {
+      const range = offer.criteria?.join(" ").match(/\baged (\d+)[–-](\d+)(?:,|\.|$)/i);
+      if (range && (statedAge < Number(range[1]) || statedAge > Number(range[2]))) continue;
+      mark("clarify", "Confirm age and other eligibility requirements with the provider.",
+        "Уточните возрастные и другие условия участия у организатора.");
+    }
     if (has("employer"))
       mark("clarify", "Employer involvement is unconfirmed.", "Участие работодателя не подтверждено.");
     if (has("retraining","course","learning","employer") && f.kind === "retraining" && f.fundedPublished)
@@ -549,6 +569,8 @@ function searchDirectory(offers, query, filter, city, language, reformulated, {c
         "Check whether you can participate without registration.", "Уточните возможность участия без регистрации.");
     }
     if (f.topic === "course") {
+      if (has("materials") && !has("course") && f.kind !== "materials")
+        mark("alternative", "Standalone study materials are not confirmed.", "Отдельные учебные материалы не подтверждены.");
       if (has("course") && f.kind === "materials") mark("partial", "Free study materials. A structured course is not included.", "Доступны бесплатные материалы для самостоятельной работы. Учебной программы нет.");
       if (has("course") && f.kind === "club") mark("alternative", "Conversation club.", "Разговорный клуб.");
       if (has("practice") && f.kind !== "club") mark("alternative", "No conversation club confirmed.", "Разговорный клуб не указан.");

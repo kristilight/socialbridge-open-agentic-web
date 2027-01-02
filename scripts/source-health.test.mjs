@@ -4,6 +4,33 @@ import {searchPublications} from "../api/search.js";
 import {sourceProof} from "../api/evidence.js";
 import {failureCode} from "../src/lib/source-failure.mjs";
 
+test("transient publication errors get one retry under the same deadline",async()=>{
+  const seen=new Map();
+  const result=await searchPublications("english",{fetchImpl:async(url,init)=>{
+    if(!seen.has(url)){
+      seen.set(url,init.signal);
+      return new Response(null,{status:502});
+    }
+    if(seen.get(url)!==init.signal)throw Error("deadline changed");
+    seen.delete(url);
+    return new Response(null,{status:504});
+  }});
+  assert.equal(result.sources.length,6);
+  assert.equal(seen.size,0);
+  assert.ok(result.sources.every(s=>s.reason==="http_504"));
+});
+
+test("never retry access denial, rate limits or explicit publisher backoff",async()=>{
+  for(const status of [403,429,503]){
+    let calls=0;
+    await searchPublications("english",{fetchImpl:async()=>{
+      calls++;
+      return new Response(null,{status,headers:status===503?{"Retry-After":"60"}:{}});
+    }});
+    assert.equal(calls,6);
+  }
+});
+
 test("source diagnostics distinguish upstream rejection without exposing content",async()=>{
   const denied=async()=>new Response("private response",{status:403});
   const result=await searchPublications("english",{fetchImpl:denied});
@@ -33,6 +60,10 @@ test("backup is scoped to the failed publisher, topic and time",()=>{
   assert.equal(publicationBackup("support",sources,now+8*86400000),undefined);
   assert.equal(publicationBackup("support",sources,now-1),undefined);
   assert.equal(publicationBackup("support",[{...sources[0],status:"ok"}],now),undefined);
+  for(const reason of ["timeout","http_503","connection_closed","http_429"])
+    assert.deepEqual(publicationBackup("support",[{...sources[0],reason}],now),saved);
+  for(const reason of ["redirect","tls","invalid_media","http_404"])
+    assert.equal(publicationBackup("support",[{...sources[0],reason}],now),undefined);
 });
 test("evidence backup is pinned and cannot replace a different source",()=>{
   const {id,url,checkedAt}=snapshot.proof;

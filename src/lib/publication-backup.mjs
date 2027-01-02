@@ -9,7 +9,8 @@ export function publicationBackup(topic,sources,now=Date.now()){
   const {retrievedAt,topics}=snapshot;
   if(!recent(retrievedAt,now,7)||!Object.hasOwn(topics,topic))return;
   const saved=topics[topic];
-  const names=sources.filter(s=>s.status==="unavailable" && s.reason==="http_403" &&
+  const names=sources.filter(s=>s.status==="unavailable" &&
+    /^(?:http_(?:403|429|502|503|504)|timeout|connection_closed|dns|connect_failed)$/.test(s.reason) &&
     Object.hasOwn(saved,s.source)).map(s=>s.source);
   if(names.length)return {retrievedAt,sources:names,results:names.flatMap(name=>saved[name])};
 }

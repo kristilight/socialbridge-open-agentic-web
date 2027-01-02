@@ -41,12 +41,12 @@
         "kind": "provider",
         "url": "https://www.kursuok.lt/krypties-kompasas/konsultuokis/",
         "fact": {
-          "en": "The provider publishes a free remote consultation route; availability must be confirmed.",
-          "ru": "Организация публикует способ получения бесплатной онлайн-консультации; доступность нужно уточнить."
+          "en": "Contact the Kursuok career team by phone or email. The team proposes the first state-funded remote appointment. Availability is unknown.",
+          "ru": "Свяжитесь с командой профориентации Kursuok по телефону или почте. Команда предложит время первой онлайн-консультации за счёт государства. Наличие мест неизвестно."
         }
       }
     ],
-    "checkedAt": "2026-12-23",
+    "checkedAt": "2027-01-01",
     "reviewBy": "2027-01-08",
     "catalogId": "kursuok-career-compass"
   },

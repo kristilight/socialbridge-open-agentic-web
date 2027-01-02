@@ -199,8 +199,19 @@ export async function searchOfficialSources(topic, options = {}) {
 
 export async function searchPublications(topic,options={}){
   if(typeof topic!=="string"||!Object.hasOwn(topics,topic))throw Error("invalid_topic");
-  const [base,more]=await Promise.all([searchOfficialSources(topic,options),
-    searchInstitutions(topic,topics[topic].match,readBoundedText,options)]);
+  const send=options.fetchImpl ?? fetch;
+  const bounded={...options,async fetchImpl(url,init){
+    const first=await send(url,init);
+    // One idempotent retry within the original timeout. Respect publisher backoff.
+    if(![502,503,504].includes(first.status) || first.headers.has("retry-after") ||
+       first.redirected || (first.url && first.url!==url))return first;
+    await first.body?.cancel();
+    await new Promise(resolve=>setTimeout(resolve,250));
+    init.signal.throwIfAborted();
+    return send(url,init);
+  }};
+  const [base,more]=await Promise.all([searchOfficialSources(topic,bounded),
+    searchInstitutions(topic,topics[topic].match,readBoundedText,bounded)]);
   return {...base,searchedAt:new Date().toISOString(),results:[...base.results,...more.flatMap(s=>s.results)],
     sources:[...base.sources,...more.map(s=>s.source)]};
 }
@@ -215,6 +226,9 @@ async function cachedSearch(topic) {
   entry.promise = searchPublications(topic).then(result=>{
     const snapshot=publicationBackup(topic,result.sources);
     return snapshot?{...result,snapshot}:result;
+  }).catch(error=>{
+    cache.delete(topic);
+    throw error;
   }).finally(() => {
     entry.pending = false;
     entry.expiresAt = Date.now() + CACHE_MS;
